@@ -1068,7 +1068,8 @@ second saved variable, `SoulDexLog` (per character, beside `SoulDexDB`), holds
 lines of text, newest last, at most 15,000 (past that the oldest 1,000 go at
 once). It is saved by the game at logout and `/reload`, like the dex.
 
-- **On** by default in alpha and unbuilt (`dev`) versions, **off** in betas
+- **On** by default in alpha, unbuilt (`dev`) and untagged test builds
+  (`scripts/build.sh` between tags: `v1.7.0-21-g8f60850`), **off** in betas
   and releases; `/souldex log on|off` overrides that, saved. Off, nothing is
   written and the frame events it logs are ignored.
 - What is logged: the session start (addon and client version, character),

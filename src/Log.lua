@@ -143,13 +143,16 @@ function Log.normalise(saved)
 	return saved
 end
 
--- Whether the log is on: the player's choice when they made one, else on for alpha and
--- unbuilt ("dev") versions only.
+-- Whether the log is on: the player's choice when they made one, else on for alpha,
+-- unbuilt ("dev") and untagged test builds ("v1.7.0-21-g8f60850") only.
 function Log.enabled(saved, version)
 	if type(saved) == "table" and type(saved.enabled) == "boolean" then
 		return saved.enabled
 	end
-	return version == "dev" or (type(version) == "string" and version:find("alpha", 1, true) ~= nil)
+	if type(version) ~= "string" then
+		return false
+	end
+	return version == "dev" or version:find("alpha", 1, true) ~= nil or version:find("%-g%x+$") ~= nil
 end
 
 -- "/souldex log <arg>": "status" (no arg), "on", "off", "clear", or "mark" plus the note.
