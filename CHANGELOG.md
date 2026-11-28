@@ -11,6 +11,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - "All zones" and "All classes" rows list a whole collection at once.
 - Browsing a friend's dex now compares both ways. Four buttons over the lists, each with its count, switch between their souls, the ones you're missing (green), the ones only you have (amber) and the ones you share; the zone and class lists follow.
 - Browsing a friend's dex is easier to tell from your own: the window and tabs turn blue, a line over the tabs names whose dex it is, and it opens on their Me tab.
+- While browsing a friend's dex, the Me tab shows their first name.
 - Drag the line between the two lists to give zone names more room. The window is slightly taller to fit the new toolbar.
 
 ## [1.7.0] - 2026-11-18

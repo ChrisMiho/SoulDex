@@ -543,6 +543,24 @@ describe("UIFormat", function()
 			assert.equal("Browsing Ann Bell's dex \194\183 pick a tab", F.browseBanner("Ann Bell"))
 		end)
 
+		it("the Me tab carries a browsed friend's first name; other tabs keep theirs", function()
+			assert.equal("Me", F.tabLabel("Me", nil))
+			assert.equal("Ann", F.tabLabel("Me", "Ann Bell"))
+			assert.equal("Ann", F.tabLabel("Me", "Ann-Argent Dawn"))
+			assert.equal("Mobs", F.tabLabel("Mobs", "Ann Bell"))
+			assert.equal("Me", F.tabLabel("Me", "")) -- nothing to show: keep Me
+			assert.equal("Me", F.tabLabel("Me", " Bell"))
+		end)
+
+		it("a long first name is cut to fit, by characters, ending in an ellipsis", function()
+			assert.equal(10, F.TAB_NAME_MAX)
+			assert.equal("Abcdefghij", F.tabLabel("Me", "Abcdefghij Bell")) -- exactly the cap
+			assert.equal("Abcdefghi\226\128\166", F.tabLabel("Me", "Abcdefghijk"))
+			-- "É" is two bytes: nine letters kept whole, then the ellipsis.
+			local long = string.rep("\195\137", 11)
+			assert.equal(string.rep("\195\137", 9) .. "\226\128\166", F.tabLabel("Me", long))
+		end)
+
 		it("a class record shows the game's class name in the class's colour", function()
 			local colors = { ROGUE = { r = 1, g = 0.96, b = 0.41 } }
 			local records = {

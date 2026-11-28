@@ -299,8 +299,11 @@ describe("UI", function()
 		assert.equal("Ann Bell", named[#named])
 		local tab = find("Button", function(f) return rawget(f, "tab") == "Raids" end)
 		assert.same({ F.hexRGB(F.BROWSE_DIM) }, tab.edge) -- a tab not chosen: the dimmer blue
+		local me = find("Button", function(f) return rawget(f, "tab") == "Me" end)
+		assert.equal("Ann", me.label.text) -- the Me tab is the friend's first name
 
 		ns.UI.showDex(nil, nil)
+		assert.equal("Me", me.label.text)
 		assert.equal(300, frame.h)
 		assert.same(own, frame.edge)
 		assert.are_not.same({ F.hexRGB(F.BROWSE_DIM) }, tab.edge)

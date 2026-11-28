@@ -592,7 +592,12 @@ hovering a person shows their full name in a tooltip.
   friend's dex is on screen the window's edge, the tabs' edges and the chosen
   tab's underline are blue (`5fb4ff`, tabs not chosen `2f5a80`; the same in
   every theme: green is Missing and amber is Only mine), and a blue banner
-  over the tabs reads "Browsing <name>'s dex · pick a tab". The window is
+  over the tabs reads "Browsing <name>'s dex · pick a tab". The Me tab is
+  labelled with the friend's first name instead of "Me" (changed after
+  1.8.0-alpha.2, user's call): the part of the name before a space or a
+  realm's dash, and a first name longer than 10 characters is cut to nine and
+  "…" (**[call]** so all six tabs still fit in the 380 px window); it reads
+  "Me" again on your own dex. The window is
   14 px taller for the banner (**[call]** so the lists lose no height; with
   the compare chips' row of 5.9 it is 332) and returns to 300 on your own dex. Browse dex clicked on the Friends tab opens
   on their **Me** tab, the overview of that warlock (it was Mobs).
@@ -1637,6 +1642,10 @@ that overlaps, is cut off, or shows as a solid green square (a missing icon).
   the tabs turn blue, it is a little taller, and a blue line over the tabs
   reads "Browsing <name>'s dex · pick a tab". The line does not overlap the
   lists, the tabs or the resize grip, and a long two-part name is not cut off.
+- The Me tab reads the friend's first name ("Psepsis" for Psepsis Doomchov),
+  and all six tabs still fit along the bottom without touching the resize
+  grip. A friend with a first name over 10 letters shows nine and "…".
+  "« Friends" puts it back to "Me".
 - Click each tab: the blue stays, and the chosen tab's underline is blue.
 - "« Friends": the window is back to its usual height and colours, with no
   banner. The same after closing the window while browsing and reopening it.

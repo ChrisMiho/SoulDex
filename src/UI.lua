@@ -244,8 +244,15 @@ local function selectLeft(value)
 	draw("select")
 end
 
+-- A tab's label and the width that fits it (the Me tab's changes with whose dex it is).
+local function labelTab(button)
+	button.label:SetText(F.tabLabel(button.tab, state.owner))
+	button:SetSize(math.max(34, math.ceil(button.label:GetStringWidth() or 0) + 14), TAB_H - 2)
+end
+
 -- The tabs, and what says whose dex is on screen: while browsing a friend the window's
--- edge and the tabs are blue and a banner over the tabs names the friend, in a window
+-- edge and the tabs are blue, the Me tab is the friend's first name and a banner over
+-- the tabs names the friend in full, in a window
 -- made taller by the banner's height (spec 5.7) and by the compare filter's row, which
 -- pushes the body down (spec 5.9).
 local function styleTabs()
@@ -257,6 +264,7 @@ local function styleTabs()
 			edge = on and F.BROWSE or F.BROWSE_DIM
 		end
 		UI.backdrop(button, on and "DIVIDER" or "TAB_BG", edge)
+		labelTab(button)
 		UI.textColor(button.label, on and "WHITE" or "TEXT")
 		UI.fill(button.underline, browsing and F.BROWSE or "ACCENT")
 		setShown(button.underline, on)
@@ -1018,14 +1026,13 @@ local function buildTabs()
 		button.tab = name
 		button.label = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 		button.label:SetPoint("CENTER", 0, 0)
-		button.label:SetText(name)
 		-- The active tab's fel-green underline.
 		button.underline = button:CreateTexture(nil, "OVERLAY")
 		button.underline:SetHeight(2)
 		button.underline:SetPoint("BOTTOMLEFT", 3, 0)
 		button.underline:SetPoint("BOTTOMRIGHT", -3, 0)
 		UI.fill(button.underline, "ACCENT")
-		button:SetSize(math.max(34, math.ceil(button.label:GetStringWidth() or 0) + 14), TAB_H - 2)
+		labelTab(button)
 		if previous then
 			button:SetPoint("LEFT", previous, "RIGHT", 2, 0)
 		else

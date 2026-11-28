@@ -167,6 +167,28 @@ function F.browseBanner(owner)
 	return "Browsing " .. owner .. "'s dex \194\183 pick a tab"
 end
 
+-- The longest first name the Me tab shows whole while browsing; a longer one is cut and
+-- ends in "…", so the six tabs still fit in the window.
+F.TAB_NAME_MAX = 10
+
+-- A tab's label. While browsing a friend (owner) the Me tab is their first name: the
+-- part before a space or a realm's dash ("Ann Bell" and "Ann-Realm" are both "Ann").
+-- Counted in characters, not bytes, so an accented name is never cut mid-letter.
+function F.tabLabel(tab, owner)
+	local first = tab == "Me" and owner and owner:match("^[^%s%-]+")
+	if not first then
+		return tab
+	end
+	local chars = {}
+	for char in first:gmatch("[^\128-\191][\128-\191]*") do
+		chars[#chars + 1] = char
+	end
+	if #chars <= F.TAB_NAME_MAX then
+		return first
+	end
+	return table.concat(chars, "", 1, F.TAB_NAME_MAX - 1) .. "\226\128\166"
+end
+
 -- The right-hand text of a left-list row: the count, with "+N" (green) for N souls there
 -- that the viewer lacks while browsing a friend's dex.
 local function countWithNew(row, browsing)
