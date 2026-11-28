@@ -286,6 +286,76 @@ describe("Capture glue", function()
 		assert.equal(0, postCalls[1].kind)
 	end)
 
+	describe("diagnostic log", function()
+		-- Boots with the log loaded and on (an alpha version); returns ns, db, the log lines.
+		local function bootLogged()
+			local ns = load()
+			LoadAddonFile("src/Log.lua", ns)
+			LoadAddonFile("src/DebugLog.lua", ns)
+			ns.version = "1.8.0-alpha.3"
+			ns.Print = function() end
+			local log = ns.DebugLog.load({})
+			local db = { settings = { popup = false, sound = false, announce = false } }
+			ns.OnLoaded(db)
+			ns.DebugLog.summary(db)
+			fire("PLAYER_ENTERING_WORLD")
+			flush()
+			return ns, db, log.lines
+		end
+
+		local function has(lines, text)
+			for _, line in ipairs(lines) do
+				if line:find(text, 1, true) then
+					return true
+				end
+			end
+			return false
+		end
+
+		it("follows a named catch from the cast to the dex", function()
+			world.target = HOGGER
+			local _, db, lines = bootLogged()
+			drain("cast1", "Hogger")
+			world.clock = 108
+			fire("UNIT_SPELLCAST_CHANNEL_STOP", "player", "cast1", 1120)
+			putShard(1, "NEW")
+			fire("BAG_UPDATE_DELAYED")
+			flush()
+			assert.is_not_nil(db.mobs.Hogger) -- catching is unchanged with the log on
+			assert.is_true(has(lines, "---- session start ----"))
+			assert.is_true(has(lines, "cast SENT"))
+			assert.is_true(has(lines, "Drain Soul channel starts"))
+			assert.is_true(has(lines, "new shard: capture taken"))
+			assert.is_true(has(lines, 'rec named soul'))
+			assert.is_true(has(lines, '"Hogger"'))
+		end)
+
+		it("says why a hidden name became an Unknown soul, and never writes the secret", function()
+			world.target = { name = STR_SECRET, guid = STR_SECRET, level = 10 }
+			local _, db, lines = bootLogged()
+			drain("cast1", STR_SECRET)
+			fire("PLAYER_TARGET_CHANGED")
+			putShard(1, "NEW")
+			fire("BAG_UPDATE_DELAYED")
+			flush()
+			assert.equal(1, db.unknown["Elwynn Forest"].count)
+			assert.is_true(has(lines, "not asked: whispers off"))
+			assert.is_true(has(lines, "rec unknown soul"))
+			assert.is_true(has(lines, "targetName=<secret>"))
+			for _, line in ipairs(lines) do
+				assert.is_nil(line:find("\\0secret", 1, true), line)
+			end
+		end)
+
+		it("keeps nothing once the player turns it off", function()
+			local ns, _, lines = bootLogged()
+			ns.DebugLog.command("off")
+			local before = #lines
+			drain("cast1", "Hogger")
+			assert.equal(before, #lines)
+		end)
+	end)
+
 	describe("full catch", function()
 		it("SENT -> CHANNEL_START -> new shard GUID records one mob and its soul", function()
 			putShard(1, "OLD")

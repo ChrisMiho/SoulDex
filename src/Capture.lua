@@ -79,6 +79,41 @@ function Capture.call(fn, ...)
 end
 local call = Capture.call
 
+-- The diagnostic log (spec 6.7): nothing when it is off or not loaded (the tests).
+local function log(cat, msg, fields)
+	if ns.log then
+		ns.log(cat, msg, fields)
+	end
+end
+
+local function logOn()
+	return ns.logOn ~= nil and ns.logOn() == true
+end
+
+local function shortGuid(guid)
+	return ns.Log and ns.Log.shortGuid(guid) or guid
+end
+
+-- A capture's info for the log (its values are already plain: readUnit checked them).
+local function who(info)
+	if type(info) ~= "table" then
+		return info
+	end
+	local guid = type(info.guid) == "string" and info.guid or nil
+	return {
+		name = info.name,
+		unknown = info.unknown,
+		guid = guid and shortGuid(guid),
+		npc = guid and Capture.npcIdFromGuid(guid),
+		player = info.isPlayer,
+		level = info.level,
+		class = info.classification,
+		pend = type(info.pend) == "table" and info.pend.token or nil,
+		pendState = type(info.pend) == "table" and info.pend.state or nil,
+		epoch = info.epoch,
+	}
+end
+
 local function str(v)
 	return plainString(v) and v or nil
 end
@@ -210,12 +245,16 @@ end
 
 -- Game reads (each value checked) ----------------------------------------------------------
 
+-- The game's error handler, with each error also put in the diagnostic log.
 local function errorHandler()
 	local handler = call(geterrorhandler)
-	if type(handler) == "function" then
-		return handler
+	if type(handler) ~= "function" then
+		handler = function() end
 	end
-	return function() end
+	return function(err)
+		log("err", "error", { err = err })
+		return handler(err)
+	end
 end
 
 local function isUnknownName(name)
@@ -717,6 +756,7 @@ end
 -- Records an Unknown soul; returns its soul table and the afterCatch work.
 local function recordUnknown(dex, info, ctx)
 	local result = dex:recordUnknown(ctx)
+	log("rec", "unknown soul", { zone = ctx.zone, group = ctx.group, type = ctx.instanceType, info = who(info) })
 	local soul = { name = UNKNOWN_SOUL, unknown = true, zone = ctx.zone, time = ctx.time }
 	return soul, { result = result, entry = { info = info, ctx = ctx, kind = "unknown" } }
 end
@@ -724,6 +764,10 @@ end
 -- Records a named catch; returns its soul table and the afterCatch work, or nil.
 local function recordNamed(dex, info, ctx, instanceType, instanceID)
 	local result, kind = Capture.recordCatch(dex, { guid = info.guid, info = info }, ctx, instanceType, instanceID)
+	log("rec", result and "named soul" or "not recorded", {
+		info = who(info), kind = kind, zone = ctx.zone, group = ctx.group, type = instanceType, instance = instanceID,
+		isNew = result and result.isNew, points = result and result.points, stars = result and result.stars,
+	})
 	if not result then
 		return nil
 	end
@@ -748,6 +792,7 @@ function Capture.record(dex, capture)
 	end
 	local ctx, instanceType, instanceID = Capture.buildContext()
 	if pend and pend.state == "waiting" then
+		log("rec", "shard held for its name", { pend = pend.token, zone = ctx.zone })
 		return nil, nil, { park = true, token = pend.token, ctx = ctx }
 	end
 	if info.unknown then
@@ -774,6 +819,7 @@ function Capture.settleLeftovers(db, dex)
 	local byToken = {} -- token -> the soul (or false) its first shard got
 	for _, held in ipairs(ns.Shards.allPending(db.shardSouls)) do
 		local token = held.pending.token
+		log("rec", "shard held from the last session: Unknown", { shard = shortGuid(held.guid), pend = token })
 		local soul = byToken[token]
 		if soul ~= nil then
 			soul = copySoul(soul) or false -- a further shard of the same catch
@@ -943,6 +989,23 @@ function Capture.start(db, dex)
 		return next(sourcesOpen) ~= nil
 	end
 
+	-- The capture window for the log: kind:name:used:seconds left, for each capture.
+	local function windowState()
+		if not logOn() then
+			return nil
+		end
+		local now, parts = GetTime(), {}
+		for _, c in ipairs(window.captures) do
+			local info = c.info or {}
+			local name = info.name or (type(info.pend) == "table" and ("pend " .. tostring(info.pend.token))) or "unknown"
+			parts[#parts + 1] = string.format("%s:%s:%s:%.1fs", tostring(c.kind), tostring(name),
+				c.used and "used" or "free", (c.expires or now) - now)
+		end
+		return #parts > 0 and table.concat(parts, ", ") or "empty"
+	end
+
+	local lastPresent -- shards in the bags at the previous scan, for the log
+
 	local function scanBags()
 		local firstScan = not scanned
 		scanned = true
@@ -950,20 +1013,38 @@ function Capture.start(db, dex)
 		local present, unreadable = Capture.shardGuids()
 		-- A shard slot we couldn't read now (or last scan) may hold an old shard that turns
 		-- readable later: no shard is named until two scans in a row read every slot.
-		local quiet = firstScan or sourceOpen() or cursorBusy() or unreadable > 0 or lastUnreadable > 0
+		local source, cursor = sourceOpen(), cursorBusy()
+		local quiet = firstScan or source or cursor or unreadable > 0 or lastUnreadable > 0
+		local wasUnreadable = lastUnreadable
 		lastUnreadable = unreadable
 		local map, gained, quietNew = ns.Shards.update(db.shardSouls, present, quiet, now, firstScan)
 		db.shardSouls = map
+		if #gained > 0 or quietNew > 0 or #present ~= lastPresent or unreadable ~= wasUnreadable then
+			local windows = {}
+			for openEvent in pairs(sourcesOpen) do
+				windows[#windows + 1] = openEvent
+			end
+			log("bag", "scan", {
+				present = #present, before = lastPresent, unreadable = unreadable, unreadableBefore = wasUnreadable,
+				first = firstScan, source = source, windows = windows, cursor = cursor, quiet = quiet,
+				gained = #gained, quietNew = quietNew, win = windowState(),
+			})
+		end
+		lastPresent = #present
 		-- A new shard we won't name may be the kill's own: the capture is spent on it, so it
 		-- can't name a later shard (a trade, a mail) instead.
 		if quietNew > 0 then
-			window:take(GetTime())
+			local spent = window:take(GetTime())
+			if spent then
+				log("shard", "capture spent on a shard that was not named", { info = who(spent.info), quietNew = quietNew })
+			end
 		end
 		local done = {}
 		for _, guid in ipairs(gained) do
 			local soul, after, park
 			local capture = window:take(GetTime())
 			if capture then
+				log("shard", "new shard: capture taken", { shard = shortGuid(guid), info = who(capture.info) })
 				local ok, s, a, p = pcall(Capture.record, dex, capture)
 				if ok then
 					soul, after, park = s, a, p
@@ -982,6 +1063,10 @@ function Capture.start(db, dex)
 				-- second catch. A shard held for a name waits with the first.
 				local owner = window:owner(GetTime())
 				local claim = owner and owner.claim
+				log("shard", claim and "new shard: further shard of a claimed capture" or "new shard: no capture, soulless", {
+					shard = shortGuid(guid), owner = owner and who(owner.info), pend = claim and claim.pend and claim.pend.token,
+					win = windowState(),
+				})
 				if claim and claim.pend then
 					if claim.pend.state == "waiting" then
 						park = claim.park
@@ -1045,16 +1130,23 @@ function Capture.start(db, dex)
 	-- unit frame), so the target's name must not be asked for.
 	local function targetInfo(castGUID, kind, now)
 		if sent and sent.kind == kind and castGUID and sent.castGUID == castGUID and now - sent.time <= SENT_TTL then
+			log("capt", "target from this cast's SENT", { info = who(sent.info), sentName = sent.targetName })
 			return sent.info, sent.targetName ~= nil
 		end
 		local check
 		if sent and sent.kind == kind and now - sent.time <= SENT_CHECK then
 			if sent.targetHidden then
+				log("capt", "SENT name was secret, other cast id: Unknown", { cast = castGUID, sentCast = sent.castGUID })
 				return { unknown = true } -- a secret SENT name can't vouch for the target
 			end
 			check = sent.targetName
 		end
-		return Capture.readUnit("target", check), check ~= nil
+		local info = Capture.readUnit("target", check)
+		log("capt", "target read now", {
+			info = who(info), check = check, cast = castGUID, sentCast = sent and sent.castGUID,
+			sentAge = sent and (now - sent.time), sentKind = sent and sent.kind,
+		})
+		return info, check ~= nil
 	end
 
 	-- Soul-name whispers: the pending asks, and the line ids of replies that came in secret.
@@ -1068,6 +1160,10 @@ function Capture.start(db, dex)
 	local function settle(pend)
 		local guid = pend.shard
 		local held = ns.Shards.pendingOf(db.shardSouls, guid)
+		log("wsp", "settle", {
+			pend = pend.token, state = pend.state, name = pend.name, shard = guid and shortGuid(guid),
+			held = held ~= nil, extra = pend.extra and #pend.extra,
+		})
 		if not held or held.token ~= pend.token then
 			return
 		end
@@ -1095,6 +1191,7 @@ function Capture.start(db, dex)
 	-- Named or failed: out of the queue, so it can't also time out.
 	local function finish(token, name)
 		local pend = queue:remove(token)
+		log("wsp", "finish", { pend = token, name = name, known = pend ~= nil })
 		if not pend then
 			return
 		end
@@ -1114,6 +1211,7 @@ function Capture.start(db, dex)
 		sendHeld()
 		local restricted = whisperLocked() or yes(InCombatLockdown, true)
 		for _, pend in ipairs(queue:tick(GetTime(), restricted)) do
+			log("wsp", "ask timed out", { pend = pend.token, shard = pend.shard and shortGuid(pend.shard) })
 			pend.state = "failed"
 			restoreTell(pend.lastTell)
 			settle(pend)
@@ -1139,14 +1237,27 @@ function Capture.start(db, dex)
 			return
 		end
 		local token, name = Whisper.parse(text)
+		if Whisper.isMarker(text) then
+			log("wsp", "reply", { text = text, token = token, name = name, waiting = token and queue:get(token) ~= nil })
+		end
 		if not token or not queue:get(token) then
 			return
 		end
 		local me = str(call(UnitGUID, "player"))
 		if not me or guid ~= me then
+			log("wsp", "reply not from the player", { guidReadable = me ~= nil })
 			return
 		end
 		finish(token, name)
+	end
+
+	-- A whisper's text for the log: secret stays secret (shown as such), SoulDex's own
+	-- marker line is kept, anyone else's words are not.
+	local function ownText(text)
+		if not readable(text) or Whisper.isMarker(text) then
+			return text
+		end
+		return "<not SoulDex's>"
 	end
 
 	local function keepLine(id)
@@ -1166,6 +1277,7 @@ function Capture.start(db, dex)
 		for _, line in ipairs(whispers.lines) do
 			local text = call(C_ChatInfo.GetChatLineText, line.id)
 			local guid = call(C_ChatInfo.GetChatLineSenderGUID, line.id)
+			log("wsp", "re-read line", { line = line.id, text = ownText(text), guid = guid })
 			if readable(text) and readable(guid) then
 				accept(text, guid)
 			elseif now - line.at < Whisper.CEILING then
@@ -1195,6 +1307,9 @@ function Capture.start(db, dex)
 			if pend.state == "waiting" and queue:get(pend.token) == pend then
 				state = state or Capture.askState()
 				local step = blocked and "fail" or Whisper.lateStep(pend.epoch, targetEpoch, state)
+				if step ~= "wait" then
+					log("ask", "held ask: " .. step, { pend = pend.token, heldEpoch = pend.epoch, epoch = targetEpoch, state = state })
+				end
 				if step == "send" then
 					local ok, lastTell = whisperSelf(Whisper.message(pend.token))
 					if ok then
@@ -1214,11 +1329,13 @@ function Capture.start(db, dex)
 
 	local function askName(info, castGUID, kind, now)
 		if blocked or not filtered then
+			log("ask", "not asked: whispers off", { blocked = blocked, filtered = filtered })
 			return info
 		end
 		local state = Capture.askState()
 		local later = not Whisper.shouldAsk(state)
 		if later and not Whisper.shouldDefer(state) then
+			log("ask", "not asked: guard says no", state)
 			return info
 		end
 		-- The spell's target was fixed when the cast was sent; %t names the target now. A
@@ -1227,6 +1344,7 @@ function Capture.start(db, dex)
 		local age = sent and sent.kind == kind and now - sent.time
 		local thisCast = age and ((castGUID and sent.castGUID == castGUID and age <= SENT_TTL) or age <= SENT_CHECK)
 		if thisCast and sent.epoch ~= targetEpoch then
+			log("ask", "not asked: target changed since the cast", { sentEpoch = sent.epoch, epoch = targetEpoch })
 			return info
 		end
 		local details = Capture.readDetails("target")
@@ -1243,12 +1361,15 @@ function Capture.start(db, dex)
 			end
 			pend.epoch = targetEpoch
 			held[#held + 1] = pend
+			log("ask", "held until chat unlocks", { pend = token, epoch = targetEpoch, state = state })
 		else
 			local ok, lastTell = whisperSelf(Whisper.message(token))
 			if not ok then
+				log("ask", "whisper could not be sent", { pend = token })
 				queue:remove(token)
 				return info
 			end
+			log("ask", "whisper sent", { pend = token, epoch = targetEpoch, details = details })
 			pend.lastTell = lastTell
 		end
 		startTicker()
@@ -1262,6 +1383,8 @@ function Capture.start(db, dex)
 		local info, sentNamedUnit = targetInfo(castGUID, kind, now)
 		if info.unknown and not sentNamedUnit then
 			info = askName(info, castGUID, kind, now)
+		elseif info.unknown then
+			log("ask", "not asked: the spell named some other unit (click-cast)")
 		end
 		return info
 	end
@@ -1273,6 +1396,7 @@ function Capture.start(db, dex)
 	-- the event is unreadable (after telling the window).
 	local function spellOf(isChannelStart, unit, castGUID, spellID)
 		if not readable(unit) or not readable(spellID) then
+			log("cast", "spell event unreadable", { channelStart = isChannelStart, unit = unit, spell = spellID })
 			window:restricted(isChannelStart, GetTime())
 			return nil
 		end
@@ -1296,6 +1420,9 @@ function Capture.start(db, dex)
 				time = GetTime(),
 				epoch = targetEpoch,
 			}
+			log("cast", "SENT", {
+				kind = kind, spell = spellID, cast = cast, targetName = targetName, info = who(sent.info), epoch = targetEpoch,
+			})
 		end
 	end
 
@@ -1305,6 +1432,7 @@ function Capture.start(db, dex)
 			local now = GetTime()
 			local info = captureInfo(cast, kind, now)
 			window:startCapture("drainsoul", info, cast, now)
+			log("cast", "Drain Soul channel starts", { spell = spellID, cast = cast, info = who(info), win = windowState() })
 		end
 		queueScan()
 	end
@@ -1313,6 +1441,7 @@ function Capture.start(db, dex)
 		local kind, cast = spellOf(false, unit, castGUID, spellID)
 		if kind == "drainsoul" then
 			window:channelStopped(cast, GetTime())
+			log("cast", "Drain Soul channel stops", { cast = cast, win = windowState() })
 		end
 		queueScan()
 	end
@@ -1323,6 +1452,7 @@ function Capture.start(db, dex)
 			local now = GetTime()
 			local info = captureInfo(cast, kind, now)
 			window:startCapture("shadowburn", info, cast, now)
+			log("cast", "Shadowburn", { spell = spellID, cast = cast, info = who(info), win = windowState() })
 		end
 		queueScan()
 	end
@@ -1338,6 +1468,11 @@ function Capture.start(db, dex)
 	handlers.BAG_UPDATE_DELAYED = queueScan
 	handlers.PLAYER_TARGET_CHANGED = function()
 		targetEpoch = targetEpoch + 1
+		if logOn() and ns.DebugLog then
+			local reads = ns.DebugLog.unitReads("target")
+			reads.epoch = targetEpoch
+			log("tgt", "target", reads)
+		end
 	end
 	local function reread()
 		Capture.protect(errorHandler(), rereadLines)
@@ -1361,7 +1496,8 @@ function Capture.start(db, dex)
 	-- The game blocked a SoulDex action (arg 1 is the addon; arg 2, the function, can read
 	-- "UNKNOWN()"): it may be the whisper, so stop asking for this session and let every
 	-- waiting whisper fail now (a held shard becomes one Unknown soul).
-	local function actionBlocked(blockedAddon)
+	local function actionBlocked(blockedAddon, fn)
+		log("err", "action blocked", { addon = blockedAddon, fn = fn })
 		if blocked or not plainString(blockedAddon) or blockedAddon ~= addonName then
 			return
 		end
@@ -1387,15 +1523,20 @@ function Capture.start(db, dex)
 	handlers.CHAT_MSG_WHISPER = function(text, _, _, _, _, _, _, _, _, _, lineID, guid)
 		if readable(text) and readable(guid) then
 			accept(text, guid)
-		elseif plainNumber(lineID) and queue:count() > 0 then
-			keepLine(lineID)
+		else
+			log("wsp", "whisper came in secret", { line = lineID, waiting = queue:count(), text = ownText(text), guid = guid })
+			if plainNumber(lineID) and queue:count() > 0 then
+				keepLine(lineID)
+			end
 		end
 	end
 	for openEvent, closeEvent in pairs(SHARD_SOURCES) do
 		handlers[openEvent] = function()
+			log("src", "opens", { window = openEvent })
 			sourcesOpen[openEvent] = true
 		end
 		handlers[closeEvent] = function()
+			log("src", "closes", { window = openEvent })
 			sourcesOpen[openEvent] = nil
 			queueScan()
 		end
@@ -1408,6 +1549,7 @@ function Capture.start(db, dex)
 		for openEvent in pairs(SHARD_SOURCES) do
 			local kinds = sourcesOpen[openEvent] and Capture.interactionsOf(openEvent)
 			if kinds and kinds[kind] then
+				log("src", "closed by interaction hide", { window = openEvent, kind = kind })
 				sourcesOpen[openEvent] = nil
 				queueScan()
 			end
@@ -1435,7 +1577,8 @@ function Capture.start(db, dex)
 	end
 
 	local failed = Capture.register(frame, EVENTS, UNIT_EVENTS)
-	Capture.register(frame, OPTIONAL_EVENTS, {}) -- refusals here are not worth a warning
+	local optionalFailed = Capture.register(frame, OPTIONAL_EVENTS, {}) -- refusals here are not worth a warning
+	log("sess", "catching started", { filtered = filtered, refused = failed, optionalRefused = optionalFailed })
 	if #failed > 0 and ns.Print then
 		ns.Print("The game refused some events (" .. table.concat(failed, ", ") .. "); catching may miss souls.")
 	end

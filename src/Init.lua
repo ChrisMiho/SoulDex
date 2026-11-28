@@ -30,6 +30,7 @@ local HELP = {
 	"/souldex reset - put the window back in the middle, at normal size",
 	"/souldex test - show a sample popup",
 	"/souldex version - the version you are running",
+	"/souldex log - the diagnostic log (on in alpha builds): on, off, clear, mark <note>",
 	"/dex works everywhere in place of /souldex",
 }
 
@@ -96,13 +97,19 @@ function actions.find(arg)
 	end
 end
 
+function actions.log(arg)
+	if ns.DebugLog then
+		ns.DebugLog.command(arg)
+	end
+end
+
 function actions.test()
 	if ns.Options and ns.Options.testPopup then
 		ns.Options.testPopup()
 	end
 end
 
--- "" toggles the window; options, find, scale, reset, test, version; add/remove <name>
+-- "" toggles the window; options, find, scale, reset, test, version, log; add/remove <name>
 -- (needs the friends module); anything else prints the command list.
 function ns.OnSlash(msg)
 	local action, arg = ns.Settings.parseCommand(msg)
@@ -207,7 +214,14 @@ frame:SetScript("OnEvent", function(_, event, loaded)
 		return
 	end
 	SoulDexDB = SoulDexDB or {}
+	-- The diagnostic log first, so it sees the dex load.
+	if ns.DebugLog then
+		SoulDexLog = ns.DebugLog.load(SoulDexLog)
+	end
 	if ns.OnLoaded then
 		ns.OnLoaded(SoulDexDB)
+	end
+	if ns.DebugLog then
+		pcall(ns.DebugLog.summary, SoulDexDB)
 	end
 end)

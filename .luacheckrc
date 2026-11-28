@@ -27,6 +27,7 @@ globals = {
 	"SoulDex_OnAddonCompartmentLeave",
 	"SoulDexSettingsPanel",
 	"SoulDexDB",
+	"SoulDexLog", -- the diagnostic log (DebugLog.lua)
 	"SoulDexFrame",
 	"SoulDexOptionsFrame",
 	"StaticPopupDialogs", -- the Friends tab adds its clean-up dialog
@@ -35,6 +36,12 @@ globals = {
 -- WoW API this addon reads. Add each new API here as it is used,
 -- so a typo in an API name fails lint instead of failing in game.
 read_globals = {
+	"C_Secrets",
+	"GetBuildInfo",
+	"GetLocale",
+	"GetSubZoneText",
+	"UnitCanAttack",
+	"UnitIsDead",
 	"Ambiguate",
 	"C_AddOns",
 	"C_ChatInfo",

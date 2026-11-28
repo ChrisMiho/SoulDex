@@ -1060,11 +1060,49 @@ each week can earn over 1,000 points a week. **[call]**)
 - A claim that crosses a threshold prints "Rank up: you are now <rank> (rank
   N of 8)." in your own chat, shows a second popup, "RANK UP" (6.2), and from Reaper on goes to guild chat (6.4).
 
+### 6.7 Diagnostic log
+
+(added after 1.8.0-alpha.2, user's call: Unknown souls and missing tooltip
+counts in a dungeon, to be worked out from a log kept while playing.) A
+second saved variable, `SoulDexLog` (per character, beside `SoulDexDB`), holds
+lines of text, newest last, at most 15,000 (past that the oldest 1,000 go at
+once). It is saved by the game at logout and `/reload`, like the dex.
+
+- **On** by default in alpha and unbuilt (`dev`) versions, **off** in betas
+  and releases; `/souldex log on|off` overrides that, saved. Off, nothing is
+  written and the frame events it logs are ignored.
+- What is logged: the session start (addon and client version, character),
+  the dex's shard and Unknown counts at load; zone and instance changes,
+  encounter start, end and boss kill, combat start and end, XP gain lines,
+  restriction-state changes; every target change (the raw reads that decide
+  naming: name, GUID, player, level, classification, dead, hostile, and
+  whether the identity is secret); each Drain Soul / Shadowburn cast event and
+  which reading of the target was used (4.2); why a soul-name ask was or was
+  not made, held, sent or failed, each reply and its settling (4.2); every bag
+  scan that changed something (counts, why it was quiet, the capture window);
+  each new shard and what it got; each recorded soul (named or Unknown, zone,
+  points); bank, mail, trade and vendor windows; errors and blocked actions;
+  and the shard and unit tooltip lookups, with why a unit got no
+  "Soul collected" line (6.3a), at most once per shard or unit every 5 s.
+- **[call]** A secret value is never turned into text: `Log.value` writes
+  `<secret>`. The text of another player's whisper is never kept (only
+  SoulDex's own marker lines). Item and creature GUIDs are cut to their last
+  two parts.
+- `/souldex log` says whether it is on and how many lines it holds, and where
+  the file is; `/souldex log mark <note>` adds a `MARK` line with the note and
+  where the player is, for "that last soul was wrong"; `/souldex log clear`
+  empties it.
+- `Log.lua` (pure) turns values into text and keeps the cap; `DebugLog.lua`
+  (game) holds the saved table, `ns.log(cat, msg, fields)` and the command.
+  Modules call `ns.log` only through a guard, so without it (the tests)
+  nothing changes.
+
 ## 7. Settings
 
 `/souldex` opens the window. `/souldex options` (and a small gear in the
 window) opens settings. `/souldex add <name>` and `/souldex remove <name>`
-manage the Friends list by name; any other word prints the command list.
+manage the Friends list by name; `/souldex log ...` is the diagnostic log
+(6.7); any other word prints the command list.
 
 (changed after 1.3.0: a review of the comforts players expect from an addon.
 **[user: "QOL things that most modern and well developed addons have"]**; the
@@ -1741,6 +1779,19 @@ has been seen in game.
   open and drag the column split: no hitch.
 - While dragging the column line, wrapped notes re-wrap only
   when the mouse is let go.
+
+**Diagnostic log (6.7)**
+- In an alpha build, `/souldex log` says "on" and gives a line count; the
+  count grows after a few casts and target changes. No Lua errors, and no lag
+  while targeting, casting or hovering units and shards.
+- `/souldex log mark test`, then `/reload`: `SoulDex.lua` in the character's
+  `SavedVariables` folder holds `SoulDexLog` with a `MARK "test"` line and a
+  `---- session start ----` line.
+- In a dungeon, drain a mob: lines for the cast (`cast`), the ask (`ask`), the
+  bag scan (`bag`), the shard (`shard`) and the soul (`rec`) appear in that
+  order; a hidden name shows as `<secret>`, never as text.
+- `/souldex log off`: the line count stops growing; `/souldex log on` starts
+  it again. `/souldex log clear` empties it.
 
 ### Naming souls in dungeons and raids: where it stands and what to try next
 

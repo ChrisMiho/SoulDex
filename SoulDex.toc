@@ -11,13 +11,15 @@
 ## X-Curse-Project-ID: 1806215
 ## Version: @project-version@
 ## Category: Miscellaneous
-## SavedVariablesPerCharacter: SoulDexDB
+## SavedVariablesPerCharacter: SoulDexDB, SoulDexLog
 
 embeds.xml
 
 src\Themes.lua
 src\Settings.lua
 src\Version.lua
+src\Log.lua
+src\DebugLog.lua
 src\RaidData.lua
 src\ForeverData.lua
 src\Raids.lua

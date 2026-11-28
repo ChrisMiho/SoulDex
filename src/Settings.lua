@@ -87,12 +87,12 @@ function Settings.normalise(t)
 end
 
 -- Words that are a whole command, and words that need something after them.
-local BARE = { options = true, help = true, version = true, reset = true, test = true }
-local WITH_ARG = { add = true, remove = true, find = true, scale = true }
+local BARE = { options = true, help = true, version = true, reset = true, test = true, log = true }
+local WITH_ARG = { add = true, remove = true, find = true, scale = true, log = true }
 
 -- "" -> toggle; "options", "version", "reset", "test" -> themselves; "add <name>",
--- "remove <name>", "find <text>", "scale <number>" -> the word plus what follows; anything
--- else (a word missing its argument too) -> help.
+-- "remove <name>", "find <text>", "scale <number>" -> the word plus what follows; "log"
+-- alone or with what follows; anything else (a word missing its argument too) -> help.
 function Settings.parseCommand(msg)
 	msg = (msg or ""):match("^%s*(.-)%s*$")
 	if msg == "" then

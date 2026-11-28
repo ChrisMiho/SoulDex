@@ -13,6 +13,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - Browsing a friend's dex is easier to tell from your own: the window and tabs turn blue, a line over the tabs names whose dex it is, and it opens on their Me tab.
 - While browsing a friend's dex, the Me tab shows their first name.
 - Drag the line between the two lists to give zone names more room. The window is slightly taller to fit the new toolbar.
+- Alpha builds keep a diagnostic log of catches, saved with your character (`/souldex log` to see it, switch it off, clear it, or `/souldex log mark <note>` to flag a moment), to track down Unknown souls and missing tooltip counts.
 
 ## [1.7.0] - 2026-11-18
 

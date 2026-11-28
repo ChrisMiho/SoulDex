@@ -11,6 +11,25 @@ ns.Tooltip = Tooltip
 
 local UNKNOWN_COLOR = "9d9d9d"
 
+-- The diagnostic log (spec 6.7), at most one line per unit or shard every few seconds
+-- (a tooltip is redrawn while the mouse rests on it).
+local LOG_EVERY = 5
+local throttle = ns.Log and ns.Log.newThrottle(LOG_EVERY)
+
+local function short(guid)
+	return ns.Log and ns.Log.shortGuid(guid) or guid
+end
+
+local function log(key, cat, msg, fields)
+	if not (ns.log and ns.logOn and ns.logOn() and throttle) then
+		return
+	end
+	local now = ns.Capture.call(GetTime)
+	if ns.Capture.plainNumber(now) and throttle(key, now) then
+		ns.log(cat, msg, fields)
+	end
+end
+
 -- The two lines for a soul { name, color, zone, time, unknown, pending }: "Soul of <name>"
 -- (or a grey "Unknown soul") and "<zone> · <date>" ("<zone> · name pending" for a shard
 -- still waiting for its soul's name).
@@ -127,9 +146,16 @@ function Tooltip.onItem(tip, data)
 		return
 	end
 	if not changeable(tip) then
+		log("shard:locked", "tip", "shard tooltip can't be changed now (forbidden or protected)")
 		return
 	end
-	local soul = soulFor(guidOf(tip, data))
+	local guid = guidOf(tip, data)
+	local soul = soulFor(guid)
+	log("shard:" .. tostring(guid), "tip", "shard tooltip", {
+		shard = guid and short(guid), soul = soul and soul.name, unknown = soul and soul.unknown,
+		pending = soul and soul.pending, known = guid ~= nil and ns.db ~= nil and type(ns.db.shardSouls) == "table"
+			and ns.db.shardSouls[guid] ~= nil,
+	})
 	if soul then
 		addLines(tip, soul)
 	end
@@ -173,21 +199,31 @@ local function caughtCount(unit)
 	local name, second = C.call(UnitName, unit)
 	if not C.plainString(name) or (UNKNOWNOBJECT ~= nil and name == UNKNOWNOBJECT)
 		or (UNKNOWN ~= nil and name == UNKNOWN) then
+		log("unit:" .. unit .. ":" .. (C.readable(name) and tostring(name) or "secret"), "tip",
+			"unit tooltip: name hidden or unknown", { unit = unit, name = name, guid = C.call(UnitGUID, unit) })
 		return nil
 	end
 	local guid = C.call(UnitGUID, unit)
 	guid = C.plainString(guid) and guid or nil
 	local isPlayer = C.call(UnitIsPlayer, unit)
 	if not C.readable(isPlayer) then
+		log("unit:" .. name, "tip", "unit tooltip: player flag hidden", { unit = unit, name = name })
 		return nil
 	end
+	local count
 	if isPlayer then
 		-- Joined and keyed as the dex keys players (spec 4.3).
 		local realm = C.call(GetRealmName)
 		local full = ns.Friends.fullName(name, C.plainString(second) and second or nil)
-		return dex:playerCaught(full, C.plainString(realm) and realm or nil)
+		count = dex:playerCaught(full, C.plainString(realm) and realm or nil)
+	else
+		count = dex:mobCaught(name, C.npcIdFromGuid(guid))
 	end
-	return dex:mobCaught(name, C.npcIdFromGuid(guid))
+	log("unit:" .. name, "tip", "unit tooltip", {
+		unit = unit, name = name, second = second, player = isPlayer, guid = guid and short(guid),
+		npc = C.npcIdFromGuid(guid), count = count,
+	})
+	return count
 end
 
 local function addCaughtLine(tip, unit)
@@ -216,11 +252,14 @@ function Tooltip.onUnit(tip)
 		return
 	end
 	if not changeable(tip) then
+		log("unit:locked", "tip", "unit tooltip can't be changed now (forbidden or protected)")
 		return
 	end
 	local unit = unitOf(tip)
 	if unit then
 		addCaughtLine(tip, unit)
+	else
+		log("unit:none", "tip", "unit tooltip: no readable unit token")
 	end
 end
 
