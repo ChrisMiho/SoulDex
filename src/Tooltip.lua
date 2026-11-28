@@ -20,14 +20,43 @@ local function short(guid)
 	return ns.Log and ns.Log.shortGuid(guid) or guid
 end
 
+-- fields may be a function, called only when the line is written.
 local function log(key, cat, msg, fields)
 	if not (ns.log and ns.logOn and ns.logOn() and throttle) then
 		return
 	end
 	local now = ns.Capture.call(GetTime)
 	if ns.Capture.plainNumber(now) and throttle(key, now) then
+		if type(fields) == "function" then
+			fields = fields()
+		end
 		ns.log(cat, msg, fields)
 	end
+end
+
+-- For the log: where a tooltip came from. Its frame's name, its owner's name, the lookup
+-- that filled it (getter and arguments, e.g. GetBagItem 0 5) and whether it is shown. A
+-- hidden tooltip is another addon reading items. The log writes secret values as <secret>.
+local function source(tip)
+	local C = ns.Capture
+	local fields = {}
+	local name = C.call(tip.GetName, tip)
+	fields.frame = C.plainString(name) and name or nil
+	local owner = C.call(tip.GetOwner, tip)
+	if C.readableTable(owner) then
+		local ownerName = C.call(owner.GetName, owner)
+		fields.owner = C.plainString(ownerName) and ownerName or "<unnamed>"
+	end
+	local info = C.call(tip.GetPrimaryTooltipInfo, tip)
+	if C.readableTable(info) then
+		fields.getter = C.plainString(info.getterName) and info.getterName or nil
+		fields.args = info.getterArgs
+	end
+	local shown = C.call(tip.IsVisible, tip)
+	if C.readable(shown) then
+		fields.shown = shown == true
+	end
+	return fields
 end
 
 -- The two lines for a soul { name, color, zone, time, unknown, pending }: "Soul of <name>"
@@ -151,11 +180,16 @@ function Tooltip.onItem(tip, data)
 	end
 	local guid = guidOf(tip, data)
 	local soul = soulFor(guid)
-	log("shard:" .. tostring(guid), "tip", "shard tooltip", {
-		shard = guid and short(guid), soul = soul and soul.name, unknown = soul and soul.unknown,
-		pending = soul and soul.pending, known = guid ~= nil and ns.db ~= nil and type(ns.db.shardSouls) == "table"
-			and ns.db.shardSouls[guid] ~= nil,
-	})
+	log("shard:" .. tostring(guid), "tip", "shard tooltip", function()
+		local fields = source(tip)
+		fields.shard = guid and short(guid)
+		fields.soul = soul and soul.name
+		fields.unknown = soul and soul.unknown
+		fields.pending = soul and soul.pending
+		fields.known = guid ~= nil and ns.db ~= nil and type(ns.db.shardSouls) == "table"
+			and ns.db.shardSouls[guid] ~= nil
+		return fields
+	end)
 	if soul then
 		addLines(tip, soul)
 	end

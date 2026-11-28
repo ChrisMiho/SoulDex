@@ -196,7 +196,8 @@ describe("Capture glue", function()
 		end
 	end)
 
-	local function load()
+	-- withLog: the diagnostic log too, loaded before the game-facing files as the .toc does.
+	local function load(withLog)
 		local ns = {}
 		local pure = {
 			"Themes", "Settings", "RaidData", "ForeverData", "Raids", "Points", "Rarity", "Ranks", "Flavour", "Dex",
@@ -204,6 +205,10 @@ describe("Capture glue", function()
 		}
 		for _, f in ipairs(pure) do
 			LoadAddonFile("src/" .. f .. ".lua", ns)
+		end
+		if withLog then
+			LoadAddonFile("src/Log.lua", ns)
+			LoadAddonFile("src/DebugLog.lua", ns)
 		end
 		LoadAddonFile("src/Toast.lua", ns)
 		LoadAddonFile("src/Capture.lua", ns)
@@ -289,9 +294,7 @@ describe("Capture glue", function()
 	describe("diagnostic log", function()
 		-- Boots with the log loaded and on (an alpha version); returns ns, db, the log lines.
 		local function bootLogged()
-			local ns = load()
-			LoadAddonFile("src/Log.lua", ns)
-			LoadAddonFile("src/DebugLog.lua", ns)
+			local ns = load(true)
 			ns.version = "1.8.0-alpha.3"
 			ns.Print = function() end
 			local log = ns.DebugLog.load({})
@@ -345,6 +348,27 @@ describe("Capture glue", function()
 			for _, line in ipairs(lines) do
 				assert.is_nil(line:find("\\0secret", 1, true), line)
 			end
+		end)
+
+		it("says where a shard tooltip came from: its frame, owner and lookup", function()
+			local ns, _, lines = bootLogged()
+			local owner = { GetName = function() return "BagnonBankItem3" end }
+			local tip = {
+				AddLine = function() end, Show = function() end, IsForbidden = function() return false end,
+				GetName = function() return "GameTooltip" end,
+				GetOwner = function() return owner end,
+				IsVisible = function() return true end,
+				GetPrimaryTooltipInfo = function()
+					return { getterName = "GetHyperlink", getterArgs = { "item:6265", SECRET } }
+				end,
+			}
+			ns.Tooltip.onItem(tip, { id = 6265 })
+			assert.is_true(has(lines, 'tip shard tooltip'))
+			assert.is_true(has(lines, 'frame="GameTooltip"'))
+			assert.is_true(has(lines, 'owner="BagnonBankItem3"'))
+			assert.is_true(has(lines, 'getter="GetHyperlink"'))
+			assert.is_true(has(lines, 'args={"item:6265" <secret>}'))
+			assert.is_true(has(lines, 'shown=true'))
 		end)
 
 		it("keeps nothing once the player turns it off", function()

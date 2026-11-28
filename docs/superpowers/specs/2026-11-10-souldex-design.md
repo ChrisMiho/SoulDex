@@ -1084,7 +1084,12 @@ once). It is saved by the game at logout and `/reload`, like the dex.
   each new shard and what it got; each recorded soul (named or Unknown, zone,
   points); bank, mail, trade and vendor windows; errors and blocked actions;
   and the shard and unit tooltip lookups, with why a unit got no
-  "Soul collected" line (6.3a), at most once per shard or unit every 5 s.
+  "Soul collected" line (6.3a), at most once per shard or unit every 5 s. A
+  shard tooltip line also says where the tooltip came from: the tooltip
+  frame's name, its owner's name, the lookup that filled it (getter and
+  arguments) and whether it was shown. A hidden one is another addon reading
+  items. (added after the first logged session: 544 shard tooltips with no shard
+  GUID, from an unknown source.)
 - **[call]** A secret value is never turned into text: `Log.value` writes
   `<secret>`. The text of another player's whisper is never kept (only
   SoulDex's own marker lines). Item and creature GUIDs are cut to their last
