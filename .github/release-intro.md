@@ -1,18 +1,15 @@
-## 💜 SoulDex 1.8.0-alpha.2: The Seeker's Ledger
+## 💜 SoulDex 1.8.0-beta.1: The Seeker's Ledger
 
-*A test build, warlock: the newest parts have not been seen in game yet. Open the ledger and tell us what bites.*
+*A test build ahead of 1.8.0. More of your shards should now remember whose soul they hold; if one doesn't, let us know.*
 
-**What's new since alpha.1**
+**What's new**
 
-- **Compare with four buttons.** In a friend's dex, "Theirs", "Missing", "Only mine" and "Shared" sit over the lists, each with its count. One click switches, and the zone and class lists follow.
-- **Their dex is theirs alone.** A friend's lists no longer mix in your own souls; yours are under "Only mine".
-- **Browsing looks like browsing.** The window and tabs turn blue, a line over the tabs names whose dex it is, and it opens on their Me tab.
+- **Fewer Unknown souls in dungeons.** A new option, "I don't use mouseover macros": tick it if you only cast Drain Soul and Shadowburn at your target, and souls keep their names even while your mouse rests on another mob. Hover its (i) for the details.
+- **Chain-casting keeps its souls.** Start Drain Soul on the next mob the moment one dies, and the dead one's shard is still named after it, a few seconds after it lands.
+- **Search, Sort and Show** on Mobs, Players and Raids, with "All zones" and "All classes" rows, and **Me tab views** for All, Mobs and PvP.
+- **Compare with a friend.** In their dex, "Theirs", "Missing", "Only mine" and "Shared" sit over the lists, each with its count, and the window turns blue so you always know whose ledger you're reading.
+- **A diagnostic log to help us.** Off unless you switch it on in the options. It keeps a quiet record of your catches and shows nothing in chat.
 
-**Also in 1.8.0**
+**Install:** download `SoulDex-v1.8.0-beta.1-forever.zip` below and unzip it into `Interface\AddOns`, replacing your old `SoulDex` folder. This build adds new files, so quit the game fully and start it again; a `/reload` is not enough.
 
-- **Search, Sort and Show** on Mobs, Players and Raids, with "All zones" and "All classes" rows.
-- **Me tab views:** All, Mobs and PvP, with your top creature type and your most and least claimed class.
-
-**Install:** download `SoulDex-v1.8.0-alpha.2-forever.zip` below and unzip it into `Interface\AddOns`, replacing your old `SoulDex` folder. Coming from 1.7.0, this build adds a new file, so quit the game fully and start it again; from alpha.1 a `/reload` is enough.
-
-*Count them, sort them, envy your friends'. The souls keep.*
+*Every soul has a name. Now more of them will tell you.*
