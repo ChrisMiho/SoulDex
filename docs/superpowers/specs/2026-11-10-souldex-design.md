@@ -1088,8 +1088,10 @@ once). It is saved by the game at logout and `/reload`, like the dex.
 
 - **On** by default in alpha, unbuilt (`dev`) and untagged test builds
   (`scripts/build.sh` between tags: `v1.7.0-21-g8f60850`), **off** in betas
-  and releases; `/souldex log on|off` overrides that, saved. Off, nothing is
-  written and the frame events it logs are ignored.
+  and releases; `/souldex log on|off` or the options switch "Diagnostic log"
+  (7) overrides that, saved in `SoulDexLog.enabled`. Off, nothing is written
+  and the frame events it logs are ignored. (added before 1.8.0-beta.1, user's
+  call: off for players by default, a switch for those who want to help.)
 - What is logged: the session start (addon and client version, character),
   the dex's shard and Unknown counts at load; zone and instance changes,
   encounter start, end and boss kill, combat start and end, XP gain lines,
@@ -1179,6 +1181,11 @@ left out if the dex isn't loaded yet). The settings:
   behaviour is now always on. A saved value for either is dropped at load.)
 - "Soul collected" on tooltips on/off, **on** by default (added after 1.5.0):
   the unit tooltip line (6.3a).
+- "Diagnostic log", on or off as 6.7 says (off in betas and releases): the
+  log's own switch, not a `db.settings` key, kept in step with
+  `/souldex log on|off`. Its (i) tooltip: it helps track down a soul that came
+  out Unknown or wrong; it keeps a record in the saved variables and shows
+  nothing in chat; `/souldex log` says where the file is.
 - "I don't use mouseover macros", **off** by default (added after
   1.8.0-alpha.2, user's call): ticked, a hidden name is asked for wherever the
   mouse and focus are (4.2). A small (i) help icon after its label (the game's
@@ -1839,6 +1846,10 @@ has been seen in game.
   for`, `pop popup shown` and `pop popup 1 s later` lines for it.
 - `/souldex log off`: the line count stops growing; `/souldex log on` starts
   it again. `/souldex log clear` empties it.
+- In a beta or release, the "Diagnostic log" switch in the options is off and
+  `/souldex log` says "off". Tick it: `/souldex log` says "on", and it stays on
+  after `/reload`. `/souldex log off` unticks the switch while the options are
+  open. Its (i) shows the short tooltip.
 
 ### Naming souls in dungeons and raids: where it stands and what to try next
 

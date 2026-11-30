@@ -24,6 +24,23 @@ Options.ITEMS = {
 		},
 		warn = "Using mouseover or focus macros? Leave it off, or a soul could get your target's name.",
 	},
+	{
+		-- Not a db.settings key: the log keeps its own switch (spec 6.7).
+		key = "log", label = "Diagnostic log",
+		get = function()
+			return ns.DebugLog ~= nil and ns.DebugLog.isOn()
+		end,
+		set = function(value)
+			if ns.DebugLog then
+				ns.DebugLog.setOn(value)
+			end
+		end,
+		tip = {
+			"Helps track down a soul that came out Unknown or wrong.",
+			"Keeps a record of your catches in your saved variables. Nothing is shown in chat.",
+			"Turn it on to help test; /souldex log says where the file is saved.",
+		},
+	},
 }
 
 local HELP_ICON = "Interface\\common\\help-i"
@@ -120,7 +137,11 @@ local function sync()
 	local S = ns.Settings
 	for _, set in ipairs(sets) do
 		for i, item in ipairs(Options.ITEMS) do
-			set.checks[i]:SetChecked(settings[item.key] == true)
+			if item.get then
+				set.checks[i]:SetChecked(item.get() == true)
+			else
+				set.checks[i]:SetChecked(settings[item.key] == true)
+			end
 		end
 		set.theme:SetText(ns.Themes.name(settings.theme))
 		local changed = false
@@ -207,7 +228,10 @@ local function fill(parent, left, top, width)
 			addHelp(check, label, item)
 		end
 		check:SetScript("OnClick", function(self)
-			if ns.db and ns.db.settings then
+			if item.set then
+				item.set(self:GetChecked() and true or false)
+				sync()
+			elseif ns.db and ns.db.settings then
 				ns.db.settings[item.key] = self:GetChecked() and true or false
 				-- Switched on: build the popup / load the sound now, not on the next catch.
 				if ns.db.settings[item.key] and ns.Capture then

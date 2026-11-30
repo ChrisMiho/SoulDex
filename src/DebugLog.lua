@@ -153,9 +153,27 @@ function DebugLog.load(sv)
 	return saved
 end
 
+-- Whether the log is keeping lines.
+function DebugLog.isOn()
+	return on == true
+end
+
+-- Turns the log on or off and remembers the choice (the options switch and
+-- "/souldex log on|off"). Logged before off and after on, so the log shows both.
+function DebugLog.setOn(value)
+	if not saved then
+		return
+	end
+	local action = value and "on" or "off"
+	log("sess", "log switched " .. action .. " by the player")
+	saved.enabled = value and true or false
+	on = saved.enabled
+	log("sess", "log switched " .. action .. " by the player")
+end
+
 local HELP = {
 	"/souldex log - is the diagnostic log on, and how long is it",
-	"/souldex log on | off - keep it or stop (alpha builds keep it unless you turn it off)",
+	"/souldex log on | off - keep it or stop (also in the options; alpha builds keep it unless you turn it off)",
 	"/souldex log mark <note> - put a note in it, like \"that last soul was wrong\"",
 	"/souldex log clear - empty it",
 }
@@ -168,10 +186,10 @@ function DebugLog.command(arg)
 	end
 	local action, note = Log.parse(arg)
 	if action == "on" or action == "off" then
-		log("sess", "log switched " .. action .. " by the player") -- before off, after on
-		saved.enabled = action == "on"
-		on = saved.enabled
-		log("sess", "log switched " .. action .. " by the player")
+		DebugLog.setOn(action == "on")
+		if ns.Options and ns.Options.refresh then
+			pcall(ns.Options.refresh) -- the options switch follows
+		end
 		ns.Print("Diagnostic log " .. action .. ".")
 	elseif action == "clear" then
 		saved.lines = {}

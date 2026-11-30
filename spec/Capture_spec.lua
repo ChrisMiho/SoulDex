@@ -384,6 +384,22 @@ describe("Capture glue", function()
 			assert.is_true(has(lines, 'shown=true'))
 		end)
 
+		it("is off in a beta until the options switch turns it on, which is remembered", function()
+			local ns = load(true)
+			ns.version = "1.8.0-beta.1"
+			ns.Print = function() end
+			local log = ns.DebugLog.load({})
+			assert.is_false(ns.DebugLog.isOn())
+			assert.equal(0, #log.lines)
+			ns.DebugLog.setOn(true)
+			assert.is_true(ns.DebugLog.isOn())
+			assert.is_true(log.enabled)
+			assert.is_true(has(log.lines, "log switched on by the player"))
+			ns.DebugLog.setOn(false)
+			assert.is_false(ns.DebugLog.isOn())
+			assert.is_false(log.enabled)
+		end)
+
 		it("keeps nothing once the player turns it off", function()
 			local ns, _, lines = bootLogged()
 			ns.DebugLog.command("off")
