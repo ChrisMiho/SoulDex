@@ -128,6 +128,32 @@ describe("Whisper", function()
 		end
 	end)
 
+	describe("for a player who uses no mouseover or focus macros", function()
+		local function busy()
+			return {
+				nameHidden = true, hasTarget = true, mouseoverOther = true, focusOther = nil,
+				chatLocked = false, afk = false, dnd = false,
+			}
+		end
+
+		it("asks and holds whatever the mouse and focus are", function()
+			assert.is_false(W.shouldAsk(busy()))
+			assert.is_true(W.shouldAsk(busy(), true))
+			local locked = busy()
+			locked.chatLocked, locked.afk, locked.dnd = true, nil, nil
+			assert.is_false(W.shouldDefer(locked))
+			assert.is_true(W.shouldDefer(locked, true))
+		end)
+
+		it("still needs everything else", function()
+			for _, field in ipairs({ "nameHidden", "hasTarget", "chatLocked", "afk", "dnd" }) do
+				local s = busy()
+				s[field] = not s[field]
+				assert.is_false(W.shouldAsk(s, true), field)
+			end
+		end)
+	end)
+
 	describe("holding an ask for later", function()
 		local function locked()
 			return {

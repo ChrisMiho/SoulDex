@@ -1387,8 +1387,10 @@ function Capture.start(db, dex)
 			return info
 		end
 		local state = Capture.askState()
-		local later = not Whisper.shouldAsk(state)
-		if later and not Whisper.shouldDefer(state) then
+		local noMacros = type(db.settings) == "table" and db.settings.noCastMacros == true
+		local later = not Whisper.shouldAsk(state, noMacros)
+		if later and not Whisper.shouldDefer(state, noMacros) then
+			state.noCastMacros = noMacros
 			log("ask", "not asked: guard says no", state)
 			return info
 		end

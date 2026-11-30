@@ -122,6 +122,13 @@ while the target's name is secret: the spell went somewhere else. A normal Drain
 mouse resting on another mob therefore stays Unknown. That's the price of
 never recording a wrong name.
 
+**[user]** (changed after 1.8.0-alpha.2) The option "I don't use mouseover
+macros" (`settings.noCastMacros`, off by default) skips the mouseover and focus
+check for players who say they cast only at their target: in a dungeon pack the
+mouse nearly always rests on another mob, and the Zul'Farrak log had every
+Unknown soul refused by this check. Off, the rule above stands. The check on
+the SENT event's readable unit stays either way.
+
 **[user]** Accepted leftover risk: casts through other macro targets
 (`@targettarget`, `@party1target`, unit-frame click-casting) pass this
 guard and could name the wrong creature. Documented as a known limitation.

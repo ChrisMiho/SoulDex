@@ -89,6 +89,12 @@ describe("Settings", function()
 			assert.is_false(Settings.normalise({ unitTooltip = false }).unitTooltip)
 		end)
 
+		it("defaults \"I don't use mouseover macros\" off, and keeps it once ticked", function()
+			assert.is_false(Settings.normalise({}).noCastMacros)
+			assert.is_false(Settings.normalise({ noCastMacros = "yes" }).noCastMacros)
+			assert.is_true(Settings.normalise({ noCastMacros = true }).noCastMacros)
+		end)
+
 		it("keeps a saved popup size and repairs a damaged one", function()
 			assert.equal(1.3, Settings.normalise({ popupScale = 1.3 }).popupScale)
 			assert.equal(1, Settings.normalise({ popupScale = "huge" }).popupScale)

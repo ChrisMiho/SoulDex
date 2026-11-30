@@ -1488,6 +1488,47 @@ describe("Capture glue", function()
 			end)
 		end
 
+		describe("with \"I don't use mouseover macros\" ticked", function()
+			local function bootNoMacros()
+				return boot({ settings = { popup = false, sound = false, announce = false, noCastMacros = true } })
+			end
+
+			it("asks with the mouse over another unit, or another unit as focus", function()
+				world.target = MONK
+				bootNoMacros()
+				world.mouseover = { name = "Other" }
+				world.focus = { name = "Another" }
+				drain("cast1", SECRET)
+				assert.equal(1, #sends)
+			end)
+
+			it("asks when UnitIsUnit can't be read", function()
+				world.target = MONK
+				bootNoMacros()
+				world.mouseover = MONK
+				world.isUnit = SECRET
+				drain("cast1", SECRET)
+				assert.equal(1, #sends)
+			end)
+
+			it("still does not ask when the player is AFK", function()
+				world.target = MONK
+				bootNoMacros()
+				world.mouseover = { name = "Other" }
+				world.afk = true
+				drain("cast1", SECRET)
+				assert.equal(0, #sends)
+			end)
+
+			it("still does not ask when the cast named a readable unit while the target's name is hidden", function()
+				world.target = MONK
+				bootNoMacros()
+				fire("UNIT_SPELLCAST_SENT", "player", "Other", "cast1", 1120)
+				fire("UNIT_SPELLCAST_CHANNEL_START", "player", "cast1", 1120)
+				assert.equal(0, #sends)
+			end)
+		end)
+
 		it("still asks during a boss encounter while chat is not locked down", function()
 			world.target = MONK
 			_G.IsEncounterInProgress = function() return true end

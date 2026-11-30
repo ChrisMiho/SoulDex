@@ -9,9 +9,12 @@ ns.Settings = Settings
 -- (spec 6.3a).
 -- popupScale: the size of the new-soul and rank-up popups (a scale, see Settings.scale).
 -- theme: the colour theme of the window and popups (an id from ns.Themes).
+-- noCastMacros: "I don't use mouseover macros": the player never casts Drain Soul or
+-- Shadowburn through a mouseover or focus macro, so a hidden name may be asked for
+-- wherever the mouse and focus are (Whisper.shouldAsk). Off by default.
 Settings.DEFAULTS = {
 	popup = true, sound = true, announce = true, greeting = true,
-	unitTooltip = true, popupScale = 1, theme = "soulshard",
+	unitTooltip = true, popupScale = 1, theme = "soulshard", noCastMacros = false,
 }
 
 -- The sizes of the window and the popups: the limits, the step of the options' - and +

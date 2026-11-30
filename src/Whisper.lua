@@ -142,13 +142,18 @@ function Whisper.repairNames(db)
 	return fixed
 end
 
+-- Whether the spell can't have gone to a mouseover or focus unit instead of the target:
+-- neither is a different unit, or the player uses no such macros (settings.noCastMacros).
+local function onTarget(s, noCastMacros)
+	return noCastMacros == true or (s.mouseoverOther == false and s.focusOther == false)
+end
+
 -- Whether to send the whisper now. Every field must be exactly as listed; nil (could
--- not be read) means no.
-function Whisper.shouldAsk(s)
+-- not be read) means no. noCastMacros: the player's "I don't use mouseover macros".
+function Whisper.shouldAsk(s, noCastMacros)
 	return s.nameHidden == true
 		and s.hasTarget == true
-		and s.mouseoverOther == false
-		and s.focusOther == false
+		and onTarget(s, noCastMacros)
 		and s.chatLocked == false
 		and s.afk == false
 		and s.dnd == false
@@ -157,11 +162,10 @@ end
 -- Whether to hold the ask for later ("boss names after the fight"):
 -- everything is right for asking except that chat is locked, as it is for the whole of
 -- a boss encounter. The whisper then waits for the lock to lift (lateStep).
-function Whisper.shouldDefer(s)
+function Whisper.shouldDefer(s, noCastMacros)
 	return s.nameHidden == true
 		and s.hasTarget == true
-		and s.mouseoverOther == false
-		and s.focusOther == false
+		and onTarget(s, noCastMacros)
 		and s.chatLocked == true
 		and s.afk ~= true -- AFK and DND can't be read during an encounter: checked at the send
 		and s.dnd ~= true

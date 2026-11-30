@@ -14,6 +14,13 @@ Options.ITEMS = {
 	{ key = "announce", label = "Guild announcements" },
 	{ key = "greeting", label = "Login message in chat" },
 	{ key = "unitTooltip", label = "\"Soul collected\" on tooltips" },
+	{
+		key = "noCastMacros", label = "I don't use mouseover macros",
+		tip = "Tick this if you never cast Drain Soul or Shadowburn through a mouseover or focus macro: "
+			.. "more souls get their names in dungeons and raids, even with your mouse over another mob. "
+			.. "If you do use such a macro, leave it off, or a soul could be named after your target "
+			.. "instead of the mob you drained.",
+	},
 }
 
 -- The SIZE rows: each is a label, then - 100% +. get/set read and save a scale.
@@ -160,6 +167,17 @@ local function fill(parent, left, top, width)
 		label:SetPoint("LEFT", check, "RIGHT", 2, 0)
 		label:SetText(item.label)
 		UI.textColor(label, "TEXT")
+		if item.tip then
+			check:SetScript("OnEnter", function(self)
+				GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+				GameTooltip:SetText(item.label, 1, 1, 1)
+				GameTooltip:AddLine(item.tip, nil, nil, nil, true)
+				GameTooltip:Show()
+			end)
+			check:SetScript("OnLeave", function()
+				GameTooltip:Hide()
+			end)
+		end
 		check:SetScript("OnClick", function(self)
 			if ns.db and ns.db.settings then
 				ns.db.settings[item.key] = self:GetChecked() and true or false

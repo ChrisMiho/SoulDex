@@ -204,7 +204,12 @@ death detection is used; the capture window below replaces the death queue.)
     whisper);
   - the target's name is secret (not a name mismatch);
   - a target exists, and `mouseover` and `focus` are not a different unit
-    (`UnitIsUnit`; anything unreadable means no);
+    (`UnitIsUnit`; anything unreadable means no). **[user]** (changed after
+    1.8.0-alpha.2: the Zul'Farrak log had all 5 Unknown souls refused here,
+    the mouse resting on another mob in the pack.) With the option "I don't use
+    mouseover macros" ticked (`settings.noCastMacros`, off by default, 7) the
+    mouseover and focus part is skipped: the player says the spell always goes
+    to the target. The other conditions stay;
   - the cast's SENT event did not name a readable unit;
   - the target did not change between the cast's SENT event and the send
     (changed after 1.3.0: the spell's target is fixed at SENT but `%t` names
@@ -1174,6 +1179,11 @@ left out if the dex isn't loaded yet). The settings:
   behaviour is now always on. A saved value for either is dropped at load.)
 - "Soul collected" on tooltips on/off, **on** by default (added after 1.5.0):
   the unit tooltip line (6.3a).
+- "I don't use mouseover macros", **off** by default (added after
+  1.8.0-alpha.2, user's call): ticked, a hidden name is asked for wherever the
+  mouse and focus are (4.2). Hovering the switch shows a tooltip: tick it only
+  if you never cast Drain Soul or Shadowburn through a mouseover or focus
+  macro; with one, a soul could be named after the target instead.
 
 The same controls are drawn on both surfaces, the small panel and the game's
 Settings page, and each follows a change made on the other. Top to bottom:
@@ -1300,6 +1310,10 @@ One list, grouped by feature. Enable script errors first, then `/reload`.
   shard is named after it once it dies.
 - Kill a mob with Drain Soul cast through a mouseover macro while targeting a
   different mob -> recorded as Unknown soul, never the targeted mob's name.
+- In a dungeon with "I don't use mouseover macros" off: Drain Soul your target
+  to death with the mouse resting on another mob -> Unknown soul. Tick the
+  option (hovering it shows its tooltip) and do the same -> the soul gets its
+  name. The choice survives `/reload`.
 - A Drain Soul kill that gives two shards (a damage-tick shard landing with the
   kill's, or a moment before it): both shards' tooltips read "Soul of <name>",
   the popup shows once, and the mob's count goes up by one.
