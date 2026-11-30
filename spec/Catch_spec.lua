@@ -14,6 +14,8 @@ describe("Catch", function()
 		assert.equal(3, ns.Catch.STOP_GRACE)
 		assert.equal(20, ns.Catch.MAX_LIFE)
 		assert.equal(5, ns.Catch.SHADOWBURN)
+		assert.equal(1.5, ns.Catch.NEW_CHANNEL)
+		assert.equal(2.5, ns.Catch.SETTLE)
 	end)
 
 	it("nothing is current without a capture", function()
@@ -230,6 +232,66 @@ describe("Catch", function()
 			boar.claim = { soul = { name = "Boar" } }
 			assert.is_nil(m:owner(14)) -- the Wolf's grace runs to 15
 			assert.equal(boar, m:owner(15.5))
+		end)
+	end)
+
+	describe("chain-casting (a shard just after the next Drain Soul began)", function()
+		-- The Wolf's channel ends as it dies; the Boar's begins 0.4 s before the Wolf's shard.
+		local function chain()
+			m:startCapture("drainsoul", wolf("g1"), "cast1", 10)
+			m:channelStopped("cast1", 16)
+			m:startCapture("drainsoul", { name = "Boar", guid = "g2" }, "cast2", 16.2)
+			return m:chainCast(16.6)
+		end
+
+		it("holds the shard, then gives it to the earlier kill while the new channel runs on", function()
+			local held = chain()
+			assert.is_not_nil(held)
+			assert.is_nil(m:current(16.6)) -- still ambiguous until it settles
+			local c = m:settleChain(held, 16.6 + ns.Catch.SETTLE)
+			assert.equal("Wolf", c.info.name)
+			assert.is_true(c.used)
+			assert.equal("Boar", m:current(19.5).info.name) -- the Boar's own shard is still its own
+		end)
+
+		it("stays soulless when the new channel stopped meanwhile (its target may have died)", function()
+			local held = chain()
+			m:channelStopped("cast2", 17.5)
+			assert.is_nil(m:settleChain(held, 16.6 + ns.Catch.SETTLE))
+		end)
+
+		it("does not apply once the new channel is old enough to have dropped a shard itself", function()
+			m:startCapture("drainsoul", wolf("g1"), "cast1", 10)
+			m:channelStopped("cast1", 16)
+			m:startCapture("drainsoul", { name = "Boar", guid = "g2" }, "cast2", 16.2)
+			assert.is_nil(m:chainCast(16.2 + ns.Catch.NEW_CHANNEL + 0.1))
+		end)
+
+		it("does not apply while the earlier channel is still running, or to a Shadowburn", function()
+			m:startCapture("shadowburn", wolf("g1"), "cast1", 10)
+			m:startCapture("drainsoul", { name = "Boar", guid = "g2" }, "cast2", 11)
+			assert.is_nil(m:chainCast(11.3))
+			m = ns.Catch.new()
+			m:startCapture("drainsoul", wolf("g1"), "cast1", 10)
+			m:channelStopped("cast1", 16)
+			m:startCapture("shadowburn", { name = "Boar", guid = "g2" }, "cast2", 16.2)
+			assert.is_nil(m:chainCast(16.6))
+		end)
+
+		it("does not apply with three captures, or with one", function()
+			m:startCapture("drainsoul", wolf("g1"), "cast1", 10)
+			m:channelStopped("cast1", 16)
+			assert.is_nil(m:chainCast(16.5))
+			m:startCapture("shadowburn", { name = "Cat", guid = "g3" }, "cast3", 16.1)
+			m:startCapture("drainsoul", { name = "Boar", guid = "g2" }, "cast2", 16.2)
+			assert.is_nil(m:chainCast(16.6))
+		end)
+
+		it("gives nothing once the earlier capture was taken by another shard", function()
+			local held = chain()
+			local other = m:chainCast(16.8) -- a second shard in the same moment
+			assert.is_not_nil(m:settleChain(other, 19.3))
+			assert.is_nil(m:settleChain(held, 19.3))
 		end)
 	end)
 end)

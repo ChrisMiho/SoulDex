@@ -168,7 +168,20 @@ death detection is used; the capture window below replaces the death queue.)
   counted) is the same target, so a recast on the same mob replaces the older
   capture instead of making both ambiguous; and captures that can all only
   become an Unknown soul (hidden name, no whisper out) give the same result
-  whichever is picked, so the newest is used and all are spent. (changed after 1.4.0:
+  whichever is picked, so the newest is used and all are spent.
+  **Chain-casting [call]** (changed after 1.8.0-alpha.2, from the diagnostic
+  log: in Zul'Farrak 4 of 20 shards were lost this way). A mob dies and the
+  next Drain Soul starts at once, so the dead mob's shard lands 0.2-0.6 s after
+  the new channel began, beside both captures. When exactly two unused
+  captures are live, the older a Drain Soul whose channel has stopped and the
+  newer a Drain Soul still channelling and at most 1.5 s old
+  (`Catch.NEW_CHANNEL`), the shard is saved soulless and settled 2.5 s later
+  (`Catch.SETTLE`): if the new channel is still running then, its target was
+  alive when the shard came (a dying target's channel stops within 1.5 s, by
+  the log) and the channel was too young for a damage-tick shard (the first
+  comes about 3 s in), so the shard is the earlier kill's and records it as
+  usual (named, held for its whisper, or Unknown). If the new channel stopped
+  meanwhile, the shard stays soulless. (changed after 1.4.0:
   two new shards in the same bag scan used to be left soulless; now both take
   the one live capture's soul, as above.) A new shard stored
   as soulless by a quiet scan (below) also spends the capture, so it can't
@@ -1089,7 +1102,11 @@ once). It is saved by the game at logout and `/reload`, like the dex.
   frame's name, its owner's name, the lookup that filled it (getter and
   arguments) and whether it was shown. A hidden one is another addon reading
   items. (added after the first logged session: 544 shard tooltips with no shard
-  GUID, from an unknown source.)
+  GUID, from an unknown source; they were Pawn's private scanning tooltip.) Each
+  popup asked for, with whether it is switched on, and the popup's state just
+  after it is shown and 1 s later (shown, visible, alpha, position, scale).
+  (added after the Zul'Farrak log: new souls recorded, no popup seen, while
+  `/souldex test` shows one.)
 - **[call]** A secret value is never turned into text: `Log.value` writes
   `<secret>`. The text of another player's whisper is never kept (only
   SoulDex's own marker lines). Item and creature GUIDs are cut to their last
@@ -1276,6 +1293,11 @@ One list, grouped by feature. Enable script errors first, then `/reload`.
   than 3 s later -> the dex records B only. Start Drain Soul on B within 3 s
   of breaking off A and kill B quickly -> the shard may stay unnamed (accepted;
   never A's name).
+- Chain-cast in a dungeon pack: Drain Soul a mob to death and start Drain Soul
+  on the next one the moment it dies, then let that one live a few more seconds.
+  The first mob's shard reads "Soul of <name>" about 3 s after it lands (not
+  "Soul Shard" for good), and the first mob is in the dex; the second mob's own
+  shard is named after it once it dies.
 - Kill a mob with Drain Soul cast through a mouseover macro while targeting a
   different mob -> recorded as Unknown soul, never the targeted mob's name.
 - A Drain Soul kill that gives two shards (a damage-tick shard landing with the
@@ -1796,6 +1818,8 @@ has been seen in game.
 - In a dungeon, drain a mob: lines for the cast (`cast`), the ask (`ask`), the
   bag scan (`bag`), the shard (`shard`) and the soul (`rec`) appear in that
   order; a hidden name shows as `<secret>`, never as text.
+- Catch a new soul with popups on, then `/reload`: the log has `pop popup asked
+  for`, `pop popup shown` and `pop popup 1 s later` lines for it.
 - `/souldex log off`: the line count stops growing; `/souldex log on` starts
   it again. `/souldex log clear` empties it.
 

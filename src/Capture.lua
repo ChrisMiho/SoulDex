@@ -685,11 +685,22 @@ end
 
 local function popup(db, dex, result, entry, rank)
 	local settings = db.settings
+	log("pop", "popup asked for", {
+		on = settings.popup, toast = ns.Toast ~= nil, name = entry.info and entry.info.name, isNew = result.isNew,
+		stars = result.stars, rank = rank and rank.name,
+	})
 	if settings.popup and ns.Toast then
 		-- The score already includes this catch, so a rank-up shows the new emblem in both popups.
 		ns.Toast.show(result, entry.info, entry.ctx, entry.color, ns.Ranks.of(dex:score()).emblem)
 		if rank then
 			ns.Toast.showRank(rank)
+		end
+		-- For the log: whether the popup is really on screen, just after and half-way through.
+		if logOn() and ns.Toast.state then
+			log("pop", "popup shown", ns.Toast.state())
+			C_Timer.After(1, function()
+				log("pop", "popup 1 s later", ns.Toast.state())
+			end)
 		end
 	end
 	if settings.sound then
@@ -1006,6 +1017,54 @@ function Capture.start(db, dex)
 
 	local lastPresent -- shards in the bags at the previous scan, for the log
 
+	-- Records the catch a capture's first shard stands for: returns soul, afterCatch work,
+	-- park (see Capture.record), and sets the capture's claim for any further shard.
+	local function claimShard(capture, guid)
+		local soul, after, park
+		local ok, s, a, p = pcall(Capture.record, dex, capture)
+		if ok then
+			soul, after, park = s, a, p
+		else
+			pcall(errorHandler(), s)
+		end
+		if park then
+			capture.info.pend.shard = guid
+			capture.claim = { pend = capture.info.pend, park = park }
+		elseif soul then
+			capture.claim = { soul = soul }
+		end
+		return soul, after, park
+	end
+
+	-- Saves what a new shard got: held for its soul's name, or its soul (false: none).
+	local function saveShard(guid, soul, park, now)
+		if park then
+			-- Held until its soul's name comes (or never will): see settle.
+			db.shardSouls = ns.Shards.assignPending(db.shardSouls, guid, park.token, park.ctx, now)
+		else
+			db.shardSouls = ns.Shards.assign(db.shardSouls, guid, soul or false, now)
+		end
+	end
+
+	-- A chain-cast shard (Catch chainCast), saved soulless at its scan, SETTLE seconds on:
+	-- the earlier kill's when the new channel ran on, else it stays soulless.
+	local function settleChainShard(held, guid)
+		local capture = window:settleChain(held, GetTime())
+		local entry = type(db.shardSouls) == "table" and db.shardSouls[guid]
+		if not capture or type(entry) ~= "table" or entry.soul ~= false or entry.pending then
+			log("shard", "chain-cast shard stays soulless", {
+				shard = shortGuid(guid), stillThere = entry ~= nil and entry ~= false, win = windowState(),
+			})
+			return
+		end
+		log("shard", "chain-cast shard: the earlier kill's", { shard = shortGuid(guid), info = who(capture.info) })
+		local soul, after, park = claimShard(capture, guid)
+		saveShard(guid, soul, park, time())
+		if after then
+			Capture.protect(errorHandler(), afterCatch, db, dex, after.result, after.entry)
+		end
+	end
+
 	local function scanBags()
 		local firstScan = not scanned
 		scanned = true
@@ -1045,28 +1104,27 @@ function Capture.start(db, dex)
 			local capture = window:take(GetTime())
 			if capture then
 				log("shard", "new shard: capture taken", { shard = shortGuid(guid), info = who(capture.info) })
-				local ok, s, a, p = pcall(Capture.record, dex, capture)
-				if ok then
-					soul, after, park = s, a, p
-				else
-					pcall(errorHandler(), s)
-				end
-				if park then
-					capture.info.pend.shard = guid
-					capture.claim = { pend = capture.info.pend, park = park }
-				elseif soul then
-					capture.claim = { soul = soul }
-				end
+				soul, after, park = claimShard(capture, guid)
 			else
 				-- A further shard of a capture that already claimed one (Forever's Drain Soul
 				-- can drop one on a damage tick as well as at the kill): the same soul, no
 				-- second catch. A shard held for a name waits with the first.
 				local owner = window:owner(GetTime())
 				local claim = owner and owner.claim
-				log("shard", claim and "new shard: further shard of a claimed capture" or "new shard: no capture, soulless", {
+				-- Or the shard of a kill just before the next Drain Soul began: soulless until
+				-- it settles (Catch chainCast).
+				local chain = not claim and window:chainCast(GetTime())
+				log("shard", claim and "new shard: further shard of a claimed capture"
+					or chain and "new shard: chain-cast, held to see whose it is"
+					or "new shard: no capture, soulless", {
 					shard = shortGuid(guid), owner = owner and who(owner.info), pend = claim and claim.pend and claim.pend.token,
 					win = windowState(),
 				})
+				if chain then
+					C_Timer.After(ns.Catch.SETTLE, function()
+						Capture.protect(errorHandler(), settleChainShard, chain, guid)
+					end)
+				end
 				if claim and claim.pend then
 					if claim.pend.state == "waiting" then
 						park = claim.park
@@ -1080,13 +1138,9 @@ function Capture.start(db, dex)
 				end
 			end
 			-- Saved shard by shard, so an error later can't lose this one.
-			if park then
-				-- Held until its soul's name comes (or never will): see settle.
-				map = ns.Shards.assignPending(map, guid, park.token, park.ctx, now)
-			else
-				map = ns.Shards.assign(map, guid, soul or false, now)
-			end
 			db.shardSouls = map
+			saveShard(guid, soul, park, now)
+			map = db.shardSouls
 			if after then
 				done[#done + 1] = after
 			end

@@ -245,6 +245,28 @@ function Toast.show(result, info, ctx, color, emblem)
 	present(frame, border, title)
 end
 
+-- For the diagnostic log (spec 6.7): the soul popup's state, each read protected.
+function Toast.state()
+	local frame = frames.soul
+	if not frame then
+		return { built = false }
+	end
+	local function read(method, target)
+		target = target or frame
+		local fn = target and target[method]
+		if type(fn) ~= "function" then
+			return nil
+		end
+		local ok, v = pcall(fn, target)
+		return ok and v or nil
+	end
+	return {
+		built = true, shown = read("IsShown"), visible = read("IsVisible"), alpha = read("GetAlpha"),
+		t = frame.t, top = read("GetTop"), scale = read("GetEffectiveScale"), strata = read("GetFrameStrata"),
+		parentVisible = read("IsVisible", UIParent),
+	}
+end
+
 -- The rank-up popup, under the soul's: the new rank, what comes next, and the score.
 -- rank: ns.Ranks.of / gained; its emblem is shown on the left.
 function Toast.showRank(rank)

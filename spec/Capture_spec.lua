@@ -293,12 +293,12 @@ describe("Capture glue", function()
 
 	describe("diagnostic log", function()
 		-- Boots with the log loaded and on (an alpha version); returns ns, db, the log lines.
-		local function bootLogged()
+		local function bootLogged(settings)
 			local ns = load(true)
 			ns.version = "1.8.0-alpha.3"
 			ns.Print = function() end
 			local log = ns.DebugLog.load({})
-			local db = { settings = { popup = false, sound = false, announce = false } }
+			local db = { settings = settings or { popup = false, sound = false, announce = false } }
 			ns.OnLoaded(db)
 			ns.DebugLog.summary(db)
 			fire("PLAYER_ENTERING_WORLD")
@@ -348,6 +348,19 @@ describe("Capture glue", function()
 			for _, line in ipairs(lines) do
 				assert.is_nil(line:find("\\0secret", 1, true), line)
 			end
+		end)
+
+		it("says when a popup is asked for and whether it is on screen", function()
+			world.target = HOGGER
+			local _, _, lines = bootLogged({ popup = true, sound = false, announce = false })
+			drain("cast1", "Hogger")
+			putShard(1, "NEW")
+			fire("BAG_UPDATE_DELAYED")
+			flush()
+			assert.is_true(has(lines, 'pop popup asked for'))
+			assert.is_true(has(lines, 'name="Hogger"'))
+			assert.is_true(has(lines, 'pop popup shown') and has(lines, 'built=true'))
+			assert.is_true(has(lines, 'pop popup 1 s later'))
 		end)
 
 		it("says where a shard tooltip came from: its frame, owner and lookup", function()
@@ -466,6 +479,80 @@ describe("Capture glue", function()
 			flush()
 			assert.equal("Hogger", db.shardSouls.A.soul.name)
 			assert.is_false(db.shardSouls.B.soul)
+		end)
+
+		describe("chain-casting", function()
+			local WOLF = { name = "Wolf", guid = "Creature-0-1-0-2-299-9", level = 5, classification = "normal" }
+			local later -- timers with a delay: run by hand once the clock has moved on
+
+			-- From here on, delayed timers wait for runLater (boot's baseline has run).
+			local function holdDelayed()
+				later = {}
+				_G.C_Timer.After = function(delay, fn)
+					if delay > 0 then
+						later[#later + 1] = { at = world.clock + delay, fn = fn }
+					else
+						timers[#timers + 1] = fn
+					end
+				end
+			end
+
+			local function runLater()
+				local due = later
+				later = {}
+				for _, t in ipairs(due) do
+					world.clock = math.max(world.clock, t.at)
+					t.fn()
+				end
+				flush()
+			end
+
+			-- Hogger dies, the Wolf's Drain Soul begins, and Hogger's shard lands 0.4 s later.
+			local function chain()
+				world.target = HOGGER
+				local ns, db = boot()
+				holdDelayed()
+				local caught = {}
+				table.insert(ns.onCatch, function(result) caught[#caught + 1] = result end)
+				drain("cast1", "Hogger")
+				world.clock = world.clock + 6
+				fire("UNIT_SPELLCAST_CHANNEL_STOP", "player", "cast1", 1120)
+				world.clock = world.clock + 0.2
+				world.target = WOLF
+				drain("cast2", "Wolf")
+				world.clock = world.clock + 0.4
+				putShard(1, "A")
+				fire("BAG_UPDATE_DELAYED")
+				flush()
+				return ns, db, caught
+			end
+
+			it("names the earlier kill's shard once the new channel has run on", function()
+				local _, db, caught = chain()
+				assert.is_false(db.shardSouls.A.soul) -- soulless until it settles
+				assert.is_nil(db.mobs.Hogger)
+				runLater()
+				assert.equal("Hogger", db.shardSouls.A.soul.name)
+				assert.equal(1, db.mobs.Hogger.places["Elwynn Forest"].count)
+				assert.is_nil(db.mobs.Wolf)
+				assert.equal(1, #caught)
+				-- the Wolf's own shard is still the Wolf's
+				fire("UNIT_SPELLCAST_CHANNEL_STOP", "player", "cast2", 1120)
+				putShard(2, "B")
+				fire("BAG_UPDATE_DELAYED")
+				flush()
+				assert.equal("Wolf", db.shardSouls.B.soul.name)
+			end)
+
+			it("leaves it soulless when the new channel stopped before it settled", function()
+				local _, db = chain()
+				world.clock = world.clock + 1
+				fire("UNIT_SPELLCAST_CHANNEL_STOP", "player", "cast2", 1120)
+				runLater()
+				assert.is_false(db.shardSouls.A.soul)
+				assert.is_nil(db.mobs.Hogger)
+				assert.is_nil(db.mobs.Wolf)
+			end)
 		end)
 
 		it("an extra shard while another mob's capture is live stays soulless", function()
@@ -1827,6 +1914,58 @@ describe("Capture glue", function()
 				assert.equal("Scarlet Monk", db.shardSouls.NEW.soul.name)
 				assert.is_nil(ns.Shards.pendingOf(db.shardSouls, "NEW"))
 				assert.equal(1, #caught)
+			end)
+
+			it("chain-casting on hidden names: the earlier kill's shard gets its whispered name", function()
+				world.target = MONK
+				local ns, db = boot()
+				local later = {}
+				_G.C_Timer.After = function(delay, fn)
+					if delay > 0 then
+						later[#later + 1] = fn
+					else
+						timers[#timers + 1] = fn
+					end
+				end
+				drain("cast1", SECRET)
+				whisper("SDX1:" .. tokenOf(sends[1]) .. ":Scarlet Monk", ME_GUID)
+				world.clock = world.clock + 6
+				fire("UNIT_SPELLCAST_CHANNEL_STOP", "player", "cast1", 1120)
+				world.target = { name = SECRET, guid = SECRET, level = SECRET, classification = "normal" }
+				fire("PLAYER_TARGET_CHANGED")
+				world.clock = world.clock + 0.2
+				drain("cast2", SECRET)
+				assert.equal(2, #sends)
+				world.clock = world.clock + 0.4
+				newShard(1, "NEW")
+				assert.is_false(db.shardSouls.NEW.soul)
+				world.clock = world.clock + ns.Catch.SETTLE
+				for _, fn in ipairs(later) do
+					fn()
+				end
+				flush()
+				assert.equal("Scarlet Monk", db.shardSouls.NEW.soul.name)
+				assert.equal(1, db.mobs["Scarlet Monk"].places["Elwynn Forest"].count)
+			end)
+
+			it("a whisper-named new soul shows the popup, whether the reply or the shard comes first", function()
+				for _, replyFirst in ipairs({ true, false }) do
+					world.target = MONK
+					local ns = boot({ settings = { popup = true, sound = false, announce = false } })
+					local shown = {}
+					ns.Toast.show = function(_, info) shown[#shown + 1] = info.name end
+					drain("cast1", SECRET)
+					local token = tokenOf(sends[#sends])
+					if replyFirst then
+						whisper("SDX1:" .. token .. ":Scarlet Monk", ME_GUID)
+						newShard(1, "NEW" .. tostring(replyFirst))
+					else
+						newShard(1, "NEW" .. tostring(replyFirst))
+						whisper("SDX1:" .. token .. ":Scarlet Monk", ME_GUID)
+					end
+					flush()
+					assert.same({ "Scarlet Monk" }, shown)
+				end
 			end)
 
 			it("a named whisper can't time out later", function()
