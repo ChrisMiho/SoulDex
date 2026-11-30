@@ -16,12 +16,48 @@ Options.ITEMS = {
 	{ key = "unitTooltip", label = "\"Soul collected\" on tooltips" },
 	{
 		key = "noCastMacros", label = "I don't use mouseover macros",
-		tip = "Tick this if you never cast Drain Soul or Shadowburn through a mouseover or focus macro: "
-			.. "more souls get their names in dungeons and raids, even with your mouse over another mob. "
-			.. "If you do use such a macro, leave it off, or a soul could be named after your target "
-			.. "instead of the mob you drained.",
+		-- Shown by the (i) after the label: what it does, who gains, the warning.
+		tip = {
+			"Fewer Unknown souls in dungeons and raids.",
+			"Tick it if you cast Drain Soul and Shadowburn only at your target: souls get their names "
+				.. "even while your mouse rests on another mob.",
+		},
+		warn = "Using mouseover or focus macros? Leave it off, or a soul could get your target's name.",
 	},
 }
+
+local HELP_ICON = "Interface\\common\\help-i"
+
+-- The (i) after a switch's label, for an item with a tip: hovering it explains the switch.
+-- Falls back to a "?" if the client has no help icon.
+local function addHelp(check, label, item)
+	local help = CreateFrame("Frame", nil, check)
+	help:SetSize(18, 18)
+	help:SetPoint("LEFT", label, "RIGHT", 1, 0)
+	help:EnableMouse(true)
+	local icon = help:CreateTexture(nil, "OVERLAY")
+	icon:SetAllPoints()
+	if icon:SetTexture(HELP_ICON) == false then
+		icon:Hide()
+		local mark = help:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+		mark:SetPoint("CENTER")
+		mark:SetText("?")
+	end
+	help:SetScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		GameTooltip:SetText(item.label, 1, 1, 1)
+		for _, line in ipairs(item.tip) do
+			GameTooltip:AddLine(line, nil, nil, nil, true)
+		end
+		if item.warn then
+			GameTooltip:AddLine(item.warn, 1, 0.55, 0.2, true)
+		end
+		GameTooltip:Show()
+	end)
+	help:SetScript("OnLeave", function()
+		GameTooltip:Hide()
+	end)
+end
 
 -- The SIZE rows: each is a label, then - 100% +. get/set read and save a scale.
 Options.SIZES = {
@@ -168,15 +204,7 @@ local function fill(parent, left, top, width)
 		label:SetText(item.label)
 		UI.textColor(label, "TEXT")
 		if item.tip then
-			check:SetScript("OnEnter", function(self)
-				GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-				GameTooltip:SetText(item.label, 1, 1, 1)
-				GameTooltip:AddLine(item.tip, nil, nil, nil, true)
-				GameTooltip:Show()
-			end)
-			check:SetScript("OnLeave", function()
-				GameTooltip:Hide()
-			end)
+			addHelp(check, label, item)
 		end
 		check:SetScript("OnClick", function(self)
 			if ns.db and ns.db.settings then

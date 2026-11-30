@@ -1181,9 +1181,11 @@ left out if the dex isn't loaded yet). The settings:
   the unit tooltip line (6.3a).
 - "I don't use mouseover macros", **off** by default (added after
   1.8.0-alpha.2, user's call): ticked, a hidden name is asked for wherever the
-  mouse and focus are (4.2). Hovering the switch shows a tooltip: tick it only
-  if you never cast Drain Soul or Shadowburn through a mouseover or focus
-  macro; with one, a soul could be named after the target instead.
+  mouse and focus are (4.2). A small (i) help icon after its label (the game's
+  `Interface\common\help-i`, a "?" if the client lacks it) shows a short
+  tooltip on hover: fewer Unknown souls in dungeons and raids; tick it if you
+  cast only at your target; in orange, leave it off with mouseover or focus
+  macros, or a soul could get your target's name.
 
 The same controls are drawn on both surfaces, the small panel and the game's
 Settings page, and each follows a change made on the other. Top to bottom:
@@ -1311,8 +1313,9 @@ One list, grouped by feature. Enable script errors first, then `/reload`.
 - Kill a mob with Drain Soul cast through a mouseover macro while targeting a
   different mob -> recorded as Unknown soul, never the targeted mob's name.
 - In a dungeon with "I don't use mouseover macros" off: Drain Soul your target
-  to death with the mouse resting on another mob -> Unknown soul. Tick the
-  option (hovering it shows its tooltip) and do the same -> the soul gets its
+  to death with the mouse resting on another mob -> Unknown soul. Hover the (i)
+  after the option: a short tooltip with an orange warning line. Tick the
+  option and do the same -> the soul gets its
   name. The choice survives `/reload`.
 - A Drain Soul kill that gives two shards (a damage-tick shard landing with the
   kill's, or a moment before it): both shards' tooltips read "Soul of <name>",
