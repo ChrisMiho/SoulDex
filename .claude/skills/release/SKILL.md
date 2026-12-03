@@ -50,8 +50,7 @@ Stop and ask when one is not met.
 
 - **alpha**: any branch, clean tree. No other condition.
 - **beta**: any branch, clean tree. Ask the user to confirm they played this code (a local
-  build or an alpha) and went through the in-game checks for what changed (section 9 of
-  `docs/superpowers/specs/2026-11-10-souldex-design.md`). From beta.1 on, only fixes:
+  build or an alpha) and went through the in-game checks for what changed (`docs/in-game-checks.md`). From beta.1 on, only fixes:
   if commits since the previous beta add a feature, say so and ask.
 - **release**: on `main`, clean, up to date with `origin/main`. There must be a beta tag
   for this version, and the shipped files must not have changed since the last one:

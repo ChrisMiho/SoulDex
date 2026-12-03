@@ -24,16 +24,17 @@ Type `/souldex` or `/dex` in game to open it.
 
 Every creature you've drained, filed by zone and dungeon, in its rarity colour.
 Click any soul for its trophy card: level and type, a one-line epitaph, its mastery
-stars, how many times you claimed it, and when and where you took it first. Dungeon souls get their true names too (a boss drained mid-fight still
-goes down as Unknown).
+stars, how many times you claimed it, and when and where you took it first. Dungeon and
+raid souls get their true names too, even a boss drained mid-fight if you keep it
+targeted until the fight ends.
 
 ![Mobs tab](docs/curseforge/images/feature-1-mobs.png)
 
 ### ◆ The raids: drain every one
 
 Every creature in every vanilla raid, from Zul'Gurub to Naxxramas. Unclaimed souls
-stay `? ? ?`, bosses are marked before you claim them, and every raid has a
-progress bar. The one hunt you can finish.
+stay `? ? ?`, bosses are marked before you claim them, and every raid shows how far
+along you are. The one hunt you can finish.
 
 WoW: Forever's own raids, The Barrow Deeps and Hyjal Summit, are listed too. Their
 rosters are still TBD: every soul you claim inside is kept and fills its slot when
@@ -52,7 +53,7 @@ took it. The name follows its shard through bags, the bank and relogs.
 
 ### ◆ The rivals: hunt players, outrank friends
 
-Every player you've sharded, sorted by class. **Friends** is a leaderboard of
+Every player you've sharded, by class or by guild. **Friends** is a leaderboard of
 SoulDex users in your party, raid and guild, plus anyone you add by name. Browse
 their dex read-only; what you lack is highlighted.
 
@@ -72,11 +73,12 @@ optional and for big moments only.
 
 ### ◆ The grimoire: bend it to your will
 
-Turn the popup, the sound and guild announcements on or off, or add a chat
-line in your warlock's voice for every claim. SIZE scales the window and the
-popups (60% to 160%). The settings are also a page under the game's Settings >
-AddOns, and SoulDex has a key binding and an entry in the addon list by the
-minimap.
+Turn the popup, the sound and guild announcements on or off, pick one of four colour
+themes (Soul Shard, Fel, Shadow, Ember), and scale the window and the popups (60% to
+160%). The settings are also a page under the game's Settings >
+AddOns, and SoulDex has a key binding, a minimap button and an entry in the addon list
+by the minimap. Search, sort and filter every list, and browse a friend's dex to see
+what you're missing and what only you have.
 
 <sub>The images are illustrations of the in-game window.</sub>
 
@@ -95,19 +97,23 @@ minimap.
 | `/souldex reset` or `/dex reset` | Put the window back in the middle at normal size |
 | `/souldex test` or `/dex test` | Show a sample popup |
 | `/souldex version` or `/dex version` | Print the version you are running |
+| `/souldex log` or `/dex log` | The diagnostic log: `on`, `off`, `clear`, or `mark <note>` to flag a soul that came out wrong |
 
-The new-soul popup, the sound, guild announcements, the login message and the
-"Soul collected" tooltip line each have their own on/off switch in the settings, with the size of the
-window and of the popups under them. The settings are also a page of the game's
+The new-soul popup, the sound, guild announcements, the login message, the
+"Soul collected" tooltip line, the minimap button and the diagnostic log each have
+their own on/off switch in the settings, with the colour theme and the size of the
+window and of the popups under them. If you never cast Drain Soul or Shadowburn through
+a mouseover or focus macro, tick "I don't use mouseover macros" for fewer Unknown souls
+in dungeons and raids. The settings are also a page of the game's
 own Settings window (Options > AddOns > SoulDex). `/dex help` lists the commands
 in game.
 
 A boss drained mid-fight gets its real name once the fight ends, if you keep it
 targeted.
 
-SoulDex is in the game's addon list by the minimap (click to open, right-click
-for the settings), and you can bind a key to it under Options > Keybindings >
-AddOns.
+SoulDex has a minimap button and an entry in the game's addon list by the minimap
+(click to open, right-click for the settings), and you can bind a key to it under
+Options > Keybindings > AddOns.
 
 ## Install
 
@@ -120,8 +126,8 @@ the game the first time; after that, `/reload` picks up updates.
 
 WoW: Forever hides the combat log from addons, so SoulDex reads your target
 when you start Drain Soul (or cast Shadowburn) and names the next new shard
-after it. When the game hides the target's name, the soul is counted as an
-**Unknown soul** in that zone (no points, no popup). A shard SoulDex can't
+after it. In the rare case it can't learn the name of a creature the game hides, the
+soul is counted as an **Unknown soul** in that zone (no points, no popup). A shard SoulDex can't
 match to a capture records nothing, so the dex never holds a wrong name.
 
 Your dex is saved per character. Nothing leaves your game except guild
@@ -151,11 +157,11 @@ in Git Bash. On macOS, the build also needs `brew install bash`.
 set `WOW_ADDONS_DIR` to install somewhere else. When no game folder is found it
 makes the zip and skips the install. The zip lands in `.release/`.
 
-Behaviour is described in
-[the design spec](docs/superpowers/specs/2026-11-10-souldex-design.md); code
-and spec change together. Code conventions and repo layout are in
-[`CLAUDE.md`](CLAUDE.md), which is written for both people and coding agents.
-CI runs lint and tests on every push. Builds are published from `v*` tags, and
+What SoulDex does is described in [docs/product.md](docs/product.md), its look and
+voice in [docs/look-and-feel.md](docs/look-and-feel.md), and how it is built in
+[docs/technical.md](docs/technical.md); code and docs change together. The commands and
+code rules for contributors (people and coding agents) are in [`CLAUDE.md`](CLAUDE.md).
+CI runs lint and tests on pushes to `main`, on pull requests and before every release. Builds are published from `v*` tags, and
 the tag's name decides who gets them:
 
 | Tag | Goes to |

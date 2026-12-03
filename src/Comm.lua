@@ -1,5 +1,3 @@
--- The friend wire format: encode and decode summaries, requests and full dex
--- dumps (pure; no WoW API). Fields are tab-separated, records newline-separated.
 local _, ns = ...
 
 local Comm = {}
@@ -7,11 +5,10 @@ ns.Comm = Comm
 
 Comm.PREFIX = "SoulDex"
 Comm.VERSION = 1
-Comm.MAX_DEX_BYTES = 2000000 -- the largest dex size a "W" may announce
+Comm.MAX_DEX_BYTES = 2000000
 
 local TAB = "\t"
 
--- Split on tab keeping empty fields.
 local function split(str, sep)
 	local out, from = {}, 1
 	while true do
@@ -32,9 +29,8 @@ local function clean(value)
 	return (tostring(value):gsub("[\t\n\r|]", ""))
 end
 
-local MAX_INT = 999999999 -- parseInt takes at most 9 digits
+local MAX_INT = 999999999
 
--- A number as the decoder reads it: a whole number from 0 to MAX_INT (junk gives 0).
 local function int(n)
 	n = tonumber(n) or 0
 	if n ~= n or n < 0 then
@@ -45,8 +41,6 @@ local function int(n)
 	return string.format("%d", math.floor(n))
 end
 
--- Strict non-negative decimal integer of at most 9 digits, or nil. Every number on the
--- wire is a count, score, level or id, so anything else is junk (or a prank).
 local function parseInt(s)
 	if type(s) ~= "string" or not s:match("^%d+$") or #s > 9 then
 		return nil
@@ -61,7 +55,6 @@ local function nilIfEmpty(s)
 	return s
 end
 
--- A decoded text field: cleaned, and nil when empty.
 local function text(s)
 	return nilIfEmpty(clean(s))
 end
@@ -89,7 +82,6 @@ function Comm.decodeSummary(str)
 	return { score = score, mobs = mobs, players = players, raids = raids }
 end
 
--- kind: "Q" (ask for a summary) or "R" (ask for the full dex).
 function Comm.encodeRequest(kind)
 	if kind ~= "Q" and kind ~= "R" then
 		return nil
@@ -97,7 +89,6 @@ function Comm.encodeRequest(kind)
 	return kind .. TAB .. int(Comm.VERSION)
 end
 
--- "W": the dex you asked for is coming and is `bytes` long. nil for a size no reader takes.
 function Comm.encodeComing(bytes)
 	if type(bytes) ~= "number" or bytes ~= bytes or bytes < 0 or bytes > Comm.MAX_DEX_BYTES then
 		return nil
@@ -105,8 +96,6 @@ function Comm.encodeComing(bytes)
 	return table.concat({ "W", int(Comm.VERSION), int(bytes) }, TAB)
 end
 
--- "V": the SoulDex version the sender runs. nil for a version Version.parse refuses
--- ("dev" for an unbuilt checkout), so those builds announce nothing.
 function Comm.encodeVersion(version)
 	if not ns.Version or not ns.Version.parse(version) then
 		return nil
@@ -128,8 +117,6 @@ local function sortedKeys(t)
 	return keys
 end
 
--- Entries the strict decoder would refuse (no name or key) are left out, so one bad
--- entry never makes the whole dex unreadable.
 function Comm.encodeDex(db)
 	local lines = { "D" .. TAB .. int(Comm.VERSION) }
 	local places = db.places or {}
@@ -267,7 +254,6 @@ function Comm.decodeDex(str)
 	if #head ~= 2 or head[1] ~= "D" or not versionOk(head[2]) then
 		return nil
 	end
-	-- flat: each entry's points is its full worth as the sender scored it (Dex.worth).
 	local db = { mobs = {}, places = {}, players = {}, raids = {}, flat = true }
 	for i = 2, #lines do
 		local f = split(lines[i], TAB)
@@ -279,9 +265,6 @@ function Comm.decodeDex(str)
 	return db
 end
 
--- Returns the message type and its payload, or nil for anything unrecognised.
--- "S" -> summary table, "Q"/"R" -> true, "D" -> decoded dex, "W" -> the announced dex
--- size in bytes, "V" -> the sender's version string.
 function Comm.decode(str)
 	if type(str) ~= "string" then
 		return nil

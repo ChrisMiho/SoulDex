@@ -1,6 +1,3 @@
--- Silly one-line flavour text for dex entries (pure; no WoW API).
--- Templates use {name}, {family}, {type} and {zone}. A template is only eligible when every
--- placeholder it uses has a value, so no line ever shows a blank or "nil".
 local _, ns = ...
 
 local Flavour = {}
@@ -79,8 +76,6 @@ local TEMPLATES = {
 	},
 }
 
--- Lines for one beast family, tried before the creature type's (spec 6.5). Keyed by the
--- English family name; other client languages fall back to the type's lines.
 local FAMILIES = {
 	Wolf = {
 		"{name} howled at the moon. The moon did not help.",
@@ -234,9 +229,6 @@ function Flavour.line(name, creatureType, family, zone)
 	end))
 end
 
--- A short tail in the warlock's voice for a guild announcement (a milestone or a rank-up):
--- the message, a space, then one line picked by the message itself, so the same news
--- always gets the same words. The plain news stays first; guild chat allows 255 bytes.
 local GUILD_TAILS = {
 	"They always look so surprised.",
 	"They never learn.",

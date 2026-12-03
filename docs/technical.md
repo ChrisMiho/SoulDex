@@ -1,0 +1,412 @@
+# SoulDex: how it is built
+
+The internals behind [product.md](product.md): the module map, the data, how a shard is
+tied to a soul, the Friends protocol, and the client's quirks the code works around.
+SoulDex's code has no comments by rule (`spec/Source_spec.lua` checks): the "why" for
+the code lives here. Read the section for the module before changing it, and update
+this page in the same change when the "why" changes.
+
+## Platform
+
+- WoW: Forever, `## Interface: 16001`, Lua 5.1. Retail and other Classic clients are out
+  of scope.
+- One addon folder, `SoulDex`. Saved variables per character: `SoulDexDB` (the dex and
+  settings) and `SoulDexLog` (the diagnostic log).
+- Libraries come only through `.pkgmeta` externals, each pinned to a tag, and load from
+  `embeds.xml`: LibStub, CallbackHandler-1.0 and AceComm-3.0 (Ace3 `Release-r1403`),
+  LibDataBroker-1.1 (git) and LibDBIcon-1.0 (CurseForge Subversion, so a build needs
+  `svn`). `Libs/` is never committed. Without AceComm (a checkout without `Libs/`)
+  Friends switches itself off with one chat line; without LibDBIcon there is no minimap
+  button.
+
+## Modules
+
+`SoulDex.toc` is the load order; every file starts with `local addonName, ns = ...` (or
+`local _, ns = ...`) and shares code through `ns`, never through globals.
+
+**Pure modules** call no WoW API and are tested with busted through `LoadAddonFile`
+(`spec/helper.lua`), which runs a file the way the game does:
+
+| Module | Holds |
+|--------|-------|
+| `Themes` | The four palettes, under shared slot names; theme ids, stepping, emblem folders |
+| `Settings` | `db.settings` defaults and normalising, scale and column-split limits, the minimap table, slash-command parsing |
+| `Version` | Parsing and comparing `v1.4.0` / `1.4.0-beta.1`; who is told about a newer version |
+| `Log` | The diagnostic log's text: value formatting (secrets as `<secret>`), the line cap, on/off defaults, `/souldex log` parsing, throttling |
+| `RaidData` | Generated raid rosters (never hand-edit; see Raid data) |
+| `ForeverData` | Hand-kept WoW: Forever raids |
+| `Raids` | Raid lookups: by instance, by NPC ID, by name, TBD raids learning their instance ID |
+| `Points` | First-claim values, repeat rules, mastery stars, day numbers, an entry's worth |
+| `Rarity` | Rarity colours and labels, class colours as hex |
+| `Ranks` | The eight ranks, a score's rank, rank-ups, emblem paths |
+| `Flavour` | Mob flavour lines and guild-announcement tails |
+| `Dex` | The dex model on `SoulDexDB`: recording, counting, worth, mastery, repairs of damaged data |
+| `Milestones` | Milestone definitions, progress, earning |
+| `View` | Turning a dex into rows for each tab, the Me card, search (`View.find`) |
+| `Browse` | Sorting, filtering, grouping and comparing rows |
+| `Comm` | The Friends wire format: encode and decode |
+| `Friends` | The friends store, name normalising, the leaderboard |
+| `Catch` | The capture window (which kill a new shard belongs to) |
+| `Whisper` | The soul-name whisper: tokens, reply parsing, ask decisions, the pending queue, marker repair |
+| `Shards` | The item-GUID → soul map and its clean-up |
+| `UIFormat` | Line descriptors, cards, colours (`COLORS`), text helpers for the window |
+
+**Game-facing modules** hold frames, events, timers, chat and every WoW call:
+
+| Module | Holds |
+|--------|-------|
+| `DebugLog` | The `SoulDexLog` table, `ns.log`, `/souldex log`, log-only events |
+| `Toast` | The new-soul and rank-up popups (its text builders are pure and tested) |
+| `Capture` | Secret-value guards, spell events, bag scans, recording, popups and sounds after a claim, guild announcements, the soul-name whisper wiring |
+| `Tooltip` | Shard tooltips and the unit tooltip line |
+| `UIList` | The pooled scrolling list and the painting helpers (theme-aware) |
+| `UI` | The window: title bar, toolbar, tabs, lists, Me tab, browsing |
+| `UIDetail` | The trophy card |
+| `Options` | The options panel and the game Settings page |
+| `Net` | Friends: AceComm, summaries, dex transfer, the Friends tab |
+| `MinimapButton` | The LibDBIcon button |
+| `Init` | `ns.Print`, the version, the slash command, key binding and addon-list globals, start-up order |
+
+Several game files also expose pure helpers for tests (e.g. `Capture.npcID`,
+`Net.accepts`); keep new logic of that kind in a pure module where it fits.
+
+### Hooks between modules
+
+- `ns.onLoaded`: functions called with `(db)` at the end of `ns.OnLoaded`.
+- `ns.onCatch`: functions called with `(result, entry)` after every recorded claim, where
+  `result` is the `Dex.record*` result (`{ isNew, points, total, kind, gained, ... }`)
+  and `entry` is `{ info, ctx, kind, color }` (`color` nil for an Unknown soul). Each
+  hook runs protected, so one failing hook can't stop the others.
+- `ns.log(cat, msg, fields)`: the diagnostic log. Callers go through a guard, so without
+  `DebugLog` (the tests) nothing changes.
+
+### Start-up order (`Init.lua`)
+
+`ADDON_LOADED` → the diagnostic log loads first (so it sees the dex load) → `SoulDexDB`
+is normalised and `Dex.new` drops damaged rows → the saved theme is applied before any
+frame is drawn → shards still held from the last session become Unknown souls (before
+`Capture.start`, so no whisper of this session can be confused with them) → names saved
+with raid markers are repaired → `ns.onLoaded` hooks → event wiring. One second after
+`PLAYER_ENTERING_WORLD` the login bag scan records every shard in the bags as soulless.
+
+## Saved data (`SoulDexDB`)
+
+| Key | Shape |
+|-----|-------|
+| `mobs[name]` | `{ level/levels, classification, creatureType, family, points, bonus, places = { [zone] = { count, first, last, myLevel, x, y } } }` |
+| `places[zone]` | `{ group }`: "Eastern Kingdoms", "Kalimdor", "Other", "Raids" or "Dungeons" |
+| `players["Name-Realm"]` | `{ name, class, race, guild, count, first, last, firstLevel, lastLevel, points, bonus, places = { ... } }` |
+| `raids[npcID]` | `{ raidKey, instanceID, name, count, first, last, known, classification, ... }` |
+| `unknown[zone]` | `{ count, first, last }` |
+| `milestones[id]` | the time it was earned |
+| `instances[raidKey]` | an instance ID learned in game for a TBD raid |
+| `today`, `best` | `{ day, count }` for the Me tab's Best day (UTC days) |
+| `shardSouls[itemGUID]` | `{ soul = <soul table> or false, seen, pending = { token, ctx }? }` |
+| `announceQueue` | guild messages held during a chat lockdown |
+| `friends[key]` | `{ summary, seen, added, version, dex, dexAt, dexSummary }` |
+| `settings` | `Settings.DEFAULTS`: `popup`, `sound`, `announce`, `greeting`, `unitTooltip`, `popupScale`, `theme`, `noCastMacros` |
+| `window` | position, `scale`, last tab, `split`, sort choices, `meView` |
+| `minimap` | LibDBIcon's own table: `hide`, `minimapPos` |
+
+Every load normalises what it reads: damaged entries are dropped or reset, unknown
+setting values fall back to the default, and old keys (`shardSlots`, removed settings)
+are deleted. Nothing in the dex is ever corrected downwards: points only go up.
+
+## Client restrictions
+
+WoW: Forever restricts addons in ways most addon code does not expect. These are the
+rules every game-facing change must respect:
+
+- **No combat log.** `CombatLogGetCurrentEventInfo` is missing and registering
+  `COMBAT_LOG_EVENT_UNFILTERED` is refused. Deaths are never observed; the capture
+  window (below) stands in for them.
+- **Secret values.** API calls may return values an addon can hold but not compare,
+  index, concatenate or save. Every value from the game goes through
+  `Capture.readable` / `plainString` / `plainNumber` (built on `issecretvalue`; a client
+  without it has no secrets) before it is used. An unreadable answer always takes the
+  safe side: no name, window still open, chat locked, not a warlock's enemy, and so on.
+- **Instances hide identity.** Inside dungeons and raids `UnitName`, `UnitGUID`,
+  `UnitCreatureID`, `UnitCreatureType` / `Family` are secret for every unit, in and out
+  of combat (`SecretWhenUnitIdentityRestricted` in the client's API docs).
+  `UnitLevel`, `UnitClassification`, `UnitIsUnit`, `UnitExists`, `UnitIsAFK` / `DND`,
+  `InChatMessagingLockdown`, `IsEncounterInProgress` and `GetInstanceInfo` stay
+  readable (AFK and DND go secret during an encounter).
+  `C_Secrets.ShouldUnitIdentityBeSecret` answers readably.
+- **Chat lockdown.** During a boss encounter (and Mythic+) chat is locked. Sending a
+  whisper then raises `ADDON_ACTION_BLOCKED` and shows the red "Interface action failed"
+  error, so SoulDex checks `C_ChatInfo.InChatMessagingLockdown` before every whisper.
+  Addon messages to the guild are **dropped silently** during a lockdown (`pcall` still
+  succeeds), so guild announcements are queued, and AceComm sends report the game's
+  refusal (see Friends).
+- **Names in two parts.** `UnitName` returns `"Forgot", "Shards"` for "Forgot Shards":
+  the second value is the rest of the name, not a realm. The parts are joined and the
+  realm comes from `GetRealmName`. `GetUnitName("player", true)` gives the full name
+  used as the whisper recipient. In the guild roster only the first value is a name;
+  the next is the guild rank.
+- **Missing close events.** `MAIL_CLOSED` never comes. Interaction windows are also
+  closed by `PLAYER_INTERACTION_MANAGER_FRAME_HIDE` (by interaction type) and by asking
+  `C_PlayerInteractionManager.IsInteractingWithNpcOfType`. The bank is
+  `CharacterBanker` (67) on Forever, not `Banker` (8).
+- **Events may be refused.** Each event is registered on its own, protected, so one the
+  client refuses can't stop the rest; refusals are reported once in chat.
+- **Taint.** Every write from addon code into the chat box's state risks tainting it:
+  the last-tell target (`/r`) is written back only when a SoulDex whisper moved it.
+- Probe results behind these rules (City of Dalaran and Scarlet Monastery, build 1.60.1
+  (70938)) are kept in [backlog.md](backlog.md). `scripts/probe/SoulDexProbe` is the
+  throwaway probe addon used to learn them (`/sdprobe`); it is never shipped.
+
+## Claiming a soul
+
+### Reading the target
+
+At `UNIT_SPELLCAST_SENT` for Drain Soul (1120) or Shadowburn (17877) the target is read
+while it is alive: name, level, classification, creature type and family, and for
+players realm, race, class and guild. The reading is used at the channel start
+(`UNIT_SPELLCAST_CHANNEL_START`) or the Shadowburn success when the cast IDs match. When
+they don't (another, nil or secret cast ID), the target is read again then and
+cross-checked against a SENT of the same spell from under 1 s before. A SENT whose
+target name differs from the target's (a mouseover macro), or is secret, makes the name
+untrusted: Unknown soul. A SENT that named a readable unit while the target's name is
+hidden means the spell went elsewhere (a click-cast on a unit frame): no whisper.
+
+### The capture window (`Catch`)
+
+- A Drain Soul channel start opens a capture for its target. A **new shard** that
+  appears while the channel runs, or within 3 s after it stops, belongs to it. A capture
+  lives at most 20 s. A successful Shadowburn opens one for 5 s + 3 s.
+- A new Drain Soul ends an older Drain Soul capture 3 s later (one channel at a time);
+  it never shortens a Shadowburn capture. An unreadable channel start clears every
+  capture (it may be a new channel on an unknown target); any other unreadable spell
+  event ends them 3 s later.
+- **One capture, one claim.** `Catch.take` hands a capture out once; its first shard
+  records the claim and sets `claim`. Forever's Drain Soul can drop a shard on a damage
+  tick as well as at the kill, so further shards of a claimed capture get the same soul
+  and record nothing (`Catch.owner`), but only while it is the one live capture.
+- **Ambiguity names nothing.** Two live unused captures on different targets name no
+  shard. Exceptions: a recast with no `PLAYER_TARGET_CHANGED` since the last capture is
+  the same target (`info.epoch`, used where the GUID is hidden), so it replaces the older
+  capture; and captures that can only ever become an Unknown soul give the same result
+  whichever is picked, so the newest is used and all are spent.
+- **Chain-casting.** A mob dies and the next Drain Soul starts at once, so its shard
+  lands 0.2–0.6 s after the new channel began. When exactly two unused captures are
+  live, the older a stopped Drain Soul and the newer a running one at most 1.5 s old
+  (`Catch.NEW_CHANNEL`), the shard is saved soulless and settled 2.5 s later
+  (`Catch.SETTLE`): if the new channel still runs, its target was alive and the channel
+  too young for a tick shard (the first comes about 3 s in), so the shard is the earlier
+  kill's. Otherwise it stays soulless. Numbers from the diagnostic log (Zul'Farrak).
+
+### The shard map (`Shards`, `Capture` bag scans)
+
+- Shards are tracked by **item GUID**, so moves, sorting, the bank and relogs can't
+  confuse them. Bags 0 to the last equipped bag are scanned on `BAG_UPDATE_DELAYED`,
+  `PLAYER_REGEN_ENABLED` and after each of the player's spell events.
+- A **quiet scan** stores new GUIDs as soulless instead of naming them: the login
+  baseline, something on the cursor, the bank / mailbox / trade / vendor open, or any
+  shard slot unreadable in this scan or the previous one (an old shard turning readable
+  must never look new). A new shard stored soulless by a quiet scan still spends the
+  capture, so a later shard from a trade or mail can't take its name.
+- The map is changed in place (it holds every shard seen; a scan must not copy it) and
+  saved after each shard, so an error recording one claim loses nothing else.
+- The login scan forgets shards not seen for 30 days, soulless shards out of the bags
+  for a day, and all but the 400 most recently seen shards out of the bags. A shard
+  still waiting for its name is never forgotten.
+
+### The soul-name whisper (`Whisper`, `Capture`)
+
+Where the target's name is hidden, the game still expands `%t` in chat. SoulDex
+whispers the player `SDX1:<token>:%t` and reads the name from the whisper that comes
+back. (Another addon, Shard Source, does the same on this client; SoulDex's version is
+its own.)
+
+- **Token:** lowercase hex of the send time (`GetTime()` in ms, low 20 bits, fixed
+  width) then a per-session counter, so a reply to a whisper sent before a `/reload`
+  can't match. Never contains `:`.
+- **Ask only when all hold** (`Whisper.shouldAsk`; any unreadable input means no): the
+  chat filter is installed; the name is secret (not a mismatch); a target exists and
+  neither `mouseover` nor `focus` is a different unit, skipped when the player ticked "I
+  don't use mouseover macros" (`noCastMacros`); the SENT named no readable unit; no
+  target change between SENT and the send (`%t` names the target *now*); chat is not
+  locked; the player is not AFK or DND (their auto-reply would show). The send happens
+  in the same handler as the check, so `%t` and the checked target are one moment.
+- **Held asks** (`Whisper.shouldDefer`, `lateStep`): when everything is right except a
+  chat lock (a boss encounter), the ask waits and is sent the moment the lock lifts,
+  checked every second and on `ENCOUNTER_END` / `ADDON_RESTRICTION_STATE_CHANGED`. Any
+  target change or no target fails it. A recast on the same target replaces it, so a
+  long fight ends in one whisper. The City of Dalaran probe showed `%t` still names a
+  dead target right at `ENCOUNTER_END`, but not 1 s later.
+- **Reply:** counts only if its token is pending, the sender GUID is the player's own
+  and the name is plain (no `|`, `:`, braces, newline, `%t`, not empty or overlong).
+  Raid markers come back as text (`{rt8}Mana Phantom`, or `{skull}`): every `{...}` and
+  the spaces round the name are removed. A reply that arrives secret (combat) keeps its
+  line ID (arg 11) and is re-read from chat history (`C_ChatInfo.GetChatLineText` /
+  `GetChatLineSenderGUID`) when restrictions lift; 32 line IDs at most.
+- **Holding the shard:** a shard whose capture is waiting is saved as
+  `{ soul = false, pending = { token, ctx } }`. When the name comes it is recorded like
+  an open-world claim from the saved `ctx` (popup, points); further shards held with it
+  take the same soul. No reply: Unknown soul after 60 s of unrestricted time (out of
+  combat, chat unlocked), at most 600 s after sending. Tokens live in memory only, so a
+  shard still held at login becomes one Unknown soul.
+- **Hiding:** chat filters (`ChatFrameUtil.AddMessageEventFilter`, else
+  `ChatFrame_AddMessageEventFilter`) hide `SDX1:` lines to and from the player for the
+  session. No filter API, no whisper. A line whose text is secret can't be checked and
+  may show; chat addons that read whispers themselves may show them too.
+- **Safety net:** `ADDON_ACTION_BLOCKED` / `ADDON_ACTION_FORBIDDEN` with arg 1 =
+  `SoulDex` (arg 2 can read `UNKNOWN()`, so it isn't checked) stops whispers for the
+  session, fails every waiting one, and prints one line.
+- **Raids by name:** with no GUID there is no NPC ID, so `Raids.idByName` finds the slot
+  by exact name in the current raid's list (never a name listed twice). The ctx saved
+  with a held shard carries the instance type and ID for this.
+- **Filling gaps:** creature type and family are secret in instances, so a whispered soul
+  is saved without them; a later claim fills missing fields and tops up points, never
+  lowering a soul's worth (`Dex` record paths).
+
+### After a claim
+
+The popup and sound come one frame after the bag scan that recorded the claim, so
+neither lands on that frame. The popup frames are built when the world first loads (and
+when the popup is switched on), and the claim sound is played and stopped at once then,
+behind the loading screen, because the game reads a sound file from disk on first play
+and stalls that frame. Skipped when the sound is off or `StopSound` is missing (it would
+be heard). Only the usual chime is preloaded.
+
+**Guild announcements** wait in `db.announceQueue` while chat is locked
+(`InChatMessagingLockdown`, `IsEncounterInProgress`, or a secret answer from either) or
+the player isn't (yet) in a guild, survive a reload, expire after an hour, are capped at
+10, and are dropped when announcements are switched off. They go out on
+`ADDON_RESTRICTION_STATE_CHANGED`, `ENCOUNTER_END`, leaving combat or the next login.
+A tail from `Flavour.announce` is added unless the whole would pass 255 bytes.
+
+## Friends (`Net`, `Comm`, `Friends`)
+
+### Wire format
+
+AceComm-3.0 messages under the prefix `SoulDex`; fields tab-separated, records
+newline-separated, the second field `Comm.VERSION` (1). A `W` may announce at most
+2,000,000 bytes. Every number is a whole number from 0 to 999,999,999; anything
+else makes the message unreadable. Messages are checked against the format and version
+before anything acts on them.
+
+| Kind | Payload | Channel |
+|------|---------|---------|
+| `S` | summary: score, unique mobs, players, raids completed | guild and group |
+| `V` | the sender's SoulDex version (never sent by an unbuilt `dev` copy) | guild and group after every `S`; whispered once to anyone who sends `Q` |
+| `Q` | ask for a summary | whisper |
+| `R` | ask for the dex | whisper |
+| `W` | the dex is coming, with its size in bytes | whisper |
+| `D` | the dex: `M` mob, `P` player, `X` raid lines; each soul's full worth as points, no dates, coordinates or guilds | whisper |
+
+`V` is never inside `S`: older copies read a summary only in its exact format and would
+drop it. An entry that can't be encoded (no name, a negative number) is left out of a
+`D` so one damaged row never makes the whole dex unreadable.
+
+### Timing
+
+| What | Value |
+|------|-------|
+| Gap between summary broadcasts | 30 s (a throttled one waits, never dropped or doubled) |
+| Heartbeat while quiet | 300 s; offline after 600 s unheard |
+| First announce after login | 5 s |
+| Answer a newcomer's summary with ours | when unheard for longer than the heartbeat plus one poll |
+| Poll added friends (`Q`) | every 60 s |
+| Reply limits | one `Q` answer per sender per 10 s; one dex at a time, 10 s between people, 30 s to the same one |
+| Browse wait | 60 s then ask again, 90 s then give up; after a `W`, size ÷ 300 B/s + 30 s, at most 600 s |
+| Hide "No player named …" | 5 s after each whisper piece SoulDex sent that name |
+
+### Sends that fail
+
+AceComm's progress callback passes on the game's answer for each piece: `false` or a
+result code other than 0 means refused. The callback can fire inside
+`SendCommMessage`, so state is set before sending. A refused summary broadcast is
+**owed**: sent again on `ADDON_RESTRICTION_STATE_CHANGED`, `ENCOUNTER_END`, leaving
+combat, or the next one-minute tick, still respecting the 30 s gap. Whispered answers
+and dex transfers are not retried (the asker's own timeout covers them).
+
+### Store and rules
+
+- Names are stored by one spelling (`Friends.normalise`): realm dropped, each word
+  capitalised. Lua 5.1's `lower` / `upper` handle ASCII only, so Latin-1 letters
+  (UTF-8 `\195` + `\128`–`\190`, skipping × and ÷) are mapped by hand; search uses the
+  same folding.
+- **Warlocks only.** A non-warlock sends nothing. A receiver ignores, and removes, anyone
+  the guild roster (`GetGuildRosterInfo`'s 11th value) or group says is another class;
+  an unreadable class is kept.
+- Accepted: guild and group channels, and whispers from added friends or from someone
+  whose dex was asked for. A `D` is accepted only from the person currently asked.
+  Anyone may whisper `R` and get a dex (accepted by the user).
+- Saved copies: every dex received is kept with the time it arrived and the sender's
+  summary then; it is "up to date" while their latest summary has the same numbers.
+- People never added and unheard for 30 days are dropped at login. Clean up removes
+  nobody when the guild roster isn't loaded or any name is unreadable.
+
+## Diagnostic log
+
+`Log` (pure) formats and caps; `DebugLog` (game) keeps `SoulDexLog = { enabled, lines }`.
+At most 15,000 lines; past that the oldest 1,000 go at once. Default on in alpha, `dev`
+and untagged test builds (`v1.7.0-21-g8f60850`), off in betas and releases; the
+player's choice overrides. Off, nothing is written and the log-only events are ignored.
+A line is `<clock> <uptime.ms> <cat> <msg> key=value ...`. Secret values are written
+`<secret>`, never turned into text; another player's whisper text is never kept; GUIDs
+are cut to their last two parts; message contents are reduced to kind and size.
+Categories include `sess`, `cast`, `ask`, `bag`, `shard`, `rec`, `pop`, `tip`, `net`
+(`start`, `announce`, `send`, `sent`, `recv` with a `result`). Tooltip lines are
+throttled to one per shard or unit every 5 s. The log is the main tool for working out
+in-game problems: after the player reloads, read `SoulDex.lua` in the character's
+`WTF/.../SavedVariables` folder.
+
+## Themes
+
+`Themes` holds the palettes. `UIFormat.COLORS` is the one colour table every file reads;
+`UIFormat.applyTheme(id)` refills it in place and rebuilds the accent-tinted star. The
+painting helpers in `UIList` (`textColor`, `fill`, `gradient`, `backdrop`) take a slot
+name or a hex colour: a slot is remembered (weak-keyed) and `UIList.repaint()` paints it
+again; a hex paint forgets it. So a control painted by slot name follows theme changes
+by itself; one painted with a literal hex does not. `UI.setTheme(id)` saves, refills,
+repaints and redraws. Rarity, class, browse-blue and amber are hex on purpose.
+
+## Window internals
+
+- Point offsets are in the window's own scaled units; resizing converts them so the
+  dragged corner stays put on screen.
+- The game font lacks ★ ☠ ✓, so markers are textures (`UIFormat.MARKS`). A typed `|`
+  starts an escape code, so search text doubles it before display.
+- A texture can't be 0 px wide: an empty progress bar draws nothing.
+- Gradient calls differ by client; where neither works the texture is filled flat.
+- The "No guild" row's value contains `~`, which a guild name can't.
+- The options' Settings page uses the game's global `Settings` table; SoulDex's own
+  module is `ns.Settings`.
+
+## Raid data
+
+- `src/RaidData.lua` is generated from Questie v11.38.0 `Database/Classic/classicNpcDB.lua`
+  (GPL-3; only NPC IDs, names, raid membership and the boss flag are taken, credited in
+  the file header and README): `luajit scripts/gen_raids.lua <path to classicNpcDB.lua>`.
+  Never hand-edit it. Summoned bosses without spawn data come from a hand-kept list in
+  the generator; the boss flag is also set by creature rank.
+- `src/ForeverData.lua` is hand-kept: The Barrow Deeps (10 players, 8 bosses) and Hyjal
+  Summit (20, 13), marked `tbd` with no roster or instance ID (Blizzard's "World of
+  Warcraft: Forever Raid Overview", news 24303009). When the data is known an entry gets
+  `instanceID` and `mobs` and loses `tbd`. Forever dungeons, when planned, go here too.
+- NPC ID is field 6 of `Creature-0-serverID-instanceID-zoneUID-npcID-spawnUID`.
+
+## Art
+
+`art/rank<N>.tga` and `art/<theme>/rank<N>.tga` are rendered from
+`scripts/art/emblem.html` (`?theme=<id>` recolours it) by `scripts/art/render.sh`
+(Chrome and Python 3 with Pillow). `spec/Art_spec.lua` checks every rank has a 64 × 64
+32-bit TGA in every theme. A new rank needs its emblems.
+
+## Build and release
+
+- `scripts/build.sh` runs the BigWigs packager into `.release/`, zips, and installs into
+  the game's AddOns folder (or `WOW_ADDONS_DIR`). It works only in a normal checkout,
+  not a git worktree.
+- The packager replaces `@project-version@` in **every** file, Lua included. Never write
+  that token anywhere in `src/`: `Init.lua` detects an unbuilt checkout without it, and
+  an earlier version that spelled it out matched the real version after packaging and
+  printed "dev".
+- Only `git add`ed files are packaged. `.pkgmeta` `ignore` keeps `spec/`, `scripts/`,
+  `docs/` and `CLAUDE.md` out of the zip; dotfiles are left out by the packager.
+- CI (`.github/workflows/ci.yml`) runs luacheck and busted on every push. Pushing a `v*`
+  tag runs `release.yml`: `-alpha.N` goes to GitHub only, `-beta.N` also to CurseForge
+  beta, a plain version to everyone. Moving a tag re-runs the release and duplicates the
+  CurseForge file. Steps are in the `/release` skill.

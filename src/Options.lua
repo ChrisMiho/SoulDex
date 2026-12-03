@@ -1,8 +1,3 @@
--- The options: switches saved to db.settings the moment they are clicked; the colour
--- theme; under SIZE, the size of the window and of the popups; a sample popup and a
--- window reset. Shown in a
--- small panel (/souldex options or the gear on the window) and as a page of the game's
--- own Settings window. Game code.
 local _, ns = ...
 
 local Options = {}
@@ -15,7 +10,6 @@ Options.ITEMS = {
 	{ key = "greeting", label = "Login message in chat" },
 	{ key = "unitTooltip", label = "\"Soul collected\" on tooltips" },
 	{
-		-- Not a db.settings key: LibDBIcon keeps its own table, db.minimap (MinimapButton.lua).
 		key = "minimap", label = "Minimap button",
 		get = function()
 			return ns.MinimapButton ~= nil and ns.MinimapButton.on()
@@ -28,7 +22,6 @@ Options.ITEMS = {
 	},
 	{
 		key = "noCastMacros", label = "I don't use mouseover macros",
-		-- Shown by the (i) after the label: what it does, who gains, the warning.
 		tip = {
 			"Fewer Unknown souls in dungeons and raids.",
 			"Tick it if you cast Drain Soul and Shadowburn only at your target: souls get their names "
@@ -37,7 +30,6 @@ Options.ITEMS = {
 		warn = "Using mouseover or focus macros? Leave it off, or a soul could get your target's name.",
 	},
 	{
-		-- Not a db.settings key: the log keeps its own switch (spec 6.7).
 		key = "log", label = "Diagnostic log",
 		get = function()
 			return ns.DebugLog ~= nil and ns.DebugLog.isOn()
@@ -57,8 +49,6 @@ Options.ITEMS = {
 
 local HELP_ICON = "Interface\\common\\help-i"
 
--- The (i) after a switch's label, for an item with a tip: hovering it explains the switch.
--- Falls back to a "?" if the client has no help icon.
 local function addHelp(check, label, item)
 	local help = CreateFrame("Frame", nil, check)
 	help:SetSize(18, 18)
@@ -88,7 +78,6 @@ local function addHelp(check, label, item)
 	end)
 end
 
--- The SIZE rows: each is a label, then - 100% +. get/set read and save a scale.
 Options.SIZES = {
 	{
 		key = "window",
@@ -107,7 +96,6 @@ Options.SIZES = {
 			local settings = ns.db and ns.db.settings
 			return ns.Settings.scale(settings and settings.popupScale) or ns.Settings.SCALE_DEFAULT
 		end,
-		-- The popups take the new size at once, and a silent sample shows it.
 		set = function(scale, preview)
 			if not (ns.db and ns.db.settings) then
 				return
@@ -125,23 +113,17 @@ Options.SIZES = {
 
 local WIDTH = 200
 local ROW_H = 24
-local TOP = 24 -- the floating panel's title strip
-local SIZE_GAP = 4 -- from the last switch to the rule above THEME
-local THEME_H = 26 -- the Theme row, from its rule to the rule above SIZE
+local TOP = 24
+local SIZE_GAP = 4
+local THEME_H = 26
 local THEME_VALUE_W = 70
 local SIZE_HEAD, SIZE_ROW = 20, 22
 local BUTTON_GAP, BUTTON_H = 4, 18
--- What fill() draws, top to bottom: the switches, the Theme row, the SIZE section, the
--- two buttons.
 local FILL_H = #Options.ITEMS * ROW_H + SIZE_GAP + THEME_H
 	+ SIZE_HEAD + #Options.SIZES * SIZE_ROW + BUTTON_GAP + BUTTON_H
 local HEIGHT = TOP + FILL_H + 8
-local DIM = 0.35 -- a - or + that can go no further
+local DIM = 0.35
 local panel
--- Every set of controls built (the floating panel's, the game Settings page's):
--- { checks = { CheckButton... }, theme = FontString, steppers = { { minus, plus, value }... },
--- reset = Button },
--- kept in step by sync.
 local sets = {}
 
 local function sync()
@@ -165,7 +147,6 @@ local function sync()
 			stepper.plus:SetAlpha(scale >= S.SCALE_MAX and DIM or 1)
 			changed = changed or scale ~= S.SCALE_DEFAULT
 		end
-		-- "Reset" is there only while a size is not 100%.
 		if changed then
 			set.reset:Show()
 		else
@@ -174,15 +155,12 @@ local function sync()
 	end
 end
 
--- Brings every set of controls in step with what is saved: for a size changed from
--- outside the options (/souldex scale, /souldex reset) while they are open.
 function Options.refresh()
 	if #sets > 0 then
 		sync()
 	end
 end
 
--- One step of a SIZE row's - or + (by: -1 or 1), kept within the limits.
 local function step(size, by)
 	return function()
 		local S = ns.Settings
@@ -194,8 +172,6 @@ local function step(size, by)
 	end
 end
 
--- The theme `by` (1 or -1) steps from the one in use, wrapping round: applied at once,
--- with a silent sample popup in it.
 function Options.stepTheme(by)
 	local settings = ns.db and ns.db.settings
 	if not settings then
@@ -206,9 +182,6 @@ function Options.stepTheme(by)
 	sync()
 end
 
--- A sample of the new-soul popup, so the player can see (and, when the sound is on,
--- hear) what the options do without draining anything, also while the popup itself is
--- switched off. quiet: no sound (the Popup size row's preview). Nothing is recorded.
 function Options.testPopup(quiet)
 	local dex = ns.dex
 	if not (dex and ns.Toast and ns.Ranks and ns.Rarity) then
@@ -222,8 +195,6 @@ function Options.testPopup(quiet)
 	end
 end
 
--- Builds the switches, the SIZE section and the two buttons into parent, from (left,
--- top) down. width: how far the rows reach (the labels are clickable).
 local function fill(parent, left, top, width)
 	local UI = ns.UI
 	local set = { checks = {}, steppers = {} }
@@ -231,7 +202,7 @@ local function fill(parent, left, top, width)
 		local check = CreateFrame("CheckButton", nil, parent, "UICheckButtonTemplate")
 		check:SetSize(22, 22)
 		check:SetPoint("TOPLEFT", left, top - (i - 1) * ROW_H)
-		check:SetHitRectInsets(0, -(width - 34), 0, 0) -- the label is clickable too
+		check:SetHitRectInsets(0, -(width - 34), 0, 0)
 		local label = check:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 		label:SetPoint("LEFT", check, "RIGHT", 2, 0)
 		label:SetText(item.label)
@@ -245,18 +216,16 @@ local function fill(parent, left, top, width)
 				sync()
 			elseif ns.db and ns.db.settings then
 				ns.db.settings[item.key] = self:GetChecked() and true or false
-				-- Switched on: build the popup / load the sound now, not on the next catch.
 				if ns.db.settings[item.key] and ns.Capture then
 					pcall(ns.Capture.prepareFor, ns.db, item.key)
 				end
-				sync() -- the other set of switches, when both exist
+				sync()
 			end
 		end)
 		set.checks[i] = check
 	end
 
-	-- Theme: a rule, then "Theme" with  <  Soul Shard  >  on the right.
-	local right = left + width - 2 -- the right edge the > / + buttons and "Reset" line up on
+	local right = left + width - 2
 	local y = top - #Options.ITEMS * ROW_H - SIZE_GAP
 	local themeRule = parent:CreateTexture(nil, "ARTWORK")
 	themeRule:SetSize(width, 1)
@@ -281,7 +250,6 @@ local function fill(parent, left, top, width)
 	previousTheme:SetPoint("RIGHT", themeName, "LEFT", -4, 0)
 	set.theme = themeName
 
-	-- SIZE: a rule, the heading with "Reset" on its right, and one row per size.
 	y = y - THEME_H
 	local rule = parent:CreateTexture(nil, "ARTWORK")
 	rule:SetSize(width, 1)
@@ -334,7 +302,6 @@ local function fill(parent, left, top, width)
 		set.steppers[i] = { minus = minus, plus = plus, value = value }
 	end
 
-	-- Under SIZE: a sample popup (with its sound), and the window back to the middle.
 	y = y - SIZE_HEAD - #Options.SIZES * SIZE_ROW - BUTTON_GAP
 	local half = math.floor((width - 16) / 2)
 	local test = UI.button(parent, "Test popup", half, BUTTON_H, function()
@@ -365,7 +332,7 @@ local function build()
 	panel:SetScript("OnDragStart", panel.StartMoving)
 	panel:SetScript("OnDragStop", panel.StopMovingOrSizing)
 	UI.backdrop(panel, "BG", "BORDER", 0.97)
-	table.insert(UISpecialFrames, "SoulDexOptionsFrame") -- Escape closes it
+	table.insert(UISpecialFrames, "SoulDexOptionsFrame")
 
 	local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 	title:SetPoint("TOPLEFT", 8, -6)
@@ -402,10 +369,6 @@ function Options.toggle()
 	end
 end
 
--- The same controls as a page of the game's own Settings window (Options > AddOns >
--- SoulDex), where players look for an addon's settings first. The Settings API is the
--- game's global `Settings` (ns.Settings is SoulDex's own module). Returns whether the
--- page was registered; a client without the API just keeps the floating panel.
 function Options.register()
 	local api = Settings
 	if type(api) ~= "table" or type(api.RegisterCanvasLayoutCategory) ~= "function"

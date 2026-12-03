@@ -40,6 +40,12 @@ describe("Settings", function()
 			assert.equal(0.8, Settings.scale(0.8))
 		end)
 
+		it("reads a number with a % sign as percent, however small", function()
+			assert.equal(Settings.SCALE_MIN, Settings.scale("10%"))
+			assert.equal(Settings.SCALE_MIN, Settings.scale("8 %"))
+			assert.equal(1.5, Settings.scale("150%"))
+		end)
+
 		it("rounds to 5% and keeps within the limits", function()
 			assert.equal(1.15, Settings.scale("1.13"))
 			assert.equal(Settings.SCALE_MIN, Settings.scale("0.1"))
@@ -56,17 +62,12 @@ describe("Settings", function()
 		end)
 
 		it("turns a corner drag into a scale", function()
-			-- a 380 x 280 window on screen at 100%: drag the corner 38 right and 28 down
 			assert.equal(1.1, Settings.dragScale(1, 380, 280, 38, 28))
-			-- right only: half the growth (the two directions are averaged)
 			assert.equal(1.05, Settings.dragScale(1, 380, 280, 38, 0))
-			-- up and left shrinks
 			assert.equal(0.9, Settings.dragScale(1, 380, 280, -38, -28))
-			-- from another scale, and kept within the limits
 			assert.equal(1.3, Settings.dragScale(1.2, 456, 336, 38, 28))
 			assert.equal(Settings.SCALE_MAX, Settings.dragScale(1.5, 570, 420, 1000, 1000))
 			assert.equal(Settings.SCALE_MIN, Settings.dragScale(0.7, 266, 196, -1000, -1000))
-			-- nothing to measure: the scale stays
 			assert.equal(1.2, Settings.dragScale(1.2, 0, 0, 50, 50))
 		end)
 

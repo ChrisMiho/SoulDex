@@ -1,4 +1,3 @@
--- Raid lookups over ns.RaidData (pure; no WoW API).
 local _, ns = ...
 
 local Raids = {}
@@ -10,7 +9,7 @@ end
 
 function Raids.byInstance(instanceID)
 	if instanceID == nil then
-		return nil -- a raid whose id is not known yet matches nothing
+		return nil
 	end
 	for _, raid in ipairs(ns.RaidData) do
 		if raid.instanceID == instanceID then
@@ -34,8 +33,6 @@ local function normalName(name)
 	return (name:gsub("^the%s+", ""))
 end
 
--- A raid whose instance id is not known yet, by its instance name (case and a leading
--- "The" ignored). Raids that have an id are matched by id only.
 function Raids.byName(name)
 	if type(name) ~= "string" then
 		return nil
@@ -52,9 +49,6 @@ function Raids.byName(name)
 	return nil
 end
 
--- Gives a raid without an instance id the id seen in game. Returns true when the raid
--- now has that id; false (nothing changed) for an unknown key, a bad id, a raid that
--- already has another id, or an id another raid has.
 function Raids.learn(key, instanceID)
 	local raid = Raids.byKey(key)
 	if not raid or type(instanceID) ~= "number" then
@@ -70,7 +64,6 @@ function Raids.learn(key, instanceID)
 	return true
 end
 
--- The raids with a known creature list: the ones totals and milestones count.
 function Raids.completable()
 	local list = {}
 	for _, raid in ipairs(ns.RaidData) do
@@ -81,9 +74,6 @@ function Raids.completable()
 	return list
 end
 
--- The npc id of the creature a raid lists under this exact name (case and outer spaces
--- ignored), or nil: for a soul whose name is known but whose GUID is hidden. nil too when
--- the raid lists that name more than once, so a name can never pick the wrong slot.
 function Raids.idByName(instanceID, name)
 	local raid = Raids.byInstance(instanceID)
 	if not raid or type(name) ~= "string" then
@@ -102,8 +92,6 @@ function Raids.idByName(instanceID, name)
 	return found
 end
 
--- Returns the raid for the instance (nil if it is not a tracked raid) and
--- the mob entry for the npc id (nil if the raid does not list it).
 function Raids.find(instanceID, npcID)
 	local raid = Raids.byInstance(instanceID)
 	if not raid then

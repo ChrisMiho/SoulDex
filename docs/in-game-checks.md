@@ -1,0 +1,234 @@
+# SoulDex: what only the game can check
+
+Anything that needs the game client. When a change depends on one of these, finish what
+the tests can cover, then give the user the exact checks below (and any new ones) with
+what they should see. Keep this list current: add a check with each player-visible
+change, and drop checks for behaviour that no longer exists.
+
+Before testing: enable Lua errors, build with `scripts/build.sh`, then **fully restart
+the game** when files were added (new textures and new `.lua` files only load at a full
+restart; `/reload` is enough otherwise). With the diagnostic log on, the log after a
+`/reload` is in `WTF/Account/<account>/<realm>/<character>/SavedVariables/SoulDex.lua`.
+
+## Start-up
+
+- No Lua errors and no chat spam after `/reload`; no "blocked from an action only
+  available to the Blizzard UI". If "The game refused some events (...)" appears, report
+  which.
+- One line: "SoulDex v<version> loaded. <Rank>, <score> pts. Type /souldex or /dex to
+  open." ("dev" only in an unbuilt checkout). Untick "Login message in chat", `/reload`:
+  no line.
+- With shards in the bags, `/reload` and wait a second: no popups, and named shards keep
+  their tooltips.
+
+## Claiming
+
+- Drain Soul a mob to death: the popup ("SOUL CLAIMED", name in rarity colour, "<zone> ·
+  Soul #N", "+N"), a sound, 4 s hold, fade; a second quick kill replaces it. The first
+  claim after a fresh login has no hitch and no sound plays at login. The mob is under
+  the right place.
+- The same mob again: no popup. The same mob in another zone: listed there, no popup.
+- A kill that gives two shards: both read "Soul of <name>", one popup, the count goes up
+  by one.
+- Chain-cast in a dungeon pack (start the next Drain Soul the moment a mob dies, keep
+  the second alive a few seconds): the first shard reads "Soul of <name>" about 3 s after
+  it lands; the second is named once it dies.
+- Drain Soul A, break it, Drain Soul B to death more than 3 s later: only B. Start B
+  within 3 s of breaking A and kill it fast: the shard may stay unnamed, never A's name.
+- Shadowburn a mob that dies within 5 s and gives a shard: it is claimed (never seen in
+  game yet). Shadowburn one mob, Drain Soul another at once, let the first die: its shard
+  is unnamed, not the second mob's name.
+- With the bank, mailbox, trade or vendor open, or an item on the cursor: a kill's shard
+  stays unnamed, and a shard taken from mail or trade a moment later too. Close the
+  mailbox (or walk away), then kill: named again. Same after the bank and a vendor.
+- A raid creature: it fills its slot in the Raids tab, not under Mobs; its card shows its
+  rarity and "Lv 60 Humanoid" if the game gave a level. A PvP kill appears under the
+  player's class with class, race and guild.
+- Mastery: the 10th claim of an ordinary mob shows "MASTERY: 1 STAR" with "+1" (+2 for an
+  elite) and a chat line; its row reads "1★ ×10" with a small accent-coloured star on the
+  text line.
+- A boss you already have: +25 again, no popup. A player claimed again on a later day: +3
+  once; the same day: nothing. A rare: +2 the same way.
+
+## Hidden names (dungeons and raids)
+
+- Drain Soul a mob out of combat and mid-pull: the popup names it (after combat at the
+  latest), no red "Interface action failed" error, no `SDX1:` line in chat.
+- A raid marker on the mob: the dex and tooltip show the plain name, no `{rt8}`.
+- While the name is pending the shard reads "Unknown soul" with "<zone> · name pending",
+  then "Soul of <name>".
+- With "I don't use mouseover macros" off, the mouse resting on another mob: Unknown soul.
+  Tick it and do the same: named. The choice survives `/reload`. Its (i) shows a short
+  tooltip with an orange warning line.
+- A mouseover-macro Drain Soul while targeting a different mob: Unknown soul, never the
+  target's name.
+- Press Drain Soul and Tab to another mob at once: Unknown soul, never the second mob.
+- Drain the same mob twice (let the first channel end): its shard gets the name.
+- A boss that starts an encounter, drained so it dies during your channel, **kept
+  targeted** for a few seconds after: "name pending" then the popup names it, no red
+  error. Again, but Tab right after it dies: Unknown soul, never another name.
+- `/reload` within a few seconds of a drain: that shard is one Unknown soul afterwards.
+- After a drain, and after its popup, `/r` still targets whoever last whispered you.
+- In a listed raid, drain trash out of a boss fight: after the popup it is in that raid's
+  list, not under Mobs > Raids.
+- If "Soul names in dungeons are off for this session" ever appears, report what you
+  were doing.
+
+## Tooltips
+
+- A named shard's top line is "Soul of <name>" (coloured), the box wide enough, "<zone> ·
+  <date>" last. Old shards keep "Soul Shard". Move it, sort bags, bank it, relog: the name
+  stays on that shard.
+- Hover a mob claimed once: a lavender "Soul collected" last line; three times: "×3".
+  Never claimed: nothing. A claimed player and a claimed raid boss too, in and out of the
+  raid. In combat and instances: no errors, at worst no line. The line appears once while
+  the tooltip refreshes. Untick the switch: no line, shard tooltips unchanged.
+
+## Window
+
+- `/souldex` opens the window with the rank emblem, title, rank chip, totals, gear and ×,
+  and the six tabs; `/souldex`, Escape or × closes it. Drag it, `/reload`, reopen: same
+  place and tab.
+- Mobs: "All zones" first, then headers and places with counts; elites gold with a star,
+  rares silver, bosses orange with a skull. The wheel scrolls; clicking a place keeps the
+  left scroll and resets the right; a new claim moves neither.
+- A mob's card slides in: tinted header, icon (the rank emblem, whole, for unknown
+  types), name and line, points badge, flavour line with its bar, stars with "N / M to
+  next star", the four cells, "« Back" bottom right. A boss and a rare have no stars. A
+  player: crossed swords, Sharded / Guild / First / Last, places below.
+- Players: "All classes" first; "Group: Class" → "Group: Guild" lists "All guilds", your
+  guilds by count, "No guild" last; a guild lists its players in class colours; reopening
+  the window returns to Class.
+- Raids: The Barrow Deeps and Hyjal Summit first, reading `TBD`; clicking one shows the
+  "Roster still sealed" note (8 / 13 bosses). Other raids show claimed/total with a bar, or
+  a tick when done; `? ? ?` rows do nothing on click.
+- Milestones: MOBS / PLAYERS / RAIDS with "N of M"; unearned first with bars; "N earned"
+  opens and closes the earned ones.
+- Me: the crest, six tiles, records, without scrolling; All / Mobs / PvP buttons switch
+  the tiles and records and the choice survives `/reload`. Labels and the longest record
+  ("Rarest creature type") fit.
+- Toolbar: search with two letters lists mobs, players and raid creatures; a result
+  opens its card; Escape clears the box first, then closes the window; typing never
+  triggers key bindings; `|` and `%` cause no error. Sort steps (right-click back) and is
+  kept after `/reload`; Show resets to All.
+- Drag the column line: "Drag to resize columns", more room for names up to a limit,
+  kept after `/reload`, restored by Reset window. On a large dex (500+ mobs) no hitch.
+- The size grip: drag it to zoom 60%–160% with the top-left corner fixed; kept after
+  `/reload`.
+- Report anything that overlaps, is cut off, or shows as a solid green square (a
+  missing texture).
+
+## Popups
+
+- "Test popup" and `/souldex test`: "ELITE SOUL CLAIMED", Hogger, "+5", with the sound
+  when on; nothing added to the dex.
+- A coloured bar on the left, the points large on the right, a band of light crossing
+  once. A rank-up shows "RANK UP" just under it with a different sound; a boss plays a
+  different sound too; the two popups never overlap, also at 160% popup size.
+
+## Options
+
+- `/souldex options` or the gear: eight switches, the Theme row, SIZE with two rows, then
+  "Test popup" and "Reset window". Nothing overlaps or is cut off; clicking a SIZE row or
+  a button never ticks a switch. The game's Settings page (Options > AddOns > SoulDex)
+  has the same controls, and each follows a change made on the other.
+- Untick each switch, `/reload`: still unticked, and its behaviour stops.
+- SIZE: `+` on Window grows the window where it stands; `-` down to 60% dims; `+` on Popup
+  shows a silent sample at the new size, the same distance from the top. "Reset" appears
+  once a size isn't 100% and puts both back.
+- `/souldex scale 130` and the SIZE row agree, also with the options open;
+  `/souldex scale 50%` gives 60%; `/souldex scale huge` explains itself. Reset window
+  (or `/souldex reset`) brings the window back to the middle at 100%.
+- Theme: `>` steps Soul Shard → Fel → Shadow → Ember → Soul Shard. Each repaints the
+  window, tabs, rank chip, progress line, rows, marker, title emblem, cards, Me, Friends
+  and options at once (check the scroll thumb, row hover, × and gear hover), with a
+  silent sample popup. Rarity and class colours never change; in Ember a boss row is
+  still told apart from the accent. Pick Shadow, `/reload`: still Shadow, popups too.
+  Each theme's emblems read at 14 px.
+- Keybindings > AddOns > SoulDex: "Open or close SoulDex" works.
+- Addon list by the minimap and the minimap button: the emblem; hover shows version,
+  rank and score; click opens and closes; right-click opens the options. Drag the button,
+  `/reload`: same place. Untick "Minimap button": it goes at once and stays gone.
+- `/souldex find <part of a name>`: a heading and lines with count and zone;
+  `/souldex find zzzz`: "No soul matching". An accented name ("Æ...") is found from its
+  lower-case start. `/souldex help` and `/dex ...` forms work.
+
+## Guild announcements
+
+- Earning an announced milestone in a guild prints "Milestone earned: ..." and one guild
+  line: the news, then one warlock line; the same milestone always gets the same line.
+  Rank-ups below Reaper are not announced.
+- `/console addonChatRestrictionsForced 1`, earn an announced milestone (or complete a
+  raid in a boss fight): only the chat line. `/console addonChatRestrictionsForced 0` (or
+  the boss dies): the guild line appears once. Held across a `/reload`: still goes out
+  once.
+
+## Friends
+
+Two players on a packaged build, same realm.
+
+- Same guild: within about 5 s of login both list each other by score, you marked
+  "(you)". Alone: the help text, your row hidden. Grouped instead: each appears within
+  30 s.
+- `/souldex add <full two-part name>` (or the add box): listed at once ("Not heard from
+  yet."), score shown once they're online, × removes them. A misspelt or offline name
+  causes no "No player named..." spam.
+- Hover a person: full name in a tooltip, a × that stays while hovered. Clean up asks,
+  then removes only people outside your guild and group (or says nobody was removed).
+- A non-warlock guild member running SoulDex never appears; adding a guild mage says
+  "<name> isn't a warlock."; a non-warlock logged in sees warlocks and no errors.
+- Browse dex: "Asking B..." then B's dex opens on B's Me tab, titled with B's name, a
+  "« Friends" button, the window blue with "Browsing <name>'s dex · pick a tab", the Me
+  tab reading B's first name; all six tabs fit. "« Friends" returns to your own dex at
+  its usual size and colours. Closing while browsing reopens on your own dex.
+- Compare chips on Mobs, Players, Raids: Theirs / Missing (green) / Only mine (amber) /
+  Shared with counts; both lists follow the chip; amber rows do nothing; empty chips say
+  why; an empty friend's dex still offers Only mine. During a search the chips hide and
+  results are uncoloured.
+- Saved copies: browse B once, then again: opens at once titled B's full name, nothing
+  sent. B claims something: within about 30 s the pane shows a date; Browse opens the copy
+  ("<first name> · saved today") and the fresh one replaces it. B offline: the copy opens
+  with no chat lines. Remove B: the copy is gone.
+- Offline person: after 60 s "No answer from X yet, asking again...", after 90 s "No
+  answer from X.". Browse A then quickly B: only B's dex opens.
+- A large dex: "Receiving X's dex... ~N min" and no "asking again". Close the window
+  meanwhile: it stays closed and one chat line says it arrived.
+- **New in this version:** B starts sending a large dex to A, then B pulls a boss (or
+  runs `/console addonChatRestrictionsForced 1`) so the transfer stops. After the time
+  A's tab showed, A presses Browse dex again: B is asked again and, once B's restriction
+  is off, the dex arrives. Meanwhile a third player can still get B's dex.
+- B claims something: A sees the new score within about 30 s (guild or group) or 60 s
+  (added only). B logs out: about 10 minutes later dimmed, "Last seen <date>".
+- With two versions in one guild: the older prints "A newer SoulDex is out: ..." once.
+- While B browses A's dex, nothing shows in A's chat, even if B logs off mid-transfer.
+- During a lockdown, with the log on: `/console addonChatRestrictionsForced 1`,
+  `/reload`, wait 15 s, `/console addonChatRestrictionsForced 0`, wait a minute,
+  `/reload`. The log shows the login `announce` with `sent ... result="failed"`, then an
+  `announce why="retry"` with `result="ok"` within a minute, and your own message back
+  (`result="own"`).
+
+## Diagnostic log
+
+- In an alpha build `/souldex log` says on, with a line count that grows with casts and
+  target changes; no lag while targeting or hovering.
+- `/souldex log mark test`, `/reload`: the file holds a `MARK "test"` line and a
+  `---- session start ----` line.
+- A dungeon drain logs `cast`, `ask`, `bag`, `shard`, `rec` in order; a hidden name shows
+  as `<secret>`. A new soul with popups on logs `pop popup asked for`, `shown` and
+  `1 s later`.
+- `net start` with `inGuild=true` in a guild; each announce is a `send` of kind `S` then
+  `V`; a guildmate's messages are `recv ... result="ok"` and within 5 minutes their
+  version appears.
+- In a beta or release the switch is off; ticking it keeps it on across `/reload`, and
+  `/souldex log off` unticks it while the options are open. `/souldex log clear`
+  empties it.
+
+## Raid data
+
+- In a raid, `/dump UnitGUID("target")`: the sixth dash-separated field must match that
+  creature's ID in `src/RaidData.lua`, for a boss and a trash mob.
+- In each Forever raid (open from 2026-12-09): `/dump GetInstanceInfo()` (first value the
+  raid's name as listed, second `"raid"`, note the eighth, the instance ID). Claim a soul:
+  popup, listed under that raid, row `1 / ?`, still there after `/reload`. For each boss
+  and a few trash mobs note the name and the GUID's sixth field, and the boss achievement
+  names: these fill `src/ForeverData.lua`.

@@ -56,7 +56,7 @@ describe("Ranks", function()
 		assert.is_nil(Ranks.gained(0, 49))
 		assert.is_nil(Ranks.gained(60, 60))
 		assert.equal("Acolyte", Ranks.gained(49, 50).name)
-		assert.equal("Soul Thief", Ranks.gained(20, 250).name) -- skipping one names the rank reached
+		assert.equal("Soul Thief", Ranks.gained(20, 250).name)
 		assert.is_nil(Ranks.gained(250, 20))
 	end)
 

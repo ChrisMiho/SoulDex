@@ -36,7 +36,7 @@ describe("Net", function()
 
 		it("browse status: receiving once the dex is announced, until its own deadline", function()
 			assert.equal("receiving", Net.browseStage(100, 150, 400, true))
-			assert.equal("receiving", Net.browseStage(100, 300, 400, true)) -- past 60 s and 90 s: no retry, no give-up
+			assert.equal("receiving", Net.browseStage(100, 300, 400, true))
 			assert.equal("receiving", Net.browseStage(100, 400, 400, true))
 			assert.equal("expired", Net.browseStage(100, 401, 400, true))
 			assert.equal("retrying", Net.browseStage(100, 170, 190, false))
@@ -52,53 +52,46 @@ describe("Net", function()
 		it("estimates how long a dex takes from its size", function()
 			assert.equal(30, Net.transferTime(0))
 			assert.equal(31, Net.transferTime(1))
-			assert.equal(130, Net.transferTime(30000)) -- 300 bytes a second plus 30 s
+			assert.equal(130, Net.transferTime(30000))
 			assert.equal(600, Net.transferTime(171000))
-			assert.equal(600, Net.transferTime(2000000)) -- never more than 10 minutes
+			assert.equal(600, Net.transferTime(2000000))
 			assert.equal(30, Net.transferTime(nil))
-			-- the deadline only ever moves later
 			assert.equal(1130, Net.extendDeadline(1090, 1000, 30000))
 			assert.equal(1090, Net.extendDeadline(1090, 1000, 300))
-			-- seconds left of the estimate (without the margin), never negative
 			assert.equal(100, Net.receiveLeft(1000, 30000, 1000))
 			assert.equal(40, Net.receiveLeft(1000, 30000, 1060))
 			assert.equal(0, Net.receiveLeft(1000, 30000, 1200))
 		end)
 
 		it("sends one dex at a time, and not back to back", function()
-			-- nothing sent before
 			assert.is_true(Net.maySendDex(100, nil, nil, nil))
-			-- a dex is still going out (to anyone): no
 			local flight = { started = 90, ceiling = 60 }
 			assert.is_false(Net.maySendDex(100, nil, nil, flight))
 			assert.is_false(Net.maySendDex(149, nil, 90, flight))
-			-- its finished-callback never came: free again after the ceiling
 			assert.is_true(Net.maySendDex(150, nil, 90, flight))
-			-- finished: the same person waits 30 s, anyone else 10 s
 			assert.is_false(Net.maySendDex(100, 80, 80, nil))
 			assert.is_true(Net.maySendDex(110, 80, 80, nil))
 			assert.is_false(Net.maySendDex(100, nil, 95, nil))
 			assert.is_true(Net.maySendDex(105, nil, 95, nil))
-			-- the ceiling: twice the estimate
 			assert.equal(60, Net.sendCeiling(0))
 			assert.equal(260, Net.sendCeiling(30000))
 			assert.equal(1200, Net.sendCeiling(2000000))
 		end)
 
 		it("cleans up only when it can tell who is in your guild and group", function()
-			assert.is_true(Net.cleanUpSafe(false, 0, true)) -- not in a guild
+			assert.is_true(Net.cleanUpSafe(false, 0, true))
 			assert.is_true(Net.cleanUpSafe(false, nil, true))
 			assert.is_true(Net.cleanUpSafe(true, 40, true))
-			assert.is_false(Net.cleanUpSafe(true, 0, true)) -- roster not loaded
-			assert.is_false(Net.cleanUpSafe(true, nil, true)) -- roster size unreadable
-			assert.is_false(Net.cleanUpSafe(nil, 40, true)) -- can't tell whether you are in a guild
-			assert.is_false(Net.cleanUpSafe(true, 40, false)) -- a name was unreadable
+			assert.is_false(Net.cleanUpSafe(true, 0, true))
+			assert.is_false(Net.cleanUpSafe(true, nil, true))
+			assert.is_false(Net.cleanUpSafe(nil, 40, true))
+			assert.is_false(Net.cleanUpSafe(true, 40, false))
 			assert.is_false(Net.cleanUpSafe(false, 0, false))
 		end)
 
 		it("words the newer-version notice, once", function()
 			assert.equal("A newer SoulDex is out: v1.5.0. You have v1.4.0.", Net.versionNotice("1.5.0", "v1.4.0", false))
-			assert.is_nil(Net.versionNotice("v1.5.0", "v1.4.0", true)) -- already told this session
+			assert.is_nil(Net.versionNotice("v1.5.0", "v1.4.0", true))
 			assert.is_nil(Net.versionNotice("v1.4.0", "v1.4.0", false))
 			assert.is_nil(Net.versionNotice("v1.3.0", "v1.4.0", false))
 			assert.is_nil(Net.versionNotice("v1.5.0", "dev", false))
@@ -113,12 +106,11 @@ describe("Net", function()
 		end)
 
 		it("tells how a send ended, once it has", function()
-			assert.is_nil(Net.sendOutcome(100, 300, nil)) -- more pieces to come
+			assert.is_nil(Net.sendOutcome(100, 300, nil))
 			assert.is_nil(Net.sendOutcome(100, 300, true))
 			assert.equal("ok", Net.sendOutcome(300, 300, nil))
 			assert.equal("ok", Net.sendOutcome(300, 300, true))
 			assert.equal("ok", Net.sendOutcome(300, 300, 0))
-			-- AceComm passes the game's answer on as false, or as its result code
 			assert.equal("failed", Net.sendOutcome(300, 300, false))
 			assert.equal("failed", Net.sendOutcome(100, 300, false))
 			assert.equal("failed", Net.sendOutcome(300, 300, 5))
@@ -183,11 +175,10 @@ describe("Net", function()
 			assert.is_true(Net.isMe("fel-Realm", "Fel"))
 			assert.is_false(Net.isMe("Bob", "Fel"))
 			assert.is_false(Net.isMe(nil, nil))
-			-- WoW: Forever: UnitName("player") returns "Forgot", "Shards"; messages come from "Forgot Shards".
 			assert.is_true(Net.isMe("Forgot Shards", "Forgot", "Shards"))
 			assert.is_true(Net.isMe("forgot shards-91", "Forgot", "Shards"))
 			assert.is_false(Net.isMe("Forgot Other", "Forgot", "Shards"))
-			assert.is_false(Net.isMe("Forgot", "Forgot", "Shards")) -- a one-word player named like your first half
+			assert.is_false(Net.isMe("Forgot", "Forgot", "Shards"))
 		end)
 
 		it("treats unknown or long-silent people as newcomers", function()
@@ -247,8 +238,6 @@ describe("Net", function()
 		it("adds a hint when there is nobody but you", function()
 			assert.is_false(Net.showSelf({ { name = "Fel", isMe = true } }))
 			assert.is_true(Net.showSelf({ { name = "Ann", heard = true }, { name = "Fel", isMe = true } }))
-			-- an added person we have not heard from does not count: your own row stays out,
-			-- but theirs is listed so they can be selected and removed
 			local waiting = {
 				{ name = "Cid", score = 0, heard = false },
 				{ name = "Fel", score = 0, isMe = true },
@@ -302,7 +291,6 @@ describe("Net", function()
 			assert.same({ copy = false, ask = true, quiet = false }, Net.browsePlan(false, false))
 			assert.same({ copy = true, ask = true, quiet = true }, Net.browsePlan(true, true))
 			assert.same({ copy = true, ask = false, quiet = true }, Net.browsePlan(true, false))
-			-- a copy that is still current: nothing to ask, online or not
 			assert.same({ copy = true, ask = false, quiet = true }, Net.browsePlan(true, true, true))
 			assert.same({ copy = true, ask = false, quiet = true }, Net.browsePlan(true, false, true))
 		end)
@@ -317,7 +305,7 @@ describe("Net", function()
 		}
 		local saved, ns, sent, registered, printed, clock, wall, timers, filter, shown
 		local onEvent, finishSends, windowShown
-		local tick, refuseSends -- the once-a-minute ticker; the game refusing every send
+		local tick, refuseSends
 
 		before_each(function()
 			saved = {}
@@ -333,7 +321,6 @@ describe("Net", function()
 					target.RegisterComm = function(_, prefix) registered[#registered + 1] = prefix end
 					target.SendCommMessage = function(_, prefix, text, dist, target2, prio, callback, arg)
 						local m = { prefix = prefix, text = text, dist = dist, target = target2, prio = prio }
-						-- like AceComm: callback(arg, bytes sent so far, bytes in all)
 						m.progress = function(bytes, result)
 							if callback then
 								callback(arg, bytes, #text, result)
@@ -342,7 +329,7 @@ describe("Net", function()
 						sent[#sent + 1] = m
 						if finishSends then
 							if refuseSends then
-								m.progress(#text, false) -- as AceComm reports a send the game refused
+								m.progress(#text, false)
 							else
 								m.progress(#text)
 							end
@@ -423,7 +410,6 @@ describe("Net", function()
 			assert.equal(42, db.friends.Bob.summary.score)
 			assert.equal(wall, db.friends.Bob.seen)
 			assert.is_false(db.friends.Bob.added)
-			-- a newcomer gets our summary back on the guild channel
 			assert.equal("GUILD", sent[#sent].dist)
 			assert.equal("S", sent[#sent].text:sub(1, 1))
 		end)
@@ -439,6 +425,15 @@ describe("Net", function()
 			for i = before + 1, #sent do
 				assert.are_not.equal("GUILD", sent[i].dist)
 			end
+		end)
+
+		it("drops a message whose channel or sender is a secret value", function()
+			local secret = {}
+			_G.issecretvalue = function(v) return rawequal(v, secret) end
+			local db = start()
+			ns.Net:OnCommReceived("SoulDex", summary(5), secret, "Bob")
+			ns.Net:OnCommReceived("SoulDex", summary(5), "GUILD", secret)
+			assert.same({}, db.friends)
 		end)
 
 		it("ignores its own messages and strangers' whispers", function()
@@ -480,7 +475,6 @@ describe("Net", function()
 			assert.is_nil(db.friends["Forgot Shards"])
 		end)
 
-		-- GetGuildRosterInfo's 11th value is the class token.
 		local function rosterOf(members)
 			_G.GetNumGuildMembers = function() return #members end
 			_G.GetGuildRosterInfo = function(i)
@@ -552,7 +546,7 @@ describe("Net", function()
 				t.fn()
 			end
 			assert.same({}, sent)
-			assert.is_not_nil(db.friends.Bob) -- still sees warlocks
+			assert.is_not_nil(db.friends.Bob)
 		end)
 
 		it("removes a guild member you never added", function()
@@ -652,7 +646,6 @@ describe("Net", function()
 			clock = clock + 30
 			timers[2].fn()
 			assert.equal("No answer from Bob.", printed[#printed])
-			-- a dex arriving after that is ignored
 			local payload = ns.Comm.encodeDex({ mobs = {}, places = {}, players = {}, raids = {} })
 			ns.Net:OnCommReceived("SoulDex", payload, "WHISPER", "Bob")
 			assert.equal(0, #shown)
@@ -663,21 +656,19 @@ describe("Net", function()
 			ns.Net.browse("Bob")
 			local asks = #sent
 			clock = clock + 5
-			ns.Net:OnCommReceived("SoulDex", ns.Comm.encodeComing(60000), "WHISPER", "Bob") -- 200 s + 30 s
+			ns.Net:OnCommReceived("SoulDex", ns.Comm.encodeComing(60000), "WHISPER", "Bob")
 			clock = 160
 			timers[1].fn()
-			assert.equal(asks, #sent) -- no retry "R"
+			assert.equal(asks, #sent)
 			assert.equal(0, #printed)
 			clock = 190
-			timers[2].fn() -- the 90 s give-up: not yet
+			timers[2].fn()
 			assert.equal(0, #printed)
 			assert.equal(3, #timers)
-			assert.equal(145, timers[3].delay) -- until 105 + 230
-			-- pressing Browse dex again changes nothing while it is on its way
+			assert.equal(145, timers[3].delay)
 			ns.Net.browse("Bob")
 			assert.equal(asks, #sent)
 			assert.equal(3, #timers)
-			-- the dex arrives after the old 90 s limit and is still wanted
 			clock = 300
 			local payload = ns.Comm.encodeDex({ mobs = {}, places = {}, players = {}, raids = {} })
 			ns.Net:OnCommReceived("SoulDex", payload, "WHISPER", "Bob")
@@ -686,14 +677,29 @@ describe("Net", function()
 			assert.equal(0, #printed)
 		end)
 
+		it("asks again when Browse dex is pressed after an announced dex should have arrived", function()
+			start()
+			ns.Net.browse("Bob")
+			local asks = #sent
+			clock = clock + 5
+			ns.Net:OnCommReceived("SoulDex", ns.Comm.encodeComing(60000), "WHISPER", "Bob")
+			clock = 304
+			ns.Net.browse("Bob")
+			assert.equal(asks, #sent)
+			clock = 306
+			ns.Net.browse("Bob")
+			assert.equal(asks + 1, #sent)
+			assert.equal(ns.Comm.encodeRequest("R"), sent[#sent].text)
+		end)
+
 		it("gives up on an announced dex at its own deadline", function()
 			start()
 			ns.Net.browse("Bob")
 			ns.Net:OnCommReceived("SoulDex", ns.Comm.encodeComing(60000), "WHISPER", "Bob")
-			ns.Net:OnCommReceived("SoulDex", ns.Comm.encodeComing(170000), "WHISPER", "Bob") -- a second one is ignored
+			ns.Net:OnCommReceived("SoulDex", ns.Comm.encodeComing(170000), "WHISPER", "Bob")
 			clock = 190
 			timers[2].fn()
-			assert.equal(140, timers[3].delay) -- 100 + 230
+			assert.equal(140, timers[3].delay)
 			clock = 330
 			timers[3].fn()
 			assert.equal("Bob's dex didn't arrive in time.", printed[#printed])
@@ -722,7 +728,6 @@ describe("Net", function()
 			assert.equal("Friends", ns.UI.tab)
 			assert.equal("Bob's dex arrived while SoulDex was closed. It's saved: press Browse dex to see it.",
 				printed[#printed])
-			-- the request is over: no retry, no "no answer"
 			local count, lines = #sent, #printed
 			clock = 160
 			timers[1].fn()
@@ -782,7 +787,7 @@ describe("Net", function()
 			assert.equal(ns.Comm.encodeComing(#dex.text), coming.text)
 			assert.equal("WHISPER", coming.dist)
 			assert.equal("Bob", coming.target)
-			assert.is_nil(coming.prio) -- normal priority: ahead of the bulk dex
+			assert.is_nil(coming.prio)
 		end)
 
 		it("ignores dex requests while a dex is still being sent", function()
@@ -801,28 +806,77 @@ describe("Net", function()
 			ns.Net:OnCommReceived("SoulDex", request, "WHISPER", "Bob")
 			assert.equal(1, #dexes())
 			local first = dexes()[1]
-			first.progress(1) -- partly sent
-			clock = clock + 45 -- past the 30 s gap, still uploading
-			ns.Net:OnCommReceived("SoulDex", request, "WHISPER", "Bob") -- Bob's 60 s retry
-			ns.Net:OnCommReceived("SoulDex", request, "WHISPER", "Ann") -- someone else
+			first.progress(1)
+			clock = clock + 45
+			ns.Net:OnCommReceived("SoulDex", request, "WHISPER", "Bob")
+			ns.Net:OnCommReceived("SoulDex", request, "WHISPER", "Ann")
 			assert.equal(1, #dexes())
-			first.progress(#first.text) -- done
+			first.progress(#first.text)
 			clock = clock + 1
 			ns.Net:OnCommReceived("SoulDex", request, "WHISPER", "Ann")
 			assert.equal(2, #dexes())
 			assert.equal("Ann", dexes()[2].target)
-			-- Ann's finished-callback never comes: blocked until the ceiling (62 s for a tiny dex), then free
 			clock = clock + 61
 			ns.Net:OnCommReceived("SoulDex", request, "WHISPER", "Bob")
 			assert.equal(2, #dexes())
 			clock = clock + 1
 			ns.Net:OnCommReceived("SoulDex", request, "WHISPER", "Bob")
 			assert.equal(3, #dexes())
-			-- Ann's late callback must not end Bob's send
 			dexes()[2].progress(#dexes()[2].text)
 			clock = clock + 31
 			ns.Net:OnCommReceived("SoulDex", request, "WHISPER", "Cid")
 			assert.equal(3, #dexes())
+		end)
+
+		it("frees the dex slot when the game refuses a piece, and answers the asker again", function()
+			start()
+			finishSends = false
+			local request = ns.Comm.encodeRequest("R")
+			local function dexes()
+				local out = {}
+				for _, m in ipairs(sent) do
+					if m.text:sub(1, 1) == "D" then
+						out[#out + 1] = m
+					end
+				end
+				return out
+			end
+			ns.Net:OnCommReceived("SoulDex", request, "WHISPER", "Bob")
+			assert.equal(1, #dexes())
+			dexes()[1].progress(10, false)
+			clock = clock + 1
+			ns.Net:OnCommReceived("SoulDex", request, "WHISPER", "Ann")
+			assert.equal(2, #dexes())
+			dexes()[2].progress(10, false)
+			clock = clock + 1
+			ns.Net:OnCommReceived("SoulDex", request, "WHISPER", "Bob")
+			assert.equal(3, #dexes())
+		end)
+
+		it("whispers the version again when the game refused it", function()
+			start()
+			finishSends = false
+			local query = ns.Comm.encodeRequest("Q")
+			local function versions()
+				local out = {}
+				for _, m in ipairs(sent) do
+					if m.text:sub(1, 1) == "V" and m.dist == "WHISPER" then
+						out[#out + 1] = m
+					end
+				end
+				return out
+			end
+			ns.version = "v1.8.1"
+			ns.Net:OnCommReceived("SoulDex", query, "WHISPER", "Bob")
+			assert.equal(1, #versions())
+			versions()[1].progress(#versions()[1].text, false)
+			clock = clock + 11
+			ns.Net:OnCommReceived("SoulDex", query, "WHISPER", "Bob")
+			assert.equal(2, #versions())
+			versions()[2].progress(#versions()[2].text)
+			clock = clock + 11
+			ns.Net:OnCommReceived("SoulDex", query, "WHISPER", "Bob")
+			assert.equal(2, #versions())
 		end)
 
 		it("leaves 10 s between dexes to different people", function()
@@ -848,7 +902,6 @@ describe("Net", function()
 				end
 			end)
 
-			-- The fields of the first "net" line with this msg for which pred(fields) holds.
 			local function line(msg, pred)
 				for _, l in ipairs(lines) do
 					if l.cat == "net" and l.msg == msg and (pred == nil or pred(l.fields)) then
@@ -1016,7 +1069,7 @@ describe("Net", function()
 				ns.Net:OnCommReceived("SoulDex", summary(3), "WHISPER", "Ann")
 				ns.Net:OnCommReceived("SoulDex", "V\t1\tv1.8.0", "WHISPER", "Ann")
 				assert.equal("v1.8.0", db.friends.Ann.version)
-				ns.Net:OnCommReceived("SoulDex", "V\t1\tv1.9.0", "WHISPER", "Zed") -- a stranger: not taken
+				ns.Net:OnCommReceived("SoulDex", "V\t1\tv1.9.0", "WHISPER", "Zed")
 				assert.is_nil(db.friends.Zed)
 			end)
 
@@ -1078,7 +1131,6 @@ describe("Net", function()
 				clock = clock + 31
 				onEvent(nil, "ADDON_RESTRICTION_STATE_CHANGED")
 				assert.equal(2, guildSummaries())
-				-- nothing is owed any more: the same event sends nothing
 				clock = clock + 31
 				onEvent(nil, "ENCOUNTER_END")
 				onEvent(nil, "PLAYER_REGEN_ENABLED")
@@ -1140,7 +1192,7 @@ describe("Net", function()
 				ns.Net:OnCommReceived("SoulDex", summary(1), "GUILD", "Bob")
 				assert.equal(1, #versions("GUILD"))
 				clock = clock + 31
-				ns.Net:OnCommReceived("SoulDex", summary(1), "GUILD", "Bob") -- heard a moment ago: no newcomer
+				ns.Net:OnCommReceived("SoulDex", summary(1), "GUILD", "Bob")
 				assert.equal(1, #versions("GUILD"))
 			end)
 
@@ -1177,7 +1229,7 @@ describe("Net", function()
 				start()
 				ns.Net:OnCommReceived("SoulDex", "V\t1\tv1.4.0", "GUILD", "Bob")
 				ns.Net:OnCommReceived("SoulDex", "V\t1\tv1.3.9", "GUILD", "Bob")
-				ns.Net:OnCommReceived("SoulDex", "V\t1\tv9.9.9", "WHISPER", "Zed") -- a stranger's whisper
+				ns.Net:OnCommReceived("SoulDex", "V\t1\tv9.9.9", "WHISPER", "Zed")
 				ns.Net:OnCommReceived("SoulDex", "V\t1\tnonsense", "GUILD", "Bob")
 				assert.equal(0, #printed)
 				ns.Net:OnCommReceived("SoulDex", "V\t1\tv1.5.0", "GUILD", "Bob")
@@ -1212,7 +1264,7 @@ describe("Net", function()
 			local payload = ns.Comm.encodeDex(friendDb)
 
 			ns.Net:OnCommReceived("SoulDex", payload, "WHISPER", "Bob")
-			assert.equal(0, #shown) -- not asked for
+			assert.equal(0, #shown)
 
 			ns.Net.browse("Bob")
 			assert.equal(ns.Comm.encodeRequest("R"), sent[#sent].text)
@@ -1239,7 +1291,7 @@ describe("Net", function()
 				ns.Net:OnCommReceived("SoulDex", payload, "WHISPER", "Bob")
 				assert.equal(payload, db.friends.Bob.dex)
 				assert.equal(wall, db.friends.Bob.dexAt)
-				assert.is_nil(shown[1].savedAt) -- a fresh one: no "saved" date
+				assert.is_nil(shown[1].savedAt)
 			end)
 
 			it("remembers the numbers the dex came with", function()
@@ -1259,9 +1311,8 @@ describe("Net", function()
 				ns.Net.browse("Bob")
 				assert.equal(count, #sent)
 				assert.equal(1, #shown)
-				assert.is_nil(shown[1].savedAt) -- current: no "saved" date in the title
+				assert.is_nil(shown[1].savedAt)
 				assert.equal(0, #timers)
-				-- they catch something: the next browse shows the date and asks
 				db.friends.Bob.summary = { score = 11, mobs = 4, players = 1, raids = 0 }
 				ns.Net.browse("Bob")
 				assert.equal(5, shown[2].savedAt)
@@ -1291,7 +1342,7 @@ describe("Net", function()
 				assert.equal(ns.Comm.encodeRequest("R"), sent[#sent].text)
 				local lines = #printed
 				clock = 161
-				timers[1].fn() -- asks again, without a chat line
+				timers[1].fn()
 				assert.equal(ns.Comm.encodeRequest("R"), sent[#sent].text)
 				assert.equal(lines, #printed)
 				local fresh = ns.Comm.encodeDex({ mobs = {}, places = {}, players = {}, raids = {} })
@@ -1320,7 +1371,7 @@ describe("Net", function()
 				local db = start()
 				db.friends.Bob = { added = true, seen = wall, dex = friendDex(), dexAt = 5 }
 				ns.Net.browse("Bob")
-				ns.UI.viewing = nil -- back to your own dex
+				ns.UI.viewing = nil
 				local fresh = ns.Comm.encodeDex({ mobs = {}, places = {}, players = {}, raids = {} })
 				local lines = #printed
 				ns.Net:OnCommReceived("SoulDex", fresh, "WHISPER", "Bob")
@@ -1388,9 +1439,9 @@ describe("Net", function()
 			ns.Net:OnCommReceived("SoulDex", ns.Comm.encodeRequest("R"), "WHISPER", "Bob")
 			local dex = sent[#sent]
 			local line = "No player named 'Bob' is currently playing."
-			clock = clock + 120 -- two minutes in: Bob has logged off, pieces still go out
+			clock = clock + 120
 			assert.is_false(filter(nil, "CHAT_MSG_SYSTEM", line))
-			dex.progress(500) -- a piece is sent; the game answers with the line
+			dex.progress(500)
 			assert.is_true(filter(nil, "CHAT_MSG_SYSTEM", line))
 			clock = clock + 90
 			dex.progress(1000)

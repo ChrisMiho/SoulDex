@@ -67,8 +67,8 @@ describe("Points", function()
 			assert.equal("daily", Points.rule({ classification = "rare", points = 10 }))
 			assert.equal("daily", Points.rule({ classification = "rareelite", points = 10 }))
 			assert.equal("boss", Points.rule({ classification = "worldboss", points = 25 }))
-			assert.equal("boss", Points.rule({ classification = "elite", points = 25 })) -- a raid boss
-			assert.equal("mastery", Points.rule({ classification = "elite", points = 65 }, true)) -- a friend's total
+			assert.equal("boss", Points.rule({ classification = "elite", points = 25 }))
+			assert.equal("mastery", Points.rule({ classification = "elite", points = 65 }, true))
 		end)
 
 		it("counts claims per place or from one count", function()

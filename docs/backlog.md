@@ -1,0 +1,87 @@
+# SoulDex: open problems and ideas
+
+Nothing here is built. Each item says what it would solve and what must be true first.
+When one is picked up, design it (a spec under `docs/superpowers/specs/` is fine while it
+is in progress), build it, describe the result in [product.md](product.md) and
+[technical.md](technical.md), and remove it from here.
+
+## Fill in Forever's raids
+
+The Barrow Deeps and Hyjal Summit open on 2026-12-09 with no published rosters. From the
+checks in [in-game-checks.md](in-game-checks.md#raid-data): each raid's instance ID, and
+each creature's name and NPC ID. Then give the entries in `src/ForeverData.lua` their
+`instanceID` and `mobs` and drop `tbd`. Forever's 5-player dungeons could get a
+Dungeons list the same way.
+
+## Naming souls in instances
+
+What the game hides and why is in [technical.md](technical.md#client-restrictions).
+What still fails:
+
+1. A boss you stopped targeting before its encounter ended (chat is locked during the
+   fight, and `%t` names whatever is targeted when the lock lifts).
+2. A raid creature the list doesn't have, or any raid creature on a non-English client
+   (the lists are English): filed under Mobs > Raids.
+3. Creature type and family for souls only ever claimed in instances.
+4. Mouseover, focus and click-cast casts on a hidden name.
+
+The rule stands for every lead: two clues that disagree, or one clue that could mean two
+creatures, give an Unknown soul.
+
+| # | Lead | Would solve | What must be true |
+|---|------|-------------|-------------------|
+| B | `BOSS_KILL` / `ENCOUNTER_END` carry `encounterID` and `encounterName`, readable in instances (probed). A shard from a capture on a boss-classified target during that encounter takes the name the boss table (I) gives it. | 1 | Only encounters with exactly one boss; needs table I. |
+| C | `CHAT_MSG_COMBAT_XP_GAIN` ("<name> dies, you gain N experience") names what died, readable in instances and encounters (probed). | 1, 4 (levelling only) | No use at level cap; two kills in one moment can't be told apart. |
+| D | `C_Secrets.ShouldUnitIdentityBeSecret(unit)` answers readably (probed). | A cleaner guard, nothing new named | Would replace reading the name to find out. |
+| E | The target's tooltip or nameplate text. | 1, 3 | Almost certainly secret too; unprobed. |
+| F | Boss yells and emotes carry the speaker's name. | 1, weakly | Says who spoke, not who died; could only confirm B. |
+| G | Localised raid lists (Questie ships localised names). | 2 | A data job, no probe. |
+| H | `UnitIsUnit("target", "boss1")` says the target is the encounter's boss without a name; with B and one boss unit present, that names it without keeping it targeted. | 1 | Boss units exist in this client's instances and the comparison is readable mid-encounter. |
+| I | A small boss table: per instance, each encounter's ID and name, the boss it stands for, and its subzone. Encounters such as "The Four Horsemen" are marked "no single boss", never named. | 1, and a Dungeons list | Filled from logged encounters, never from memory: a wrong row is a wrong name. |
+
+Order: probe a dungeon boss (decides B, C, H together), build table I from what the log
+records, then B and H.
+
+**Probe results, build 1.60.1 (70938)**
+
+- Scarlet Monastery, 2026-11-15: `UnitName` / `UnitGUID` secret in the instance;
+  `UnitLevel`, `UnitIsPlayer`, `UnitClassification`, `UnitIsUnit`, `UnitExists`,
+  `UnitIsAFK` / `DND`, `InChatMessagingLockdown`, `InCombatLockdown`,
+  `IsEncounterInProgress`, `GetInstanceInfo` readable in and out of combat;
+  `UnitCreatureType` / `Family` secret. `GetUnitName("player", true)` gives "Forgot
+  Shards". A `%t` self-whisper was sent and came back readable (text, line ID, sender
+  GUID). During Arcanist Doan's encounter chat was locked, AFK and DND went secret, and
+  a send raised `ADDON_ACTION_BLOCKED` with the red error (`pcall` did not fail).
+- City of Dalaran, 2026-11-17: a `%t` whisper sent at `ENCOUNTER_END` came back with the
+  dead boss's name (at +1 s and +3 s the target was gone); encounter names readable;
+  `CHAT_MSG_COMBAT_XP_GAIN` readable mid-encounter; `C_Secrets.ShouldUnitIdentityBeSecret`
+  readable (`true` on instance mobs); `UnitCreatureID` raises "RequiresUnitIdentityAccess";
+  `%t` puts the raid marker in front of a marked target's name.
+
+The probe addon is `scripts/probe/SoulDexProbe` (install by hand into AddOns, `/sdprobe`,
+log in `SoulDexProbeLog`). Never shipped.
+
+## Developer tools
+
+- **Probe install script:** copy `scripts/probe/SoulDexProbe` into AddOns the way
+  `scripts/build.sh` finds the folder, with `--remove`.
+- **Probe log reader:** a `luajit` script that loads the probe's saved variables in a
+  sandbox and prints sessions readably, or a readable/secret matrix per situation.
+- **Secrecy fixtures:** the probe records which reads are secret per situation (open
+  world, dungeon, pull, encounter); a generator writes `spec/fixtures/secrecy.lua`; a
+  spec helper builds the `issecretvalue` stubs from it, so tests can't drift from the
+  real client. Today each spec writes its own stubs.
+
+## Smaller follow-ups
+
+- **Dex fingerprint:** a message saying which dex version a friend has, so a saved copy
+  can tell it is behind even when their score didn't move. Older versions would ignore
+  it.
+- **Back-off for offline added friends:** they are asked every 60 s forever.
+- **Net structure:** about 300 lines of `Net.lua` are pure (channels, accepts, transfer
+  maths, leaderboard rows); they could move into `Comm`, `Friends` and `UIFormat`. `Net`
+  and `Capture` each track chat lockdown their own way; one shared check and an "unlocked"
+  hook would let `Net` skip broadcasts it knows will be refused. The roster walks in
+  `rosterClasses` and `presentNames` could be one.
+- **Test-only window API:** `UI.isBrowsing`, `UI.search`, `UI.meView` and
+  `UI.openDetail` are called only by `spec/UI_spec.lua`.

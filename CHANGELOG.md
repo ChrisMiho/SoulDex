@@ -5,6 +5,10 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Friends tab: if a friend's dex stops arriving part-way (they pulled a boss, for one), pressing Browse dex again once it should have arrived asks for it again, and the sender is free to send it again straight away.
+- Guild announcements the game refuses are kept and sent at the next chance, instead of being lost.
+- `/souldex scale 10%` now reads as 10% (the smallest size), not 160%.
+
 ## [1.8.1] - 2026-12-02
 
 - Friends tab: if the game blocks addon messages for a while (a boss fight, for one), your score is sent to your guild and group as soon as it can be, instead of up to five minutes later. Guild members should see each other more reliably.

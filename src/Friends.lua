@@ -1,18 +1,11 @@
--- The friends store and leaderboard (pure; no WoW API). The store maps a
--- normalised name to { summary, seen, added, dex, dexAt, dexSummary }: dex is the last
--- dex they sent, as it came over the wire, dexAt the time() it arrived and dexSummary
--- their summary numbers then.
 local _, ns = ...
 
 local Friends = {}
 ns.Friends = Friends
 
 local ONLINE_WINDOW = 600
-local STALE_AFTER = 30 * 86400 -- people you never added are forgotten this long after they were last seen
+local STALE_AFTER = 30 * 86400
 
--- string.lower/upper only handle ASCII in Lua 5.1, so the Latin-1 Supplement
--- letters (UTF-8 "\195" + \128-\158 capitals, \160-\190 lowercase; \151 and \183
--- are the multiplication and division signs) are mapped by hand.
 local function lowerCase(s)
 	s = s:lower()
 	return (s:gsub("\195([\128-\158])", function(b)
@@ -23,7 +16,6 @@ local function lowerCase(s)
 	end))
 end
 
--- Lower case, with the accented Latin letters too ("ÆTHEL" -> "æthel"); search uses it.
 Friends.lower = lowerCase
 
 local function upperFirst(s)
@@ -34,9 +26,6 @@ local function upperFirst(s)
 	return s:sub(1, 1):upper() .. s:sub(2)
 end
 
--- The one spelling a name is stored and compared by: realm dropped, each word's
--- first letter capitalised, the rest lower case (so "ëlric" and "Ëlric" are the
--- same, and WoW: Forever's two-part names stay "Forgot Shards").
 function Friends.normalise(name)
 	if type(name) ~= "string" then
 		return nil
@@ -48,8 +37,6 @@ function Friends.normalise(name)
 	return (lowerCase(name):gsub("[^ ]+", upperFirst))
 end
 
--- WoW: Forever splits a character's name in two: UnitName returns "Forgot", "Shards"
--- for "Forgot Shards" (the second value is not a realm there). Joins them back.
 function Friends.fullName(name, second)
 	if type(name) ~= "string" or name == "" then
 		return nil
@@ -60,11 +47,6 @@ function Friends.fullName(name, second)
 	return name
 end
 
--- Brings a saved store up to the current spelling rule: keys that normalise
--- differently are merged into their normalised key (newest seen/summary wins, added
--- if either was), and the local player's own entry is dropped. With now (wall-clock
--- seconds), people who were never added and were last seen more than 30 days ago are
--- dropped too; an entry with no last-seen time is left alone.
 function Friends.tidy(store, me, now)
 	local myKey = Friends.normalise(me)
 	local oldKeys = {}
@@ -112,16 +94,12 @@ local function isSeen(entry, now)
 	return entry.seen ~= nil and now - entry.seen <= ONLINE_WINDOW
 end
 
--- Heard from in the last 10 minutes.
 function Friends.isOnline(entry, now)
 	return entry ~= nil and isSeen(entry, now)
 end
 
 local SUMMARY_FIELDS = { "score", "mobs", "players", "raids" }
 
--- Keeps text (a dex as it came over the wire) as the person's saved copy, replacing
--- any older one, with a copy of summary: their numbers when it arrived. Only for
--- someone already in the store; returns whether it was kept.
 function Friends.keepDex(store, name, text, now, summary)
 	local entry = store[Friends.normalise(name) or ""]
 	if not entry or type(text) ~= "string" then
@@ -138,8 +116,6 @@ function Friends.keepDex(store, name, text, now, summary)
 	return true
 end
 
--- Whether the saved copy is still their whole dex: their latest numbers are the ones
--- it came with. Without numbers to compare it is never current.
 function Friends.dexCurrent(entry)
 	if not entry or type(entry.dex) ~= "string" then
 		return false
@@ -156,7 +132,6 @@ function Friends.dexCurrent(entry)
 	return true
 end
 
--- The person's saved copy and the time it arrived, or nil.
 function Friends.savedDex(store, name)
 	local entry = store[Friends.normalise(name) or ""]
 	if entry and type(entry.dex) == "string" then
@@ -182,8 +157,6 @@ function Friends.add(store, name)
 	return name
 end
 
--- Deletes a person, except an added one who is online right now: they are only
--- un-added, and stay listed like any guild or group member.
 function Friends.remove(store, name, now)
 	name = Friends.normalise(name)
 	local entry = name and store[name]
@@ -197,8 +170,6 @@ function Friends.remove(store, name, now)
 	end
 end
 
--- Deletes everyone not added whose name isn't in keep (a set of store keys). Returns
--- how many were deleted.
 function Friends.purge(store, keep)
 	local gone = {}
 	for name, entry in pairs(store) do
@@ -212,14 +183,10 @@ function Friends.purge(store, keep)
 	return #gone
 end
 
--- SoulDex is for warlocks: true only for a class token (UnitClass's second value) that
--- is known and isn't "WARLOCK". An unknown class (nil) is not held against anyone.
 function Friends.notWarlock(class)
 	return type(class) == "string" and class ~= "" and class ~= "WARLOCK"
 end
 
--- Deletes everyone, added or not, whose class in classes (store key -> class token) is
--- known and isn't warlock. Returns how many were deleted.
 function Friends.dropNonWarlocks(store, classes)
 	local gone = {}
 	for name, class in pairs(classes) do
@@ -233,7 +200,6 @@ function Friends.dropNonWarlocks(store, classes)
 	return #gone
 end
 
--- Someone outside the store is only kept when found in your group or guild.
 function Friends.merge(store, sender, summary, now, inGroupOrGuild)
 	local name = Friends.normalise(sender)
 	if not name then
@@ -252,7 +218,6 @@ function Friends.merge(store, sender, summary, now, inGroupOrGuild)
 	return entry
 end
 
--- The numbers other players see for a dex.
 function Friends.summaryOf(dex)
 	return {
 		score = dex:score(),
@@ -262,7 +227,6 @@ function Friends.summaryOf(dex)
 	}
 end
 
--- Your own leaderboard entry: { name, summary }. name is already a store key.
 function Friends.me(dex, name)
 	return { name = name, summary = Friends.summaryOf(dex) }
 end
@@ -284,7 +248,7 @@ end
 
 function Friends.leaderboard(store, me, now)
 	local rows = {}
-	local myName = Friends.normalise(me.name) or me.name or "?" -- "?" while the name is unreadable
+	local myName = Friends.normalise(me.name) or me.name or "?"
 	rows[1] = row(myName, me.summary, { online = true, isMe = true, added = false })
 	for name, entry in pairs(store) do
 		if name ~= myName then

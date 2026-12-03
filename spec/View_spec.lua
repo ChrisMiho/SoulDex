@@ -107,23 +107,6 @@ describe("View", function()
 		end)
 	end)
 
-	describe("places new", function()
-		it("counts the mobs of a place that the other dex lacks", function()
-			dex:recordMob(mob("Hogger"), ctx("Elwynn Forest"))
-			dex:recordMob(mob("Wolf"), ctx("Elwynn Forest"))
-			friend:recordMob(mob("Wolf"), ctx("Elwynn Forest"))
-			local function elwynn(rows)
-				for _, row in ipairs(rows) do
-					if row.place == "Elwynn Forest" then
-						return row
-					end
-				end
-			end
-			assert.equal(1, elwynn(View.places(dex, friend)).new)
-			assert.equal(0, elwynn(View.places(dex)).new)
-		end)
-	end)
-
 	describe("mastery", function()
 		it("puts stars on rows and the way to the next star in the details", function()
 			for _ = 1, 12 do
@@ -131,11 +114,11 @@ describe("View", function()
 			end
 			dex:recordMob(mob("Boar"), ctx("Elwynn Forest"))
 			local rows = View.mobsAt(dex, "Elwynn Forest")
-			assert.is_nil(rows[1].stars) -- Boar: none yet
+			assert.is_nil(rows[1].stars)
 			assert.equal(1, rows[2].stars)
 			local d = View.mobDetail(dex, "Wolf", "Elwynn Forest")
 			assert.same({ stars = 1, count = 12, from = 10, to = 25 }, d.mastery)
-			assert.equal(2, d.points) -- first claim and one star
+			assert.equal(2, d.points)
 			assert.equal("2", (function()
 				for _, line in ipairs(View.me(dex, nil, nil, 0)) do
 					if line.label == "Mastery stars" then
@@ -147,17 +130,15 @@ describe("View", function()
 	end)
 
 	describe("mobsAt", function()
-		it("lists A-Z with counts and highlights what other lacks", function()
+		it("lists A-Z with counts", function()
 			dex:recordMob(mob("Wolf"), ctx("Elwynn Forest"))
 			dex:recordMob(mob("Wolf"), ctx("Elwynn Forest"))
 			dex:recordMob(mob("Boar", { classification = "elite" }), ctx("Elwynn Forest"))
 			dex:recordMob(mob("Bear"), ctx("Westfall"))
-			friend:recordMob(mob("Wolf"), ctx("Elwynn Forest"))
-			local rows = View.mobsAt(dex, "Elwynn Forest", friend)
+			local rows = View.mobsAt(dex, "Elwynn Forest")
 			assert.equal(2, #rows)
-			assert.same({ name = "Boar", count = 1, classification = "elite", highlight = true }, rows[1])
-			assert.same({ name = "Wolf", count = 2, classification = "normal", highlight = false }, rows[2])
-			assert.is_false(View.mobsAt(dex, "Elwynn Forest")[1].highlight)
+			assert.same({ name = "Boar", count = 1, classification = "elite" }, rows[1])
+			assert.same({ name = "Wolf", count = 2, classification = "normal" }, rows[2])
 		end)
 
 		it("ends with one Unknown soul row for the zone", function()
@@ -165,7 +146,7 @@ describe("View", function()
 			dex:recordUnknown(ctx("Elwynn Forest"))
 			dex:recordUnknown(ctx("Elwynn Forest"))
 			dex:recordUnknown(ctx("Westfall"))
-			local rows = View.mobsAt(dex, "Elwynn Forest", friend)
+			local rows = View.mobsAt(dex, "Elwynn Forest")
 			assert.equal(2, #rows)
 			assert.equal("Wolf", rows[1].name)
 			assert.same({ name = "Unknown soul", count = 2, unknown = true }, rows[2])
@@ -185,9 +166,9 @@ describe("View", function()
 
 		it("sorts classes by count then name", function()
 			assert.same({
-				{ class = "MAGE", count = 2, new = 0 },
-				{ class = "ROGUE", count = 2, new = 0 },
-				{ class = "WARRIOR", count = 1, new = 0 },
+				{ class = "MAGE", count = 2 },
+				{ class = "ROGUE", count = 2 },
+				{ class = "WARRIOR", count = 1 },
 			}, View.classes(dex))
 		end)
 
@@ -216,30 +197,6 @@ describe("View", function()
 			local d = ns.Dex.new({})
 			d:recordPlayer({ name = "A", realm = "R", class = "MAGE", guild = "Zeal" }, ctx("Elwynn Forest"))
 			assert.same({ { guild = "Zeal", count = 1 } }, View.guilds(d))
-		end)
-
-		it("lists players of a class by count and highlights", function()
-			friend:recordPlayer(player("Ann", "ROGUE"), ctx("Elwynn Forest"))
-			local rows = View.playersOf(dex, "ROGUE", friend)
-			assert.equal("Bob", rows[1].name)
-			assert.equal("Bob-Realm", rows[1].key)
-			assert.equal(2, rows[1].count)
-			assert.is_true(rows[1].highlight)
-			assert.is_false(rows[2].highlight)
-		end)
-
-		it("counts the players of a class that the other dex lacks", function()
-			friend:recordPlayer(player("Ann", "ROGUE"), ctx("Elwynn Forest"))
-			local function newOf(rows, class)
-				for _, row in ipairs(rows) do
-					if row.class == class then
-						return row.new
-					end
-				end
-			end
-			assert.equal(1, newOf(View.classes(dex, friend), "ROGUE"))
-			assert.equal(2, newOf(View.classes(dex, friend), "MAGE"))
-			assert.equal(0, newOf(View.classes(dex), "ROGUE"))
 		end)
 
 		it("gives player detail", function()
@@ -354,7 +311,7 @@ describe("View", function()
 		it("raidMobs unlisted mine: lists an unlisted soul only the other dex has", function()
 			friend:recordRaid(mob("Mystery"), ctx("Molten Core", "Dungeons"), 409, 99999)
 			friend:recordRaid(mob("Mystery"), ctx("Molten Core", "Dungeons"), 409, 99999)
-			friend.db.raids[98765] = { instanceID = 409, count = 1, points = 1 } -- no name: skipped
+			friend.db.raids[98765] = { instanceID = 409, count = 1, points = 1 }
 			friend:recordRaid(mob("Elsewhere"), ctx("Zul'Gurub", "Dungeons"), 309, 99998)
 			local rows = View.raidMobs(dex, 409, friend)
 			assert.equal(4, #rows)
@@ -413,13 +370,10 @@ describe("View", function()
 			assert.equal("Westfall +1", d.place)
 			assert.equal(1000, d.first)
 			assert.equal(2002, d.last)
-			-- First's level is the one at that earliest claim (Elwynn), not the most-claimed zone's
 			assert.equal(10, d.myLevel)
-			-- no coordinates: the card's Where names the zone ("Westfall +1")
 			assert.is_nil(d.x)
 			assert.is_nil(d.y)
-			assert.truthy(d.flavour:find("Elwynn Forest", 1, true)) -- still the first place
-			-- without whole nothing changes
+			assert.truthy(d.flavour:find("Elwynn Forest", 1, true))
 			assert.equal(1, View.mobDetail(dex, "Wolf", nil).count)
 			assert.equal("Elwynn Forest", View.mobDetail(dex, "Wolf", nil).place)
 		end)
@@ -444,7 +398,7 @@ describe("View", function()
 			assert.is_nil(d.first)
 			assert.is_nil(d.last)
 			assert.is_nil(d.myLevel)
-			db.mobs.Wolf.places.Duskwood.myLevel = 40 -- no dates: the most-claimed zone's level
+			db.mobs.Wolf.places.Duskwood.myLevel = 40
 			assert.equal(40, View.mobDetail(ns.Dex.new(db), "Wolf", nil, true).myLevel)
 		end)
 	end)
@@ -561,7 +515,6 @@ describe("View", function()
 				Bob = { seen = 90, summary = { score = 0 } },
 			}
 			assert.equal("#2 of 3", values(View.me(dex, store, me(dex), 100))["Friends rank"])
-			-- added friends we have not heard from are not ranked
 			store.Cid = { added = true }
 			assert.equal("#2 of 3", values(View.me(dex, store, me(dex), 100))["Friends rank"])
 			assert.equal(DASH, values(View.me(dex, { Cid = { added = true } }, me(dex), 100))["Friends rank"])
@@ -678,8 +631,8 @@ describe("View", function()
 				assert.equal(6, #card.tiles)
 				local t, r = labelled(card.tiles), labelled(card.records)
 				assert.equal(tostring(dex:uniqueMobs()), t["Unique mobs"].value)
-				assert.equal("5", t["Mob souls"].value) -- 3 wolves, Hogger, Lucifron
-				assert.equal("2", t["Zones"].value) -- player-only Duskwood is not one
+				assert.equal("5", t["Mob souls"].value)
+				assert.equal("2", t["Zones"].value)
 				assert.equal("2", t["Rare & elite"].value)
 				assert.truthy(t["Raids"].value:find("^0 / "))
 				assert.equal("Wolf " .. View.TIMES .. "3", r["Most claimed"].text)

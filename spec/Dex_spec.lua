@@ -64,7 +64,7 @@ describe("Dex", function()
 		local r = dex:recordMob(mob("Wolf"), ctx(nil, { time = 2000 }))
 		assert.is_false(r.isNew)
 		assert.equal(0, r.points)
-		assert.equal(1, r.total) -- still one different soul
+		assert.equal(1, r.total)
 		local place = db.mobs.Wolf.places["Elwynn Forest"]
 		assert.equal(2, place.count)
 		assert.equal(1000, place.first)
@@ -124,7 +124,7 @@ describe("Dex", function()
 		local before = dex:score()
 		local elite = mob("Scarlet Chaplain", { classification = "elite" })
 		r = dex:recordMob(elite, ctx(nil, { time = 2000 }))
-		assert.equal(0, r.points) -- the claim itself scores nothing
+		assert.equal(0, r.points)
 		assert.equal(dex:score() - before, r.gained)
 		assert.equal(ns.Points.forMob("elite") - ns.Points.forMob(nil), r.gained)
 	end)
@@ -212,7 +212,7 @@ describe("Dex", function()
 		assert.equal(10, db.raids[12118].minLevel)
 		local r2 = dex:recordRaid(mob("Lucifron", { level = 12 }), ctx("Molten Core"), 409, 12118)
 		assert.is_false(r2.isNew)
-		assert.equal(25, r2.points) -- a boss scores again on every claim
+		assert.equal(25, r2.points)
 		assert.equal(50, dex:score())
 		assert.equal(2, db.raids[12118].count)
 		assert.equal(12, db.raids[12118].maxLevel)
@@ -236,9 +236,9 @@ describe("Dex", function()
 			assert.equal(1, last.stars)
 			assert.equal(1, last.points)
 			assert.equal(10, last.count)
-			assert.equal(2, dex:score()) -- 1 for the first claim, 1 for the star
+			assert.equal(2, dex:score())
 			for _ = 11, 25 do
-				last = dex:recordMob(mob("Wolf"), at(2000, "Westfall")) -- claims in any zone count
+				last = dex:recordMob(mob("Wolf"), at(2000, "Westfall"))
 			end
 			assert.equal(2, last.stars)
 			assert.equal(3, dex:score())
@@ -269,7 +269,7 @@ describe("Dex", function()
 		it("pays a rare again once a day, and never stars it", function()
 			local rare = mob("Mor'Ladim", { classification = "rare" })
 			assert.equal(10, dex:recordMob(rare, at(DAY * 10 + 5)).points)
-			assert.equal(0, dex:recordMob(rare, at(DAY * 10 + 500)).points) -- same day
+			assert.equal(0, dex:recordMob(rare, at(DAY * 10 + 500)).points)
 			assert.equal(2, dex:recordMob(rare, at(DAY * 11 + 5)).points)
 			assert.equal(0, dex:recordMob(rare, at(DAY * 11 + 90)).points)
 			assert.equal(2, dex:recordMob(rare, at(DAY * 14)).points)
@@ -286,10 +286,9 @@ describe("Dex", function()
 			assert.equal(3, dex:recordPlayer(bob, at(DAY * 11)).points)
 			assert.equal(3, dex:recordPlayer(cid, at(DAY * 11 + 1)).points)
 			for i = 1, 20 do
-				assert.equal(0, dex:recordPlayer(bob, at(DAY * 11 + 100 + i)).points) -- farming one player pays nothing
+				assert.equal(0, dex:recordPlayer(bob, at(DAY * 11 + 100 + i)).points)
 			end
 			assert.equal(26, dex:score())
-			-- a clock that went backwards pays nothing
 			assert.equal(0, dex:recordPlayer(bob, at(DAY * 9)).points)
 		end)
 
@@ -309,7 +308,7 @@ describe("Dex", function()
 				players = { ["Bob-R"] = { name = "Bob", count = 9, points = 14 } },
 			})
 			assert.equal(31 + 75 + 14, theirs:score())
-			assert.equal(8, (theirs:stars(theirs.db.mobs.Wolf))) -- a well-farmed mob is not mistaken for a boss
+			assert.equal(8, (theirs:stars(theirs.db.mobs.Wolf)))
 			assert.is_nil(theirs:stars(theirs.db.raids[5]))
 		end)
 	end)
@@ -407,7 +406,7 @@ describe("Dex", function()
 		dex:recordPlayer({ name = "Bob", realm = "R", level = 9 }, ctx(nil, { time = DAY * 5 + 50 }))
 		assert.same({ day = 5, count = 4, time = DAY * 5 + 1 }, db.today)
 		assert.equal(4, db.best.count)
-		dex:recordUnknown(ctx(nil, { time = DAY * 6 + 1 })) -- a quieter day doesn't replace the best
+		dex:recordUnknown(ctx(nil, { time = DAY * 6 + 1 }))
 		assert.equal(1, db.today.count)
 		assert.equal(6, db.today.day)
 		assert.equal(4, db.best.count)
@@ -459,7 +458,7 @@ describe("Dex", function()
 				dex:recordMob(mob("Wolf"), ctx(nil, { time = 10 * DAY + 100 }))
 			end
 			assert.equal(5, db.today.count)
-			dex:recordUnknown(ctx(nil, { time = 10 * DAY - 50 })) -- a held shard settled late
+			dex:recordUnknown(ctx(nil, { time = 10 * DAY - 50 }))
 			assert.equal(10, db.today.day)
 			assert.equal(5, db.today.count)
 			dex:recordMob(mob("Wolf"), ctx(nil, { time = 10 * DAY + 200 }))
@@ -532,7 +531,6 @@ describe("Dex", function()
 		it("counts a raid creature by its NPC ID, then by name", function()
 			dex:recordRaid(mob("Lucifron", { classification = "elite" }), ctx(), 409, 12118)
 			assert.equal(1, dex:mobCaught("Lucifron", 12118))
-			-- the same name with another NPC ID, or no ID, is the same soul (4.5)
 			assert.equal(1, dex:mobCaught("Lucifron", 99999))
 			assert.equal(1, dex:mobCaught("Lucifron"))
 			assert.is_nil(dex:mobCaught("Core Hound", 11671))

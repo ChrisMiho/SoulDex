@@ -1,6 +1,3 @@
--- A scrolling list of pooled rows painted from UIFormat line descriptors, plus the
--- small painting helpers every window part shares. Game code (exposed as ns.UIList
--- so the window, the detail pane and the Friends tab draw lists the same way).
 local _, ns = ...
 
 local L = {}
@@ -16,12 +13,6 @@ local BACKDROP = {
 	edgeFile = "Interface\\Buttons\\WHITE8X8",
 	edgeSize = 1,
 }
-
--- Painting helpers (shared with the window, the detail pane and Options) -----------------------
--- A colour is a slot name from UIFormat.COLORS ("BORDER", "ACCENT": it follows the theme)
--- or a hex "rrggbb" (a soul's or class's own colour: it doesn't). What was painted by slot
--- name is remembered, weakly, so L.repaint() can paint it again after a theme change; a
--- later paint with hex only forgets it.
 
 local painted = setmetatable({}, { __mode = "k" })
 
@@ -49,9 +40,6 @@ function L.fill(texture, color, alpha)
 	texture:SetColorTexture(r, g, b, alpha or 1)
 end
 
--- Shades a texture from one colour to another: "VERTICAL" runs bottom to top,
--- "HORIZONTAL" left to right. Clients name the call differently; where neither works
--- the texture is filled flat with the end colour.
 function L.gradient(texture, orientation, from, fromAlpha, to, toAlpha)
 	remember(texture, "gradient", orientation, fromAlpha, from, to, toAlpha)
 	local r1, g1, b1 = F.hexRGB(hex(from))
@@ -79,7 +67,6 @@ function L.backdrop(frame, bg, border, alpha)
 	frame:SetBackdropBorderColor(r, g, b, 1)
 end
 
--- Paints everything painted by slot name again, from UIFormat.COLORS as it is now.
 function L.repaint()
 	local jobs = {}
 	for obj, job in pairs(painted) do
@@ -100,8 +87,6 @@ function L.repaint()
 	end
 end
 
--- A small text button ("« Back", "Clean up"): theme-coloured, lighter on hover.
--- onClick is optional (callers may set OnClick later).
 function L.button(parent, text, width, height, onClick)
 	local button = CreateFrame("Button", nil, parent, "BackdropTemplate")
 	button:SetSize(width, height)
@@ -124,8 +109,6 @@ function L.button(parent, text, width, height, onClick)
 	return button
 end
 
--- Width in pixels of a progress bar's fill for a 0..1 fraction, or nil when there is
--- nothing to draw (no fraction, or an empty bar: a texture can't be 0 wide).
 function L.barWidth(fraction, full)
 	if type(fraction) ~= "number" or fraction <= 0 then
 		return nil
@@ -140,8 +123,6 @@ function L.setShown(obj, shown)
 		obj:Hide()
 	end
 end
-
--- A scrolling list of pooled rows (mouse wheel; a thin thumb only when it overflows) -----
 
 local List = {}
 List.__index = List
@@ -203,7 +184,6 @@ function List:row(i)
 	row.sel = row:CreateTexture(nil, "BACKGROUND")
 	row.sel:SetAllPoints()
 	L.fill(row.sel, "SELECTED")
-	-- Left edge: the selection marker, or a stripe in the row's own colour (item.stripe).
 	row.mark = row:CreateTexture(nil, "ARTWORK")
 	row.mark:SetWidth(2)
 	row.mark:SetPoint("TOPLEFT", 0, -2)
@@ -216,7 +196,6 @@ function List:row(i)
 	row.line:SetPoint("BOTTOMLEFT")
 	row.line:SetPoint("BOTTOMRIGHT")
 	L.fill(row.line, "ROW_LINE")
-	-- Progress bar along the bottom (item.bar): a track and its fill.
 	row.track = row:CreateTexture(nil, "BORDER")
 	row.track:SetHeight(BAR_H)
 	row.track:SetPoint("BOTTOMLEFT", 4, 0)
@@ -245,7 +224,6 @@ function List:row(i)
 	return row
 end
 
--- items: UIFormat line descriptors. onClick(value) for rows with a value.
 function List:set(items, onClick, keepScroll)
 	local y = 0
 	for i, item in ipairs(items) do
@@ -301,8 +279,6 @@ function List:set(items, onClick, keepScroll)
 	self:scrollTo(keepScroll and self.scroll or 0)
 end
 
--- Resizes the list and every pooled row; rows made later use the new width, and the next
--- set lays wrapped text out again.
 function List:setWidth(width)
 	self.width = width
 	self.frame:SetWidth(width)

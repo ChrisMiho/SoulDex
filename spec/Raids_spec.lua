@@ -126,7 +126,7 @@ describe("Raids with TBD raids", function()
 	it("finds an id-less raid by name, loosely", function()
 		assert.equal("BD", Raids.byName("The Barrow Deeps").key)
 		assert.equal("BD", Raids.byName("  barrow deeps ").key)
-		assert.is_nil(Raids.byName("Molten Core")) -- has an id already
+		assert.is_nil(Raids.byName("Molten Core"))
 		assert.is_nil(Raids.byName("Barrow"))
 		assert.is_nil(Raids.byName(""))
 		assert.is_nil(Raids.byName(nil))

@@ -16,9 +16,14 @@ describe("Flavour", function()
 		assert.truthy(line:find("Elwynn Forest", 1, true))
 	end)
 
-	it("mentions the family when it uses one", function()
-		local line = Flavour.line("Young Wolf", "Beast", "Wolf", "Elwynn Forest")
-		assert.truthy(line:find("Wolf", 1, true))
+	it("uses the family's own lines when it has some", function()
+		for _, name in ipairs({ "Grey Hunter", "Ragged Timber", "Shadowhide Gnoll", "Old Blackfang" }) do
+			assert.are_not.equal(
+				Flavour.line(name, "Beast", nil, "Elwynn Forest"),
+				Flavour.line(name, "Beast", "Wolf", "Elwynn Forest"),
+				name
+			)
+		end
 	end)
 
 	local function clean(line)

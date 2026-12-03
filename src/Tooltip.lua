@@ -1,9 +1,3 @@
--- Names the soul on the Soul Shard tooltip (spec 6.3): the item name line becomes
--- "Soul of <name>" and a "<zone> · <date>" line is added. Nothing else changes.
--- Shards are looked up by item GUID in db.shardSouls. A creature or player whose soul
--- is in the dex gets one "Soul collected" line on its own tooltip (6.3a), unless
--- settings.unitTooltip is off; one never caught gets nothing. Every value read from a
--- tooltip or unit is checked for secrets first (ns.Capture's guards).
 local _, ns = ...
 
 local Tooltip = {}
@@ -11,8 +5,6 @@ ns.Tooltip = Tooltip
 
 local UNKNOWN_COLOR = "9d9d9d"
 
--- The diagnostic log (spec 6.7), at most one line per unit or shard every few seconds
--- (a tooltip is redrawn while the mouse rests on it).
 local LOG_EVERY = 5
 local throttle = ns.Log and ns.Log.newThrottle(LOG_EVERY)
 
@@ -20,7 +12,6 @@ local function short(guid)
 	return ns.Log and ns.Log.shortGuid(guid) or guid
 end
 
--- fields may be a function, called only when the line is written.
 local function log(key, cat, msg, fields)
 	if not (ns.log and ns.logOn and ns.logOn() and throttle) then
 		return
@@ -34,9 +25,6 @@ local function log(key, cat, msg, fields)
 	end
 end
 
--- For the log: where a tooltip came from. Its frame's name, its owner's name, the lookup
--- that filled it (getter and arguments, e.g. GetBagItem 0 5) and whether it is shown. A
--- hidden tooltip is another addon reading items. The log writes secret values as <secret>.
 local function source(tip)
 	local C = ns.Capture
 	local fields = {}
@@ -59,9 +47,6 @@ local function source(tip)
 	return fields
 end
 
--- The two lines for a soul { name, color, zone, time, unknown, pending }: "Soul of <name>"
--- (or a grey "Unknown soul") and "<zone> · <date>" ("<zone> · name pending" for a shard
--- still waiting for its soul's name).
 function Tooltip.lines(soul, dateFn)
 	local first
 	if soul.unknown then
@@ -78,7 +63,6 @@ function Tooltip.lines(soul, dateFn)
 	return first, second
 end
 
--- The shard's soul; a shard held for its soul's name shows as an Unknown soul for now.
 local function soulFor(guid)
 	local db = ns.db
 	if not db then
@@ -97,7 +81,6 @@ local function soulFor(guid)
 	return nil
 end
 
--- The tooltip's first line (the item name), or nil if it can't be found.
 local function titleOf(tip)
 	local fs = tip.TextLeft1
 	if not fs then
@@ -112,8 +95,6 @@ local function titleOf(tip)
 	return nil
 end
 
--- "Soul of <name>" replaces the item name ("Soul Shard"), then the zone and date line.
--- If the name line can't be found, the soul line is added below instead.
 local function addLines(tip, soul)
 	local first, second = Tooltip.lines(soul, date)
 	local title = titleOf(tip)
@@ -124,10 +105,9 @@ local function addLines(tip, soul)
 		tip:AddLine(first, 0.79, 0.66, 1)
 	end
 	tip:AddLine(second, 0.6, 0.56, 0.69)
-	tip:Show() -- re-fit the width to the longer name line
+	tip:Show()
 end
 
--- The hovered shard's GUID: the tooltip data's own, else the bag slot it was set from.
 local function guidOf(tip, data)
 	local C = ns.Capture
 	if C.plainString(data.guid) then
@@ -148,7 +128,6 @@ local function guidOf(tip, data)
 	return nil
 end
 
--- True when the tooltip may be changed: not forbidden, not protected right now.
 local function changeable(tip)
 	local C = ns.Capture
 	if type(tip) ~= "table" then
@@ -168,7 +147,6 @@ local function changeable(tip)
 	return true
 end
 
--- TooltipDataProcessor post-call for item tooltips.
 function Tooltip.onItem(tip, data)
 	local C = ns.Capture
 	if not C.readableTable(data) or not C.plainNumber(data.id) or data.id ~= ns.Shards.ITEM_ID then
@@ -195,7 +173,6 @@ function Tooltip.onItem(tip, data)
 	end
 end
 
--- Fallback for clients without TooltipDataProcessor: GameTooltip:SetBagItem(bag, slot).
 function Tooltip.onSetBagItem(tip, bag, slot)
 	local C = ns.Capture
 	if not C.plainNumber(bag) or not C.plainNumber(slot) then
@@ -211,9 +188,6 @@ function Tooltip.onSetBagItem(tip, bag, slot)
 	end
 end
 
--- Unit tooltips ----------------------------------------------------------------------
-
--- The line under a caught soul's unit tooltip, or nil for one never caught.
 function Tooltip.caughtLine(count)
 	if type(count) ~= "number" or count < 1 then
 		return nil
@@ -224,15 +198,13 @@ function Tooltip.caughtLine(count)
 	return "Soul collected \195\151" .. count
 end
 
--- How many times the unit's soul is in the dex, or nil (never, or its name is hidden).
 local function caughtCount(unit)
 	local C, dex = ns.Capture, ns.dex
 	if not dex then
 		return nil
 	end
 	local name, second = C.call(UnitName, unit)
-	if not C.plainString(name) or (UNKNOWNOBJECT ~= nil and name == UNKNOWNOBJECT)
-		or (UNKNOWN ~= nil and name == UNKNOWN) then
+	if C.isUnknownName(name) then
 		log("unit:" .. unit .. ":" .. (C.readable(name) and tostring(name) or "secret"), "tip",
 			"unit tooltip: name hidden or unknown", { unit = unit, name = name, guid = C.call(UnitGUID, unit) })
 		return nil
@@ -246,7 +218,6 @@ local function caughtCount(unit)
 	end
 	local count
 	if isPlayer then
-		-- Joined and keyed as the dex keys players (spec 4.3).
 		local realm = C.call(GetRealmName)
 		local full = ns.Friends.fullName(name, C.plainString(second) and second or nil)
 		count = dex:playerCaught(full, C.plainString(realm) and realm or nil)
@@ -264,11 +235,10 @@ local function addCaughtLine(tip, unit)
 	local line = Tooltip.caughtLine(caughtCount(unit))
 	if line then
 		tip:AddLine(line, 0.79, 0.66, 1)
-		tip:Show() -- re-fit the height to the new line
+		tip:Show()
 	end
 end
 
--- The tooltip's unit token, or nil.
 local function unitOf(tip)
 	local C = ns.Capture
 	local _, unit = C.call(tip.GetUnit, tip)
@@ -278,8 +248,6 @@ local function unitOf(tip)
 	return nil
 end
 
--- TooltipDataProcessor post-call for unit tooltips (and OnTooltipSetUnit without it).
--- Nothing while the "Soul collected on tooltips" switch is off.
 function Tooltip.onUnit(tip)
 	local settings = ns.db and ns.db.settings
 	if type(settings) == "table" and settings.unitTooltip == false then

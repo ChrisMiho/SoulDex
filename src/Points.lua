@@ -1,5 +1,3 @@
--- Soul point values: what a first claim scores, and what claiming a soul again is
--- worth (pure; no WoW API).
 local _, ns = ...
 
 local Points = {}
@@ -25,26 +23,15 @@ function Points.forMob(classification, isRaidBoss)
 	return BY_CLASSIFICATION[classification] or 1
 end
 
--- Repeat claims (spec 6.1) ---------------------------------------------------------------
--- A first claim scores the values above. What a repeat is worth depends on the soul:
---   "boss"     the same points again, every claim (raid lockouts are the limit)
---   "daily"    rares and players: a small bonus, at most once a day each
---   "mastery"  everything else: stars at claim counts, each star worth points once
-
 Points.BOSS = RAID_BOSS
 Points.DAILY_RARE = 2
 Points.DAILY_PLAYER = 3
 
--- Claims of one mob that earn its first eight stars; after the last, one more star
--- every STAR_EVERY claims, with no end.
 Points.STAR_STEPS = { 10, 25, 50, 100, 250, 500, 750, 1000 }
 Points.STAR_EVERY = 500
--- Points for each of those stars, and for every star after them. Elites earn double.
 local STAR_POINTS = { 1, 1, 2, 3, 5, 8, 8, 10 }
 local STAR_POINTS_AFTER = 5
 
--- entry: a saved mob or raid entry (needs classification and its first-claim points).
--- flat: the entry is from a friend's dex, where points is its full worth and says nothing.
 function Points.rule(entry, flat)
 	local c = entry.classification
 	if c == "worldboss" or (not flat and (entry.points or 0) >= RAID_BOSS) then
@@ -69,7 +56,6 @@ function Points.stars(count)
 	return n
 end
 
--- The claim counts the current star was earned at (0 with no star) and the next comes at.
 function Points.starSpan(count)
 	local steps = Points.STAR_STEPS
 	local last = steps[#steps]
@@ -86,7 +72,6 @@ function Points.starSpan(count)
 	end
 end
 
--- Every point a mob's stars have earned it.
 function Points.starPoints(stars, classification)
 	local total = 0
 	for i = 1, stars do
@@ -98,12 +83,10 @@ function Points.starPoints(stars, classification)
 	return total
 end
 
--- Days since the epoch (UTC): two claims on the same day share a number.
 function Points.day(t)
 	return math.floor((t or 0) / 86400)
 end
 
--- How many times a saved mob (per-place counts) or raid/player entry (one count) was claimed.
 function Points.count(entry)
 	if type(entry.places) == "table" and entry.count == nil then
 		local n = 0
@@ -115,7 +98,6 @@ function Points.count(entry)
 	return entry.count or 0
 end
 
--- Everything a saved mob or raid entry has scored: its first claim plus its repeats.
 function Points.mobWorth(entry)
 	local base = entry.points or 0
 	local rule = Points.rule(entry)
@@ -131,10 +113,6 @@ function Points.playerWorth(entry)
 	return (entry.points or 0) + (entry.bonus or 0)
 end
 
--- Points for claiming a soul again. entry: as saved, already counting this claim;
--- before: its claim count before it; prevLast: when it was last claimed; now: this claim.
--- Adds daily bonuses to entry.bonus. Returns the points, and the mob's star count when
--- this claim earned a star.
 function Points.again(entry, before, prevLast, now, isPlayer)
 	local rule = isPlayer and "daily" or Points.rule(entry)
 	if rule == "boss" then

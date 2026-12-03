@@ -1,6 +1,3 @@
--- Sorting, filtering and comparing dex rows for the window (pure; no WoW API).
--- `other` is the viewer's own dex while a friend's dex is on screen: `side` says
--- whether a row is "missing" (the viewer lacks it), "shared", or "mine" (only the viewer has it).
 local _, ns = ...
 
 local Browse = {}
@@ -93,7 +90,6 @@ function Browse.step(list, id, back)
 	end
 end
 
--- How a collection's rows can be grouped: Class or Guild on your own Players tab.
 function Browse.groups(tab, browsing)
 	if tab == "Players" and not browsing then
 		return { "class", "guild" }
@@ -108,13 +104,6 @@ function Browse.label(id, browsing)
 	return LABELS[id]
 end
 
--- A mob's mastery stars, or nil when it has none to show.
-local function starCount(dex, entry)
-	local stars = dex:stars(entry)
-	return stars and stars > 0 and stars or nil
-end
-
--- A mob's claims and latest claim, over one place or (place == ALL) every place.
 local function claims(mob, place)
 	local count, last = 0, nil
 	for zone, record in pairs(mob.places or {}) do
@@ -141,14 +130,13 @@ function Browse.mobs(dex, place, other)
 	local unknownRow
 	if place == Browse.ALL then
 		for name, mob in pairs(mobs) do
-			-- A mob with no place (damaged saved data) is listed nowhere, so not under All either.
 			if next(mob.places or {}) ~= nil then
 				local count, last = claims(mob, place)
 				rows[#rows + 1] = {
 					name = name,
 					count = count,
 					classification = mob.classification,
-					stars = starCount(dex, mob),
+					stars = ns.View.starCount(dex, mob),
 					last = last,
 				}
 			end
@@ -158,7 +146,6 @@ function Browse.mobs(dex, place, other)
 			if row.unknown then
 				unknownRow = { name = row.name, count = row.count, unknown = true }
 			else
-				row.highlight = nil
 				row.last = mobs[row.name].places[place].last
 				rows[#rows + 1] = row
 			end
@@ -219,7 +206,6 @@ function Browse.players(dex, class, other)
 	return rows
 end
 
--- The players of one guild ("No guild" or ALL included), in the shape of Browse.players.
 function Browse.guildPlayers(dex, guild)
 	local rows = {}
 	for key, player in pairs(dex.db.players) do
@@ -253,9 +239,6 @@ local function keeps(row, filter)
 	elseif filter == "missing" or filter == "mine" or filter == "shared" then
 		return row.side == filter
 	end
-	-- "all" is the dex on screen: a soul only the viewer has is no part of a friend's dex
-	-- (it shows under Only mine). A raid's roster row stays: it is the raid's checklist,
-	-- whoever claimed it.
 	return not (row.side == "mine" and row.known ~= true)
 end
 
@@ -271,7 +254,6 @@ local function rarityOf(row)
 	return RARITY[row.classification] or 0
 end
 
--- True when a goes before b under sort; every tie falls through to name, then key.
 local function before(sort, a, b)
 	if a.unknown ~= b.unknown then
 		return b.unknown == true
@@ -312,8 +294,6 @@ function Browse.apply(rows, filter, sort)
 	return out
 end
 
--- How many rows the "All zones" (Mobs) or "All classes" (Players) selection lists for the
--- dex on screen: mobs with at least one place (raid souls are not among them), every player.
 function Browse.size(dex, tab)
 	local n = 0
 	if tab == "Mobs" then
@@ -330,10 +310,6 @@ function Browse.size(dex, tab)
 	return n
 end
 
--- The dex whose zones (Mobs) or classes (Players) the left list shows under a compare
--- filter, as something View.places, View.classes and Browse.size can read: the dex on
--- screen for "all" (or with nothing to compare with), else only the souls of that side.
--- "mine" is cut from the viewer's own dex, so its zones are the viewer's.
 function Browse.subset(dex, other, tab, filter)
 	local field = tab == "Mobs" and "mobs" or tab == "Players" and "players"
 	if not other or not field or (filter ~= "missing" and filter ~= "mine" and filter ~= "shared") then
@@ -354,7 +330,6 @@ function Browse.subset(dex, other, tab, filter)
 	return { db = db }
 end
 
--- all: every soul of the dex on screen (missing and shared together).
 function Browse.counts(dex, other, tab)
 	local result = { all = 0, missing = 0, mine = 0, shared = 0 }
 	local field = tab == "Mobs" and "mobs" or tab == "Players" and "players" or tab == "Raids" and "raids"

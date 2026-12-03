@@ -57,8 +57,7 @@ describe("Friends", function()
 		assert.is_not_nil(store.Recent)
 		assert.is_not_nil(store.Pal)
 		assert.is_not_nil(store.Waiting)
-		assert.is_not_nil(store.Blank) -- no last-seen time: left alone
-		-- without a clock nothing expires
+		assert.is_not_nil(store.Blank)
 		local same = { Old = { added = false, seen = 1 } }
 		Friends.tidy(same, "Fel")
 		assert.is_not_nil(same.Old)
@@ -77,9 +76,7 @@ describe("Friends", function()
 		assert.equal(Friends.normalise("\195\139lric"), Friends.normalise("\195\171lric"))
 		assert.equal(Friends.normalise("\195\171lric-Forever"), Friends.normalise("\195\139LRIC"))
 		assert.equal("\195\139lric", Friends.normalise("\195\171lric"))
-		-- the multiplication sign is not a letter and is left alone
 		assert.equal("\195\151x", Friends.normalise("\195\151X"))
-		-- Æ / æ, at the start of either word and inside one; ß has no capital and stays
 		assert.equal("\195\134rith Stra\195\159e", Friends.normalise("\195\166rith stra\195\159e"))
 		assert.equal("Ka\195\166l \195\134ris", Friends.normalise("KA\195\134L \195\166RIS"))
 		assert.equal("\195\134rith", Friends.normalise("\195\134rith-Realm"))
@@ -134,7 +131,7 @@ describe("Friends", function()
 
 		Friends.merge(store, "cat", sum(1), 1000, true)
 		Friends.remove(store, "cat", 1100)
-		assert.is_nil(store.Cat) -- never added: gone even while online
+		assert.is_nil(store.Cat)
 	end)
 
 	it("purge drops people not added and not kept", function()
@@ -188,16 +185,13 @@ describe("Friends", function()
 		local text, at = Friends.savedDex(store, "Bob")
 		assert.equal("D\t1", text)
 		assert.equal(500, at)
-		-- a newer copy replaces it
 		Friends.keepDex(store, "Bob", "D\t1\nX", 600)
 		assert.equal(600, store.Bob.dexAt)
-		-- nobody to keep it with, or nothing to keep
 		assert.is_false(Friends.keepDex(store, "Zed", "D\t1", 700))
 		assert.is_nil(store.Zed)
 		assert.is_false(Friends.keepDex(store, "Bob", nil, 700))
 		assert.equal(600, store.Bob.dexAt)
 		assert.is_nil(Friends.savedDex(store, "Zed"))
-		-- forgetting it
 		Friends.dropDex(store, "Bob")
 		assert.is_nil(store.Bob.dex)
 		assert.is_nil(store.Bob.dexAt)
@@ -225,12 +219,10 @@ describe("Friends", function()
 		Friends.merge(store, "bob", sum(10, 2, 0, 0), 100, true)
 		Friends.keepDex(store, "Bob", "D\t1", 200, store.Bob.summary)
 		assert.same(sum(10, 2, 0, 0), store.Bob.dexSummary)
-		assert.are_not.equal(store.Bob.summary, store.Bob.dexSummary) -- a copy, not the same table
+		assert.are_not.equal(store.Bob.summary, store.Bob.dexSummary)
 		assert.is_true(Friends.dexCurrent(store.Bob))
-		-- they caught something since
 		Friends.merge(store, "Bob", sum(12, 3, 0, 0), 300, true)
 		assert.is_false(Friends.dexCurrent(store.Bob))
-		-- no numbers to go by: never current
 		Friends.keepDex(store, "Bob", "D\t1", 400, nil)
 		assert.is_nil(store.Bob.dexSummary)
 		assert.is_false(Friends.dexCurrent(store.Bob))

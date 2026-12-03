@@ -1,13 +1,10 @@
--- The view model: turns a dex into the plain rows each window tab draws
--- (pure; no WoW API). `other` is an optional second dex; a row is highlighted
--- when `dex` has the entry and `other` does not.
 local _, ns = ...
 
 local View = {}
 ns.View = View
 
-View.DASH = "\226\128\148" -- em dash: a field the dex doesn't have
-View.TIMES = "\195\151" -- multiplication sign
+View.DASH = "\226\128\148"
+View.TIMES = "\195\151"
 
 local GROUP_FIRST = { "Eastern Kingdoms", "Kalimdor" }
 local GROUP_LAST = "Dungeons"
@@ -37,18 +34,14 @@ local function groupBefore(a, b)
 	return a < b
 end
 
-function View.places(dex, other)
+function View.places(dex)
 	local db = dex.db
-	local counts, new = {}, {}
-	for name, mob in pairs(db.mobs) do
+	local counts = {}
+	for _, mob in pairs(db.mobs) do
 		for zone in pairs(mob.places or {}) do
 			counts[zone] = (counts[zone] or 0) + 1
-			if other and other.db.mobs[name] == nil then
-				new[zone] = (new[zone] or 0) + 1
-			end
 		end
 	end
-	-- A zone with only unknown souls is still listed; its count (unique mobs) is 0.
 	for zone in pairs(db.unknown or {}) do
 		counts[zone] = counts[zone] or 0
 	end
@@ -61,7 +54,7 @@ function View.places(dex, other)
 			groups[group] = {}
 			names[#names + 1] = group
 		end
-		groups[group][#groups[group] + 1] = { place = zone, count = count, new = new[zone] or 0 }
+		groups[group][#groups[group] + 1] = { place = zone, count = count }
 	end
 	table.sort(names, groupBefore)
 
@@ -78,13 +71,13 @@ function View.places(dex, other)
 	return rows
 end
 
--- A row's mastery stars, or nil when it has none to show (Dex.stars).
-local function starCount(dex, entry)
+function View.starCount(dex, entry)
 	local stars = dex:stars(entry)
 	return stars and stars > 0 and stars or nil
 end
+local starCount = View.starCount
 
-function View.mobsAt(dex, place, other)
+function View.mobsAt(dex, place)
 	local rows = {}
 	for name, mob in pairs(dex.db.mobs) do
 		local record = mob.places and mob.places[place]
@@ -94,14 +87,12 @@ function View.mobsAt(dex, place, other)
 				count = record.count,
 				classification = mob.classification,
 				stars = starCount(dex, mob),
-				highlight = other ~= nil and other.db.mobs[name] == nil,
 			}
 		end
 	end
 	table.sort(rows, function(a, b)
 		return a.name < b.name
 	end)
-	-- Hidden-name catches: one row, always last (spec 5.2).
 	local unknown = dex.db.unknown and dex.db.unknown[place]
 	if unknown then
 		rows[#rows + 1] = { name = "Unknown soul", count = unknown.count, unknown = true }
@@ -109,18 +100,15 @@ function View.mobsAt(dex, place, other)
 	return rows
 end
 
-function View.classes(dex, other)
-	local counts, new = {}, {}
-	for key, player in pairs(dex.db.players) do
+function View.classes(dex)
+	local counts = {}
+	for _, player in pairs(dex.db.players) do
 		local class = player.class or "UNKNOWN"
 		counts[class] = (counts[class] or 0) + 1
-		if other and other.db.players[key] == nil then
-			new[class] = (new[class] or 0) + 1
-		end
 	end
 	local rows = {}
 	for class, count in pairs(counts) do
-		rows[#rows + 1] = { class = class, count = count, new = new[class] or 0 }
+		rows[#rows + 1] = { class = class, count = count }
 	end
 	table.sort(rows, function(a, b)
 		if a.count ~= b.count then
@@ -131,31 +119,8 @@ function View.classes(dex, other)
 	return rows
 end
 
-function View.playersOf(dex, class, other)
-	local rows = {}
-	for key, player in pairs(dex.db.players) do
-		if (player.class or "UNKNOWN") == class then
-			rows[#rows + 1] = {
-				key = key,
-				name = player.name,
-				count = player.count,
-				highlight = other ~= nil and other.db.players[key] == nil,
-			}
-		end
-	end
-	table.sort(rows, function(a, b)
-		if a.count ~= b.count then
-			return a.count > b.count
-		end
-		return a.key < b.key
-	end)
-	return rows
-end
-
--- The "No guild" row's value; a WoW guild name can't contain "~".
 View.NO_GUILD = "~none"
 
--- One row per guild with its player count, most first then A-Z; "No guild" always last.
 function View.guilds(dex)
 	local counts, none = {}, 0
 	for _, player in pairs(dex.db.players) do
@@ -182,7 +147,6 @@ function View.guilds(dex)
 	return rows
 end
 
--- Souls kept under a raid whose creature list is still TBD (0 until its instance id is known).
 local function claimedIn(dex, instanceID)
 	local n = 0
 	if instanceID ~= nil then
@@ -195,7 +159,6 @@ local function claimedIn(dex, instanceID)
 	return n
 end
 
--- A TBD raid is listed but not counted: total 0, never done, caught = souls kept there.
 function View.raids(dex)
 	local rows = {}
 	for _, raid in ipairs(ns.Raids.list()) do
@@ -227,12 +190,10 @@ function View.raidMobs(dex, instanceID, other)
 		return other ~= nil and other.db.raids[npcID] == nil
 	end
 
-	-- The other dex's entry for a creature of this raid, if it has one.
 	local function theirs(npcID)
 		local entry = other and other.db.raids[npcID]
 		return entry and entry.instanceID == instanceID and entry or nil
 	end
-	-- "missing": only dex has it; "shared": both; "mine": only other has it; nil: neither or no other.
 	local function side(npcID, caught)
 		if not other then
 			return nil
@@ -280,7 +241,6 @@ function View.raidMobs(dex, instanceID, other)
 			}
 		end
 	end
-	-- Unlisted souls only the other dex has (never a nameless one: no name is invented).
 	for npcID, entry in pairs(other and other.db.raids or {}) do
 		if entry.instanceID == instanceID and entry.name and not listed[npcID] and db.raids[npcID] == nil then
 			extra[#extra + 1] = {
@@ -330,7 +290,6 @@ local function typeText(creatureType, family)
 	return table.concat(parts, " \194\183 ")
 end
 
--- The place with the earliest first-caught time (name breaks ties).
 local function firstPlace(mob)
 	local best, bestFirst
 	for zone, record in pairs(mob.places or {}) do
@@ -342,8 +301,6 @@ local function firstPlace(mob)
 	return best
 end
 
--- The zone a mob was claimed in most (ties: alphabetically first), its text with " +N"
--- for N other zones, and the total over every zone. View.find's "where" and the whole card.
 local function mostClaimed(mob)
 	local zones, best, bestCount, total = 0, nil, -1, 0
 	for zone, place in pairs(mob.places or {}) do
@@ -360,7 +317,6 @@ local function mostClaimed(mob)
 	return best, where, total
 end
 
--- { stars, count, from, to } for the detail pane's Mastery line, or nil (Dex.stars).
 local function mastery(dex, entry)
 	local stars, count, from, to = dex:stars(entry)
 	if not stars then
@@ -369,16 +325,11 @@ local function mastery(dex, entry)
 	return { stars = stars, count = count, from = from, to = to }
 end
 
--- whole: the card for the soul over every zone (the All row, a search result): its
--- total, earliest and latest claim (First with the level at that claim), and the
--- most-claimed zone ("Zone +N") with no coordinates, so the card names it; place is ignored.
 function View.mobDetail(dex, name, place, whole)
 	local mob = dex.db.mobs[name]
 	if not mob then
 		return nil
 	end
-	-- The flavour line uses the first place on purpose, so it stays the same whichever
-	-- place is selected (spec 6.5).
 	local firstZone = firstPlace(mob)
 	local count, first, last, shown, firstRecord
 	if whole then
@@ -401,7 +352,6 @@ function View.mobDetail(dex, name, place, whole)
 	end
 	local myLevel, x, y = record.myLevel, record.x, record.y
 	if whole then
-		-- No dates (a friend's dex): the most-claimed zone's level.
 		myLevel, x, y = (firstRecord or record).myLevel, nil, nil
 	else
 		shown, count, first, last = place, record.count, record.first, record.last
@@ -452,7 +402,7 @@ function View.playerDetail(dex, key)
 	return {
 		name = player.name,
 		class = player.class,
-		levelRace = table.concat(parts, " "), -- the UI adds the class name in the client's language
+		levelRace = table.concat(parts, " "),
 		guild = player.guild,
 		count = player.count,
 		first = player.first,
@@ -490,7 +440,6 @@ function View.raidDetail(dex, npcID)
 	}
 end
 
--- 1264 -> "1,264".
 local function thousands(n)
 	local text = tostring(math.floor(n))
 	local formatted
@@ -505,7 +454,6 @@ View.thousands = thousands
 
 local DASH, TIMES = View.DASH, View.TIMES
 
--- The key with the highest count; ties go to the alphabetically first key.
 local function topOf(counts)
 	local best, bestCount
 	for key, count in pairs(counts) do
@@ -523,12 +471,6 @@ local function countedText(name, count)
 	return name .. " " .. TIMES .. count
 end
 
--- Lines of the Me tab: an ordered list of { label, value, color? } (color is a
--- UIFormat.COLORS key). me = { name, summary } and friendsStore feed the rank line;
--- either may be nil (Net not loaded), which gives "—". friendsStore == false (browsing
--- a friend's dex) leaves the rank line out.
--- Zones visited and the top zone count mob, player and unknown catches; raid catches
--- have no zone, so they only add to Souls taken.
 function View.me(dex, friendsStore, me, now)
 	local db = dex.db
 	local souls, unknown = 0, 0
@@ -573,7 +515,6 @@ function View.me(dex, friendsStore, me, now)
 
 	local rank = DASH
 	if friendsStore and me and ns.Friends then
-		-- Only people we have numbers for take part in the rank.
 		local heard = {}
 		for name, entry in pairs(friendsStore) do
 			if entry.summary then
@@ -609,17 +550,11 @@ function View.me(dex, friendsStore, me, now)
 	return lines
 end
 
--- The Me tab's tiles and records (spec 5.8), on top of View.me's numbers.
---   tiles:   { label, value, color? } x6
---   records: { label, name?, count?, time?, souls?, class?, classification?, text? }
--- Browsing a friend (friendsStore == false) swaps the friends tile for zones.
 local RARITY_ORDER = { elite = 1, rare = 2, rareelite = 2, worldboss = 3 }
 
--- The Me tab's views (spec 5.8): everything, mobs only (raid creatures with them), players only.
 View.ME_VIEWS = { "all", "mobs", "pvp" }
 View.ME_LABELS = { all = "All", mobs = "Mobs", pvp = "PvP" }
 
--- A usable view from anything: junk gives "all".
 function View.meView(value)
 	for _, id in ipairs(View.ME_VIEWS) do
 		if id == value then
@@ -629,8 +564,6 @@ function View.meView(value)
 	return "all"
 end
 
--- The key with the lowest count, of two keys or more (one alone is no "least"); ties go to
--- the alphabetically first key.
 local function bottomOf(counts)
 	local best, bestCount, n
 	n = 0
@@ -660,8 +593,6 @@ local function size(t)
 	return n
 end
 
--- The rarer of `rarest` and this soul: a boss before a rare before an elite, the earliest
--- of equals.
 local function rarerOf(rarest, name, entry, flat)
 	local order = ns.Points.rule(entry, flat) == "boss" and 3 or RARITY_ORDER[entry.classification] or 0
 	local first = entry.first or math.huge
@@ -672,7 +603,6 @@ local function rarerOf(rarest, name, entry, flat)
 		classification = order == 3 and "worldboss" or entry.classification }
 end
 
--- The later claimed of `latest` and this soul (a soul with no date never wins).
 local function newerOf(latest, name, entry, class)
 	if entry.last and (not latest or entry.last > latest.time) then
 		return { name = name, time = entry.last, class = class, classification = entry.classification }
@@ -680,8 +610,6 @@ local function newerOf(latest, name, entry, class)
 	return latest
 end
 
--- The Mobs view: open-world and dungeon mobs, and raid creatures with them. Zones and the
--- hunting ground count mob catches only (raid catches have no zone).
 local function mobCard(dex)
 	local db = dex.db
 	local souls, special = 0, 0
@@ -733,9 +661,6 @@ local function mobCard(dex)
 	}
 end
 
--- The PvP view: players only. A class record carries the class token and isClass, for
--- the game's own class name. A friend's dex (browsing) carries no guilds and no player
--- zones: those are a dash.
 local function pvpCard(dex, browsing)
 	local souls = 0
 	local classCounts, raceCounts, guildCounts, zoneCounts = {}, {}, {}, {}
@@ -781,7 +706,6 @@ local function pvpCard(dex, browsing)
 	}
 end
 
--- view: one of View.ME_VIEWS (anything else is "all").
 function View.meCard(dex, friendsStore, me, now, view)
 	view = View.meView(view)
 	if view == "mobs" then
@@ -807,7 +731,6 @@ function View.meCard(dex, friendsStore, me, now, view)
 		tiles[6] = { label = "Among friends", value = value["Friends rank"] }
 	end
 
-	-- Most claimed and hunting ground come ready-made ("Wolf ×14"); the rest are found here.
 	local nemesis, rarest, latest
 	for name, mob in pairs(db.mobs) do
 		latest = newerOf(latest, mob.name or name, mob)
@@ -883,17 +806,10 @@ function View.header(dex, tab)
 	return left, right
 end
 
--- Search (/souldex find) -------------------------------------------------------------------
+View.FIND_MIN = 2
+View.FIND_LIMIT = 8
 
-View.FIND_MIN = 2 -- letters needed to search
-View.FIND_LIMIT = 8 -- lines printed; the rest are counted
-
--- Every soul in the dex whose name contains `text` (any case, plain text), as
--- { name, kind = "mob"|"player"|"raid", count, where }: where is the zone a mob was
--- claimed in most (with "+N" for its other zones), a player's class token, or a raid
--- creature's raid. Names that start with the text come first, then by name.
 function View.find(dex, text)
-	-- Friends loads after View, but find only runs once everything has loaded.
 	local lower = ns.Friends and ns.Friends.lower or string.lower
 	local needle = type(text) == "string" and lower(text):match("^%s*(.-)%s*$") or ""
 	if #needle < View.FIND_MIN then
@@ -935,8 +851,6 @@ function View.find(dex, text)
 	return out
 end
 
--- The chat lines for a search: a heading, up to FIND_LIMIT souls ("Hogger ×12 · Elwynn
--- Forest"), and a count of the rest. classNames: LOCALIZED_CLASS_NAMES_MALE (or nil).
 function View.findLines(dex, text, classNames)
 	local needle = type(text) == "string" and text:match("^%s*(.-)%s*$") or ""
 	if #needle < View.FIND_MIN then

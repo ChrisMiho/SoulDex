@@ -1,5 +1,3 @@
--- Milestones: thresholds on the dex, earned once and remembered in
--- db.milestones (pure; no WoW API).
 local _, ns = ...
 
 local Milestones = {}
@@ -7,7 +5,6 @@ ns.Milestones = Milestones
 
 local MOB_STEPS = { 10, 50, 100, 250, 500, 1000 }
 local PLAYER_STEPS = { 1, 10, 25, 50, 100 }
--- The name each milestone is earned under; `text` stays the plain goal beside it.
 local MOB_TITLES = {
 	[10] = "First Harvest",
 	[50] = "Soul Collector",
@@ -26,7 +23,6 @@ local PLAYER_TITLES = {
 local MOB_ANNOUNCE_FROM = 100
 local PLAYER_ANNOUNCE_FROM = 25
 
--- Every definition for the current dex: id, group, title, text, announce, progress, goal.
 Milestones.GROUPS = { "Mobs", "Players", "Raids" }
 
 local function definitions(dex)
@@ -53,7 +49,6 @@ local function definitions(dex)
 	end
 
 	group = "Raids"
-	-- Raids whose creature list is still TBD are left out until their data ships.
 	local raids = ns.Raids.completable()
 	for _, raid in ipairs(raids) do
 		local caught, total = dex:raidProgress(raid.instanceID)
@@ -63,12 +58,10 @@ local function definitions(dex)
 	return defs
 end
 
--- A goal of 0 (a raid with no known mobs, or no raids at all) is never reached.
 local function reached(def)
 	return def.goal > 0 and def.progress >= def.goal
 end
 
--- One line for chat: "A Hundred Voices (100 unique mobs)", or the text alone without a title.
 function Milestones.label(m)
 	if m.title and m.title ~= "" then
 		return m.title .. " (" .. m.text .. ")"

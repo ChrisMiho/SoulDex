@@ -1,20 +1,15 @@
 local _, ns = ...
 
--- Pure module: the self-whisper that names a soul when the client hides the target's
--- name. The addon whispers the player "SDX1:<token>:%t"; the client expands %t to the
--- target's name, and the whisper that comes back carries it. No WoW API.
-
 local Whisper = {}
 ns.Whisper = Whisper
 
 Whisper.MARKER = "SDX1"
-Whisper.TIMEOUT = 60 -- seconds of unrestricted time to wait for the reply
-Whisper.CEILING = 600 -- seconds after sending, whatever the state
+Whisper.TIMEOUT = 60
+Whisper.CEILING = 600
 Whisper.MAX_NAME = 64
 
 local PREFIX = Whisper.MARKER .. ":"
 
--- The text to whisper; the client replaces %t with the target's name.
 function Whisper.message(token)
 	return PREFIX .. token .. ":%t"
 end
@@ -30,15 +25,10 @@ local function validName(name)
 		and not name:find("[:|%c{}]")
 end
 
--- A marked target comes back with its raid marker as text: "{rt8}Mana Phantom", or a
--- word such as "{skull}" on some clients. No creature name has braces, so every {...}
--- goes, with the spaces around the name.
 function Whisper.stripMarkers(name)
 	return (name:gsub("{[^{}]*}", ""):match("^%s*(.-)%s*$"))
 end
 
--- Returns token, name. token is set for any well-formed "SDX1:<token>:<rest>"; name is
--- set only when <rest> looks like a real name (not empty, not the unexpanded "%t").
 function Whisper.parse(text)
 	if not Whisper.isMarker(text) then
 		return nil, nil
@@ -54,7 +44,6 @@ function Whisper.parse(text)
 	return token, nil
 end
 
--- Folds a mob entry saved under a marked name into the one under the clean name.
 local function mergeMob(into, from)
 	for _, field in ipairs({ "classification", "creatureType", "family" }) do
 		if into[field] == nil then
@@ -87,9 +76,6 @@ local function mergeMob(into, from)
 	end
 end
 
--- Names saved before markers were stripped (1.5.1 and earlier): the dex's mobs and raid
--- entries and the souls on shards. A mob that is also under its clean name is merged
--- into it. A name that would be empty is left as it is. Returns how many were repaired.
 function Whisper.repairNames(db)
 	local fixed = 0
 	local function clean(name)
@@ -142,14 +128,10 @@ function Whisper.repairNames(db)
 	return fixed
 end
 
--- Whether the spell can't have gone to a mouseover or focus unit instead of the target:
--- neither is a different unit, or the player uses no such macros (settings.noCastMacros).
 local function onTarget(s, noCastMacros)
 	return noCastMacros == true or (s.mouseoverOther == false and s.focusOther == false)
 end
 
--- Whether to send the whisper now. Every field must be exactly as listed; nil (could
--- not be read) means no. noCastMacros: the player's "I don't use mouseover macros".
 function Whisper.shouldAsk(s, noCastMacros)
 	return s.nameHidden == true
 		and s.hasTarget == true
@@ -159,22 +141,15 @@ function Whisper.shouldAsk(s, noCastMacros)
 		and s.dnd == false
 end
 
--- Whether to hold the ask for later ("boss names after the fight"):
--- everything is right for asking except that chat is locked, as it is for the whole of
--- a boss encounter. The whisper then waits for the lock to lift (lateStep).
 function Whisper.shouldDefer(s, noCastMacros)
 	return s.nameHidden == true
 		and s.hasTarget == true
 		and onTarget(s, noCastMacros)
 		and s.chatLocked == true
-		and s.afk ~= true -- AFK and DND can't be read during an encounter: checked at the send
+		and s.afk ~= true
 		and s.dnd ~= true
 end
 
--- What to do now with an ask that was held: "send", "wait" or "fail". heldEpoch and
--- epochNow are the caller's target-change counts when the ask was held and now: %t names
--- the target at the send, so after any target change the name can no longer be asked
--- for. s: the same reads as shouldAsk (mouseover and focus mattered at the cast only).
 function Whisper.lateStep(heldEpoch, epochNow, s)
 	if heldEpoch == nil or heldEpoch ~= epochNow or s.hasTarget ~= true then
 		return "fail"
@@ -185,9 +160,6 @@ function Whisper.lateStep(heldEpoch, epochNow, s)
 	return "send"
 end
 
--- Pending whispers. The clock only runs while the client lets the reply through (out of
--- combat, chat not locked): the caller passes restricted = true otherwise. Whatever the
--- state, an entry is dropped CEILING seconds after it was sent.
 local Queue = {}
 Queue.__index = Queue
 
@@ -195,9 +167,6 @@ function Whisper.newQueue()
 	return setmetatable({ entries = {}, n = 0 }, Queue)
 end
 
--- Stores pend (the caller's capture state) and gives it pend.token: hex of the send time
--- (ms, low 20 bits, fixed width) then the counter, so a reply to a whisper from before a
--- /reload (the counter restarts, the clock doesn't) can't match. Never contains ":".
 function Queue:add(pend, now)
 	self.n = self.n + 1
 	local token = string.format("%05x%x", math.floor((now or 0) * 1000) % 0x100000, self.n)
@@ -228,7 +197,6 @@ function Queue:count()
 	return n
 end
 
--- Returns the pends that gave up, oldest first, and removes them.
 function Queue:tick(now, restricted)
 	local gone = {}
 	for token, e in pairs(self.entries) do

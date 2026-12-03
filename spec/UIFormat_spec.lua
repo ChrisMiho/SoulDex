@@ -139,26 +139,13 @@ describe("UIFormat", function()
 			assert.is_nil(F.pick({}, "place", "*"))
 		end)
 
-		it("shows how many souls of a place are new, only while browsing", function()
-			local function right(row, browsing)
-				return F.placeRows({ row }, "x", 1, browsing)[2]
-			end
-			local new = right({ place = "A", count = 14, new = 3 }, true)
-			assert.equal("14 +3", new.right)
-			assert.equal(F.COLORS.GOOD, new.rightColor)
-			local none = right({ place = "A", count = 14, new = 0 }, true)
-			assert.equal("14", none.right)
-			assert.is_nil(none.rightColor)
-			assert.equal("14", right({ place = "A", count = 14, new = 3 }, false).right)
-		end)
-
-		it("starts the classes with an All row and shows new players", function()
-			local rows = F.classRows({ { class = "ROGUE", count = 6, new = 2 } }, "*", {}, { ROGUE = "Rogue" }, 9, true)
-			assert.same({ "All classes | 9", "Rogue | 6 +2" }, {
+		it("starts the classes with an All row", function()
+			local rows = F.classRows({ { class = "ROGUE", count = 6 } }, "*", {}, { ROGUE = "Rogue" }, 9)
+			assert.same({ "All classes | 9", "Rogue | 6" }, {
 				rows[1].text .. " | " .. rows[1].right, rows[2].text .. " | " .. rows[2].right })
 			assert.equal("*", rows[1].value)
 			assert.is_true(rows[1].selected)
-			assert.equal(F.COLORS.GOOD, rows[2].rightColor)
+			assert.is_nil(rows[2].rightColor)
 		end)
 
 		it("guild rows: All guilds first, No guild muted", function()
@@ -256,7 +243,6 @@ describe("UIFormat", function()
 			assert.equal("Show: All", F.toolLabel("show", "all", false))
 			assert.equal('No soul matching "zz".', F.emptyNote("zz").text)
 			assert.equal("Nothing here matches.", F.emptyNote().text)
-			-- a typed | is shown as itself, not read as an escape code
 			assert.truthy(F.emptyNote("a|b").text:find("a||b", 1, true))
 		end)
 
@@ -309,7 +295,7 @@ describe("UIFormat", function()
 			assert.equal("7dff6a", rows[1].rightColor)
 			assert.equal("1/3", rows[2].right)
 			assert.is_true(rows[2].selected)
-			assert.is_nil(rows[1].bar) -- done: the tick says it
+			assert.is_nil(rows[1].bar)
 			assert.equal(1 / 3, rows[2].bar)
 		end)
 
@@ -384,7 +370,7 @@ describe("UIFormat", function()
 			local rows = F.mobRows({ { name = "Wolf", count = 30, stars = 2 }, { name = "Boar", count = 1 } })
 			assert.equal("2" .. F.MARKS.ACCENT_STAR .. " \195\15130", rows[1].right)
 			assert.equal("\195\1511", rows[2].right)
-			assert.are_not.equal(F.MARKS.STAR, F.MARKS.ACCENT_STAR) -- not the elite mark
+			assert.are_not.equal(F.MARKS.STAR, F.MARKS.ACCENT_STAR)
 		end)
 	end)
 
@@ -426,7 +412,7 @@ describe("UIFormat", function()
 			assert.is_nil(card.badge)
 			assert.is_nil(card.quote)
 			assert.is_nil(card.stars)
-			assert.is_nil(card.icon) -- no creature type: the window supplies the rank emblem
+			assert.is_nil(card.icon)
 			assert.is_nil(F.typeIcon(nil))
 			assert.is_nil(F.typeIcon("Aberration"))
 			assert.is_nil(F.SHARD_ICON)
@@ -505,7 +491,7 @@ describe("UIFormat", function()
 			assert.equal("show", rows[3].right)
 			assert.equal("PLAYERS", rows[4].text)
 			assert.equal("0 of 1", rows[4].right)
-			assert.equal(5, #rows) -- no Raids header: nothing in that group
+			assert.equal(5, #rows)
 		end)
 
 		it("opens a group's earned milestones, newest first", function()
@@ -519,24 +505,21 @@ describe("UIFormat", function()
 
 	describe("records", function()
 		it("says today and yesterday by the local calendar day, like the dates beside them", function()
-			-- a clock 8 hours behind UTC
 			local function west(f, t)
 				return os.date("!" .. f, t - 8 * 3600)
 			end
 			local day = 86400
-			local now = 100 * day + 2 * 3600 -- 18:00 on local day 99
-			assert.equal("today", F.whenText(100 * day + 1800, now, west)) -- 16:30 the same local day
-			assert.equal("today", F.whenText(99 * day + 23 * 3600, now, west)) -- 15:00: the UTC day before
-			assert.equal("today", F.whenText(99 * day + 8 * 3600, now, west)) -- local midnight
+			local now = 100 * day + 2 * 3600
+			assert.equal("today", F.whenText(100 * day + 1800, now, west))
+			assert.equal("today", F.whenText(99 * day + 23 * 3600, now, west))
+			assert.equal("today", F.whenText(99 * day + 8 * 3600, now, west))
 			assert.equal("yesterday", F.whenText(99 * day + 8 * 3600 - 1, now, west))
 			assert.equal("yesterday", F.whenText(98 * day + 8 * 3600, now, west))
 			assert.equal(F.dateText(98 * day + 8 * 3600 - 1, west), F.whenText(98 * day + 8 * 3600 - 1, now, west))
-			-- just after local midnight, yesterday is still only one calendar day back
 			local early = 99 * day + 8 * 3600 + 60
 			assert.equal("yesterday", F.whenText(early - 120, early, west))
 			assert.equal("yesterday", F.whenText(early - 60 - day, early, west))
 			assert.equal(F.dateText(early - 61 - day, west), F.whenText(early - 61 - day, early, west))
-			-- across a new year
 			local newYear = os.time({ year = 2026, month = 1, day = 1, hour = 9 })
 			assert.equal("yesterday", F.whenText(newYear - 12 * 3600, newYear, os.date))
 			assert.is_nil(F.whenText(nil, now, west))
@@ -573,15 +556,14 @@ describe("UIFormat", function()
 			assert.equal("Ann", F.tabLabel("Me", "Ann Bell"))
 			assert.equal("Ann", F.tabLabel("Me", "Ann-Argent Dawn"))
 			assert.equal("Mobs", F.tabLabel("Mobs", "Ann Bell"))
-			assert.equal("Me", F.tabLabel("Me", "")) -- nothing to show: keep Me
+			assert.equal("Me", F.tabLabel("Me", ""))
 			assert.equal("Me", F.tabLabel("Me", " Bell"))
 		end)
 
 		it("a long first name is cut to fit, by characters, ending in an ellipsis", function()
 			assert.equal(10, F.TAB_NAME_MAX)
-			assert.equal("Abcdefghij", F.tabLabel("Me", "Abcdefghij Bell")) -- exactly the cap
+			assert.equal("Abcdefghij", F.tabLabel("Me", "Abcdefghij Bell"))
 			assert.equal("Abcdefghi\226\128\166", F.tabLabel("Me", "Abcdefghijk"))
-			-- "É" is two bytes: nine letters kept whole, then the ellipsis.
 			local long = string.rep("\195\137", 11)
 			assert.equal(string.rep("\195\137", 9) .. "\226\128\166", F.tabLabel("Me", long))
 		end)
@@ -596,7 +578,6 @@ describe("UIFormat", function()
 			assert.equal("Schurke \195\15131", lines[1].right)
 			assert.equal("fff569", lines[1].rightColor)
 			assert.equal(F.DASH, lines[2].right)
-			-- no names from the game: the token in title case
 			assert.equal("Rogue \195\15131", F.recordLines(records, 0, os.date, colors)[1].right)
 		end)
 	end)

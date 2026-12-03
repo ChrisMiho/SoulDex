@@ -236,7 +236,6 @@ describe("Comm", function()
 		assert.is_nil(Comm.decodeDex("D\t1\nX\t999\t409\t\t1\t1\t0"))
 		assert.is_nil(Comm.decodeDex("D\t1\nP\tBob-R\t\tMAGE\tHuman\t1\t3"))
 		assert.is_nil(Comm.decodeDex("D\t1\nM\t\tnormal\tBeast\tWolf\t1\t2\t1\tZ\tG\t1"))
-		-- a name that is empty once cleaned counts as empty
 		assert.is_nil(Comm.decodeDex("D\t1\nX\t999\t409\t|\t1\t1\t0"))
 		local kind, db = Comm.decode("D\t1\nX\t998\t409\tZed\t1\t1\t0")
 		assert.equal("D", kind)

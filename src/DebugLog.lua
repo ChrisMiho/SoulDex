@@ -1,16 +1,12 @@
--- The diagnostic log's game side (spec 6.7): the saved table (SoulDexLog, per character),
--- ns.log for every module to write to, "/souldex log", and lines for what happens around
--- a catch that SoulDex itself does not act on (zone, encounter, combat, target, XP).
--- Values go to ns.log raw: ns.Log turns each into text, and a secret one into "<secret>".
 local _, ns = ...
 
 local DebugLog = {}
 ns.DebugLog = DebugLog
 
 local Log = ns.Log
-local saved -- SoulDexLog, once the saved variables are loaded
-local early = {} -- lines from before then
-local on = true -- decided at load; until then lines are kept in case it is on
+local saved
+local early = {}
+local on = true
 
 local function isReadable(v)
 	return not (issecretvalue and issecretvalue(v))
@@ -24,7 +20,6 @@ local function canIterate(t)
 	return ok and isReadable(yes) and yes == true
 end
 
--- fn(...) in protected mode; nothing when fn is missing or errors.
 local function call(fn, ...)
 	if type(fn) ~= "function" then
 		return nil
@@ -40,12 +35,10 @@ local function stamp()
 	return Log.stamp(call(date, "%H:%M:%S") or "?", call(GetTime) or 0)
 end
 
--- Whether lines are being kept (callers skip costly reads when not).
 function ns.logOn()
 	return on
 end
 
--- Adds a line: cat (a short word), msg (literal text), fields (a table of raw values).
 function ns.log(cat, msg, fields)
 	if not on then
 		return
@@ -60,7 +53,6 @@ function ns.log(cat, msg, fields)
 end
 local log = ns.log
 
--- The raw reads of a unit that decide whether it can be named and counted.
 function DebugLog.unitReads(unit)
 	local name, second = call(UnitName, unit)
 	local guid = call(UnitGUID, unit)
@@ -99,7 +91,6 @@ local function instanceReads()
 	}
 end
 
--- What the dex holds that bears on Unknown souls: counted once a session, after loading.
 function DebugLog.summary(db)
 	if not on or type(db) ~= "table" then
 		return
@@ -133,8 +124,6 @@ function DebugLog.summary(db)
 	log("sess", "unknown by zone", unknownByZone)
 end
 
--- Called with SoulDexLog when the saved variables are in (before the dex loads); returns
--- the table to keep as SoulDexLog.
 function DebugLog.load(sv)
 	saved = Log.normalise(sv)
 	on = Log.enabled(saved, ns.version)
@@ -153,13 +142,10 @@ function DebugLog.load(sv)
 	return saved
 end
 
--- Whether the log is keeping lines.
 function DebugLog.isOn()
 	return on == true
 end
 
--- Turns the log on or off and remembers the choice (the options switch and
--- "/souldex log on|off"). Logged before off and after on, so the log shows both.
 function DebugLog.setOn(value)
 	if not saved then
 		return
@@ -178,7 +164,6 @@ local HELP = {
 	"/souldex log clear - empty it",
 }
 
--- "/souldex log ..." (see Log.parse).
 function DebugLog.command(arg)
 	if not saved then
 		ns.Print("SoulDex is still loading.")
@@ -188,7 +173,7 @@ function DebugLog.command(arg)
 	if action == "on" or action == "off" then
 		DebugLog.setOn(action == "on")
 		if ns.Options and ns.Options.refresh then
-			pcall(ns.Options.refresh) -- the options switch follows
+			pcall(ns.Options.refresh)
 		end
 		ns.Print("Diagnostic log " .. action .. ".")
 	elseif action == "clear" then
@@ -213,8 +198,6 @@ function DebugLog.command(arg)
 	end
 end
 
--- Events SoulDex does not act on, logged only. Each registered on its own: a client
--- without one keeps the rest.
 local handlers = {}
 
 handlers.PLAYER_ENTERING_WORLD = function(isLogin, isReload)

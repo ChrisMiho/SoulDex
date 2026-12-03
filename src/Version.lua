@@ -1,15 +1,10 @@
--- Version strings: parsing and comparing "v1.4.0" and "1.4.0-beta.1" (pure; no WoW API).
--- Used for the "a newer SoulDex is out" notice (src/Net.lua).
 local _, ns = ...
 
 local Version = {}
 ns.Version = Version
 
-local MAX_PART = 9999 -- anything larger is junk (or a prank), not a version
+local MAX_PART = 9999
 
--- { major, minor, patch, pre, preNum } or nil. pre is the prerelease word in lower case
--- ("beta", "alpha", ...) with preNum its number (0 when missing); a release has neither.
--- Strict: "dev", an empty string, extra text or huge numbers give nil.
 function Version.parse(text)
 	if type(text) ~= "string" or #text > 32 then
 		return nil
@@ -33,8 +28,6 @@ function Version.parse(text)
 	return v
 end
 
--- -1, 0 or 1 for a before, equal to or after b (both parsed). A prerelease comes before
--- its release; two prereleases go by word ("alpha" < "beta"), then by number.
 function Version.compare(a, b)
 	for _, key in ipairs({ "major", "minor", "patch" }) do
 		if a[key] ~= b[key] then
@@ -54,9 +47,6 @@ function Version.compare(a, b)
 	return a.pre < b.pre and -1 or 1
 end
 
--- Whether `theirs` is a newer version than `mine` and worth telling the player about.
--- An unreadable version on either side is never newer. A prerelease is only worth
--- telling someone who runs a prerelease themself: release players hear of releases.
 function Version.isNewer(theirs, mine)
 	local a, b = Version.parse(theirs), Version.parse(mine)
 	if not a or not b then
@@ -68,7 +58,6 @@ function Version.isNewer(theirs, mine)
 	return Version.compare(a, b) > 0
 end
 
--- "v1.4.0" for display, whatever form came in; nil for an unreadable version.
 function Version.display(text)
 	if not Version.parse(text) then
 		return nil

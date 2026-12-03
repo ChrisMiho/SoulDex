@@ -1,9 +1,3 @@
--- The minimap button: the top rank's emblem on the minimap's edge, drawn by LibDBIcon
--- from a LibDataBroker launcher, the way most addons do it, so minimap-button bags and
--- broker bars pick it up too. A click opens or closes the window, a right-click the
--- options (the same as the addon list's entry, Init.lua); drag it round the edge. Its
--- place and whether it is shown are saved per character in db.minimap
--- (Settings.minimap). Game code.
 local addonName, ns = ...
 
 local Button = {}
@@ -11,7 +5,6 @@ ns.MinimapButton = Button
 
 local ICON = "Interface\\AddOns\\SoulDex\\art\\rank8.tga"
 
--- LibDataBroker and LibDBIcon, or nil when either is missing (an unbuilt checkout).
 local function libs()
 	if not LibStub then
 		return nil
@@ -24,13 +17,11 @@ local function libs()
 	return nil
 end
 
--- Whether the player wants the button (the options switch): on unless switched off.
 function Button.on()
 	local saved = ns.db and ns.db.minimap
 	return not (type(saved) == "table" and saved.hide)
 end
 
--- The options switch: shows or hides the button at once and saves the choice.
 function Button.setOn(on)
 	if not (ns.db and type(ns.db.minimap) == "table") then
 		return

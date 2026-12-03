@@ -1,8 +1,4 @@
--- Capture glue and the shard tooltip, loaded with stubbed WoW globals.
--- Every stubbed global is restored after each test.
-
 local SECRET = setmetatable({}, { __tostring = function() return "<secret>" end })
--- A secret that looks like an ordinary string, so a missing guard would compare or join it.
 local STR_SECRET = "\0secret"
 
 local STUBBED = {
@@ -20,7 +16,7 @@ local STUBBED = {
 
 describe("Capture glue", function()
 	local saved
-	local world -- the fake game state the stubs read
+	local world
 	local frames, timers, tickers, postCalls
 
 	local function frameStub()
@@ -60,7 +56,7 @@ describe("Capture glue", function()
 			refuse = {},
 			bags = { [0] = {} },
 			cursor = nil,
-			target = nil, -- { name, realm, guid, level, classification, creatureType, family, player, class, race, guild }
+			target = nil,
 			zone = "Elwynn Forest",
 			instanceType = "none",
 			instanceID = 0,
@@ -176,7 +172,6 @@ describe("Capture glue", function()
 		_G.NUM_BAG_SLOTS = 4
 		_G.NUM_TOTAL_EQUIPPED_BAG_SLOTS = nil
 		_G.RAID_CLASS_COLORS = nil
-		-- Unset unless a test sets them: without them SoulDex never whispers.
 		_G.UnitExists = nil
 		_G.UnitIsUnit = nil
 		_G.UnitIsAFK = nil
@@ -196,7 +191,6 @@ describe("Capture glue", function()
 		end
 	end)
 
-	-- withLog: the diagnostic log too, loaded before the game-facing files as the .toc does.
 	local function load(withLog)
 		local ns = {}
 		local pure = {
@@ -234,7 +228,6 @@ describe("Capture glue", function()
 		world.bags[0][slot] = { id = 6265, guid = guid }
 	end
 
-	-- Loads the addon, runs OnLoaded and the login baseline. Returns ns, db, printed lines.
 	local function boot(db)
 		local ns = load()
 		local printed = {}
@@ -292,7 +285,6 @@ describe("Capture glue", function()
 	end)
 
 	describe("diagnostic log", function()
-		-- Boots with the log loaded and on (an alpha version); returns ns, db, the log lines.
 		local function bootLogged(settings)
 			local ns = load(true)
 			ns.version = "1.8.0-alpha.3"
@@ -324,7 +316,7 @@ describe("Capture glue", function()
 			putShard(1, "NEW")
 			fire("BAG_UPDATE_DELAYED")
 			flush()
-			assert.is_not_nil(db.mobs.Hogger) -- catching is unchanged with the log on
+			assert.is_not_nil(db.mobs.Hogger)
 			assert.is_true(has(lines, "---- session start ----"))
 			assert.is_true(has(lines, "cast SENT"))
 			assert.is_true(has(lines, "Drain Soul channel starts"))
@@ -421,7 +413,7 @@ describe("Capture glue", function()
 			table.insert(ns.onCatch, function(result, entry) caught[#caught + 1] = { result, entry } end)
 
 			drain("cast1", "Hogger")
-			world.target = nil -- the corpse is gone; the details were read at SENT
+			world.target = nil
 			world.clock = 108
 			fire("UNIT_SPELLCAST_CHANNEL_STOP", "player", "cast1", 1120)
 			putShard(2, "NEW")
@@ -445,7 +437,6 @@ describe("Capture glue", function()
 			assert.is_true(caught[1][1].isNew)
 		end)
 
-		-- WoW: Forever's Drain Soul can drop a shard on a damage tick as well as at the kill.
 		it("a second shard under the same capture gets its soul; the catch counts once", function()
 			world.target = HOGGER
 			local ns, db = boot()
@@ -464,7 +455,7 @@ describe("Capture glue", function()
 			assert.equal("Hogger", db.shardSouls.A.soul.name)
 			assert.equal("Hogger", db.shardSouls.B.soul.name)
 			assert.equal("ffd25a", db.shardSouls.B.soul.color)
-			assert.are_not.equal(db.shardSouls.A.soul, db.shardSouls.B.soul) -- each its own copy
+			assert.are_not.equal(db.shardSouls.A.soul, db.shardSouls.B.soul)
 		end)
 
 		it("two new shards in one scan both get the soul, counted once", function()
@@ -499,9 +490,8 @@ describe("Capture glue", function()
 
 		describe("chain-casting", function()
 			local WOLF = { name = "Wolf", guid = "Creature-0-1-0-2-299-9", level = 5, classification = "normal" }
-			local later -- timers with a delay: run by hand once the clock has moved on
+			local later
 
-			-- From here on, delayed timers wait for runLater (boot's baseline has run).
 			local function holdDelayed()
 				later = {}
 				_G.C_Timer.After = function(delay, fn)
@@ -523,7 +513,6 @@ describe("Capture glue", function()
 				flush()
 			end
 
-			-- Hogger dies, the Wolf's Drain Soul begins, and Hogger's shard lands 0.4 s later.
 			local function chain()
 				world.target = HOGGER
 				local ns, db = boot()
@@ -545,14 +534,13 @@ describe("Capture glue", function()
 
 			it("names the earlier kill's shard once the new channel has run on", function()
 				local _, db, caught = chain()
-				assert.is_false(db.shardSouls.A.soul) -- soulless until it settles
+				assert.is_false(db.shardSouls.A.soul)
 				assert.is_nil(db.mobs.Hogger)
 				runLater()
 				assert.equal("Hogger", db.shardSouls.A.soul.name)
 				assert.equal(1, db.mobs.Hogger.places["Elwynn Forest"].count)
 				assert.is_nil(db.mobs.Wolf)
 				assert.equal(1, #caught)
-				-- the Wolf's own shard is still the Wolf's
 				fire("UNIT_SPELLCAST_CHANNEL_STOP", "player", "cast2", 1120)
 				putShard(2, "B")
 				fire("BAG_UPDATE_DELAYED")
@@ -582,7 +570,6 @@ describe("Capture glue", function()
 			world.clock = world.clock + 1
 			world.target = { name = "Wolf", guid = "Creature-0-1-0-2-299-9", level = 5, classification = "normal" }
 			drain("cast2", "Wolf")
-			-- the Wolf dies at once with two shards, the Hogger's grace still running
 			putShard(2, "B")
 			putShard(3, "C")
 			fire("BAG_UPDATE_DELAYED")
@@ -631,10 +618,7 @@ describe("Capture glue", function()
 			assert.same({}, db.mobs)
 		end)
 
-		-- WoW: Forever: a window's close event may never come (seen with the bank). The open
-		-- flag then has to end some other way, or every later shard stays soulless.
 		describe("a window whose close event never comes", function()
-			-- WoW: Forever's bank is interaction type 67 (CharacterBanker), not 8 (Banker).
 			local BANKER, CHARACTER_BANKER, MERCHANT = 8, 67, 5
 
 			local function claimAfter()
@@ -653,7 +637,7 @@ describe("Capture glue", function()
 				}
 				local _, db = boot()
 				fire("BANKFRAME_OPENED")
-				open[CHARACTER_BANKER] = nil -- walked away: no BANKFRAME_CLOSED
+				open[CHARACTER_BANKER] = nil
 				claimAfter()
 				assert.equal("Hogger", db.shardSouls.AFTER.soul.name)
 			end)
@@ -754,8 +738,6 @@ describe("Capture glue", function()
 		end)
 
 		it("a PvP kill records the player with class, race, guild and realm", function()
-			-- On WoW: Forever UnitName's second value is the second half of the name
-			-- ("Forgot", "Shards" for "Forgot Shards"), not a realm.
 			world.target = {
 				name = "Bob", realm = "Far", guid = "Player-1-AB", level = 30, player = true,
 				class = "ROGUE", race = "Human", guild = "Stabby",
@@ -822,7 +804,7 @@ describe("Capture glue", function()
 		it("reads the target at CHANNEL_START when SENT did not match", function()
 			world.target = HOGGER
 			local _, db = boot()
-			fire("UNIT_SPELLCAST_CHANNEL_START", "player", "cast9", 8288) -- another rank
+			fire("UNIT_SPELLCAST_CHANNEL_START", "player", "cast9", 8288)
 			putShard(1, "NEW")
 			fire("BAG_UPDATE_DELAYED")
 			flush()
@@ -968,12 +950,11 @@ describe("Capture glue", function()
 			world.target = HOGGER
 			local _, db = boot()
 			drain("cast1", "Hogger")
-			world.bags[0][1].guid = "OLD" -- the same old shard, now readable
+			world.bags[0][1].guid = "OLD"
 			fire("BAG_UPDATE_DELAYED")
 			flush()
 			assert.is_false(db.shardSouls.OLD.soul)
 			assert.same({}, db.mobs)
-			-- every slot readable twice in a row: catches work again
 			world.clock = 101
 			fire("BAG_UPDATE_DELAYED")
 			flush()
@@ -989,7 +970,7 @@ describe("Capture glue", function()
 			assert.is_not_nil(db.shardSouls.GONE)
 			world.epoch = world.epoch + 31 * 86400
 			fire("BANKFRAME_OPENED")
-			fire("UNIT_SPELLCAST_CHANNEL_STOP", "player", "x", 686) -- queues a scan
+			fire("UNIT_SPELLCAST_CHANNEL_STOP", "player", "x", 686)
 			flush()
 			assert.is_not_nil(db.shardSouls.GONE)
 		end)
@@ -1019,9 +1000,8 @@ describe("Capture glue", function()
 			fire("BAG_UPDATE_DELAYED")
 			flush()
 			assert.same({ "GUILD:" .. ns.Flavour.announce("SoulDex: Big one!") }, sentChat)
-			assert.truthy(sentChat[1]:find("SoulDex: Big one! ", 1, true)) -- the news first, then the tail
+			assert.truthy(sentChat[1]:find("SoulDex: Big one! ", 1, true))
 			assert.equal(1, hooked)
-			-- no C_ChatInfo and a global that errors: the hooks still run, nothing escapes
 			_G.C_ChatInfo = nil
 			world.clock = 110
 			drain("cast2", "Hogger")
@@ -1047,7 +1027,7 @@ describe("Capture glue", function()
 				fire("BAG_UPDATE_DELAYED")
 				flush()
 			end
-			assert.equal(2, #shown) -- the first claim, then the 10th
+			assert.equal(2, #shown)
 			assert.equal(1, shown[2].stars)
 			assert.is_false(shown[2].isNew)
 			assert.truthy(table.concat(printed, "\n"):find("Mastery: Hogger reached |cff9dff3a1 star|r (+2 pts).", 1, true))
@@ -1070,7 +1050,6 @@ describe("Capture glue", function()
 		end)
 
 		describe("ranking up", function()
-			-- Two ranks, the second at one elite's worth of points.
 			local function bootRanks(settings)
 				world.target = HOGGER
 				local ns, db, printed = boot({ settings = settings })
@@ -1093,12 +1072,11 @@ describe("Capture glue", function()
 				ns.Toast.show = function() souls = souls + 1 end
 				ns.Toast.showRank = function(rank) shown[#shown + 1] = rank end
 				catchHogger("cast1", 1, "A")
-				assert.equal(1, souls) -- the soul's own popup still shows
+				assert.equal(1, souls)
 				assert.equal("Reaper", shown[1].name)
 				assert.equal(5, shown[1].score)
 				local line = table.concat(printed, "\n")
 				assert.truthy(line:find("Rank up: you are now |cff9dff3aReaper|r (rank 2 of 3).", 1, true))
-				-- the same mob again scores nothing: no second rank-up
 				local before = #printed
 				catchHogger("cast2", 2, "B")
 				assert.equal(1, #shown)
@@ -1140,7 +1118,6 @@ describe("Capture glue", function()
 		describe("announcing during a chat lockdown", function()
 			local sentChat, locked
 
-			-- Boots in a guild with announcements on and one announcing milestone per catch.
 			local function bootGuild(db)
 				sentChat, locked = {}, false
 				_G.IsInGuild = function() return true end
@@ -1152,7 +1129,7 @@ describe("Capture glue", function()
 				db.settings = db.settings or { popup = false, sound = false, announce = true }
 				local ns = boot(db)
 				ns.Milestones.check = function() return { { text = "Completed Molten Core", announce = true } } end
-				ns.Flavour.announce = function(text) return text end -- the tail is tested elsewhere
+				ns.Flavour.announce = function(text) return text end
 				return ns, db
 			end
 
@@ -1171,13 +1148,13 @@ describe("Capture glue", function()
 				catch("cast1", "A")
 				assert.same({}, sentChat)
 				assert.same({ { text = "SoulDex: Completed Molten Core!", at = world.epoch } }, db.announceQueue)
-				fire("ADDON_RESTRICTION_STATE_CHANGED", 5, 2) -- still active: nothing yet
+				fire("ADDON_RESTRICTION_STATE_CHANGED", 5, 2)
 				assert.same({}, sentChat)
 				locked = false
 				fire("ADDON_RESTRICTION_STATE_CHANGED", 5, 0)
 				assert.same({ "GUILD:SoulDex: Completed Molten Core!" }, sentChat)
 				assert.same({}, db.announceQueue)
-				fire("ADDON_RESTRICTION_STATE_CHANGED", 5, 0) -- sent once only
+				fire("ADDON_RESTRICTION_STATE_CHANGED", 5, 0)
 				assert.equal(1, #sentChat)
 			end)
 
@@ -1200,6 +1177,24 @@ describe("Capture glue", function()
 				catch("cast1", "A")
 				assert.same({}, sentChat)
 				assert.equal(1, #db.announceQueue)
+			end)
+
+			it("keeps a message the game raised an error for, and sends it at the next chance", function()
+				local _, db = bootGuild()
+				local raise = true
+				_G.C_ChatInfo.SendChatMessage = function(text, channel)
+					if raise then
+						error("blocked")
+					end
+					sentChat[#sentChat + 1] = channel .. ":" .. text
+				end
+				catch("cast1", "A")
+				assert.same({}, sentChat)
+				assert.equal(1, #db.announceQueue)
+				raise = false
+				fire("ADDON_RESTRICTION_STATE_CHANGED", 5, 0)
+				assert.same({ "GUILD:SoulDex: Completed Molten Core!" }, sentChat)
+				assert.same({}, db.announceQueue)
 			end)
 
 			it("sends a message held over a reload once the world loads", function()
@@ -1264,7 +1259,7 @@ describe("Capture glue", function()
 			drain("cast1", "Hogger")
 			putShard(1, "A")
 			fire("BAG_UPDATE_DELAYED")
-			table.remove(timers, 1)() -- the bag scan records the catch
+			table.remove(timers, 1)()
 			assert.same({ "hook" }, log)
 			flush()
 			assert.same({ "hook", "show", "sound" }, log)
@@ -1285,11 +1280,11 @@ describe("Capture glue", function()
 				local ns = load()
 				ns.Print = function() end
 				ns.OnLoaded({ settings = { popup = false, sound = true, announce = false } })
-				assert.same({}, played) -- not at ADDON_LOADED
+				assert.same({}, played)
 				fire("PLAYER_ENTERING_WORLD")
 				assert.same({ 8959 }, played)
 				assert.same({ 77 }, stopped)
-				fire("PLAYER_ENTERING_WORLD") -- a later loading screen: once per session
+				fire("PLAYER_ENTERING_WORLD")
 				assert.equal(1, #played)
 			end)
 
@@ -1367,7 +1362,7 @@ describe("Capture glue", function()
 			local db = { settings = { popup = false, sound = false, announce = false } }
 			ns.OnLoaded(db)
 			putShard(1, "A")
-			fire("BAG_UPDATE_DELAYED") -- before PLAYER_ENTERING_WORLD + 1 s: ignored
+			fire("BAG_UPDATE_DELAYED")
 			assert.equal(0, #timers)
 			assert.equal(0, count(db.shardSouls))
 		end)
@@ -1383,7 +1378,7 @@ describe("Capture glue", function()
 			world.locked = false
 			world.afk, world.dnd = false, false
 			world.mouseover, world.focus = nil, nil
-			world.isUnit = nil -- set to force UnitIsUnit's answer
+			world.isUnit = nil
 			world.sendFails = nil
 			world.sendMovesTell = nil
 			world.lines = {}
@@ -1444,7 +1439,6 @@ describe("Capture glue", function()
 			end
 		end)
 
-		-- CHAT_MSG_WHISPER as the client fires it: text, sender, ..., line id (11), sender GUID (12).
 		local function whisper(text, guid, lineID)
 			fire("CHAT_MSG_WHISPER", text, "Forgot Shards", "", "", "", "", 0, 0, "", 0, lineID or 1, guid)
 		end
@@ -1481,7 +1475,6 @@ describe("Capture glue", function()
 			assert.equal(1, #sends)
 		end)
 
-		-- One test per case: each boots its own addon, and globals are restored after each.
 		for _, case in ipairs({
 			{ "the mouse is over another unit", function() world.mouseover = { name = "Other" } end },
 			{ "the focus is another unit", function() world.focus = { name = "Other" } end },
@@ -1491,7 +1484,6 @@ describe("Capture glue", function()
 			end },
 			{ "the player is AFK", function() world.afk = true end },
 			{ "DND is secret", function() world.dnd = SECRET end },
-			-- Chat locked down holds the ask until the lock lifts: "boss names after the fight".
 			{ "the player's own name is secret", function() _G.GetUnitName = function() return SECRET end end },
 		}) do
 			it("does not ask when " .. case[1], function()
@@ -1561,7 +1553,6 @@ describe("Capture glue", function()
 			assert.equal(0, #sends)
 		end)
 
-		-- SENT reading used (same cast id) / cross-checked by name (another cast id).
 		for _, channelCast in ipairs({ "cast1", "other" }) do
 			it("does not ask when the cast named a readable unit but the target's name is hidden ("
 				.. channelCast .. ")", function()
@@ -1646,7 +1637,6 @@ describe("Capture glue", function()
 			putShard(1, "NEW")
 			fire("BAG_UPDATE_DELAYED")
 			flush()
-			-- held for the second whisper's name, not dropped as ambiguous
 			assert.is_not_nil(ns.Shards.pendingOf(db.shardSouls, "NEW"))
 		end)
 
@@ -1672,7 +1662,7 @@ describe("Capture glue", function()
 			world.target = MONK
 			boot()
 			drain("cast1", SECRET)
-			world.lastTell = { "Forgot Shards", "WHISPER" } -- as the client does for an incoming whisper
+			world.lastTell = { "Forgot Shards", "WHISPER" }
 			whisper("SDX1:" .. tokenOf(sends[1]) .. ":Scarlet Monk", ME_GUID)
 			assert.same({ "Friend", "WHISPER" }, world.lastTell)
 		end)
@@ -1768,7 +1758,7 @@ describe("Capture glue", function()
 			whisper(SECRET, SECRET, 7)
 			world.lines[7] = { text = SECRET, guid = SECRET }
 			world.clock = world.clock + ns.Whisper.CEILING
-			fire("PLAYER_REGEN_ENABLED") -- still secret, and too old: dropped
+			fire("PLAYER_REGEN_ENABLED")
 			assert.equal(0, #ns.Capture.whispers.lines)
 			world.lines[7] = { text = "SDX1:" .. tokenOf(sends[1]) .. ":Scarlet Monk", guid = ME_GUID }
 			fire("ADDON_RESTRICTION_STATE_CHANGED")
@@ -1786,11 +1776,10 @@ describe("Capture glue", function()
 				whisper(SECRET, SECRET, id)
 			end
 			assert.equal(32, #ns.Capture.whispers.lines)
-			assert.equal(9, ns.Capture.whispers.lines[1].id) -- the oldest went first
+			assert.equal(9, ns.Capture.whispers.lines[1].id)
 		end)
 
 		describe("holding the shard", function()
-			-- Runs the live tickers once a second for the given seconds.
 			local function wait(seconds)
 				for _ = 1, seconds do
 					world.clock = world.clock + 1
@@ -1853,13 +1842,13 @@ describe("Capture glue", function()
 				assert.equal(1, #caught)
 				assert.equal("mob", caught[1][2].kind)
 				assert.is_true(caught[1][1].isNew)
-				assert.equal(1, #timers) -- the popup, a frame later
+				assert.equal(1, #timers)
 			end)
 
 			describe("boss names after the fight", function()
 				local function bootLate()
 					world.target = MONK
-					world.locked = true -- a boss encounter: chat is locked
+					world.locked = true
 					local ns, db = boot({ settings = { popup = false, sound = false, announce = false } })
 					local caught = {}
 					table.insert(ns.onCatch, function(result, entry) caught[#caught + 1] = { result, entry } end)
@@ -1869,18 +1858,18 @@ describe("Capture glue", function()
 				it("holds the shard, asks when the fight ends, and names the soul", function()
 					local ns, db, caught = bootLate()
 					drain("cast1", SECRET)
-					assert.equal(0, #sends) -- never sent into a chat lock
+					assert.equal(0, #sends)
 					assert.equal(1, ns.Capture.whispers.queue:count())
 					newShard(1, "NEW")
 					assert.is_not_nil(ns.Shards.pendingOf(db.shardSouls, "NEW"))
 					assert.equal(0, #caught)
 					fire("ENCOUNTER_END")
-					assert.equal(0, #sends) -- still locked
+					assert.equal(0, #sends)
 					world.locked = false
 					fire("ENCOUNTER_END")
 					assert.equal(1, #sends)
 					fire("ENCOUNTER_END")
-					assert.equal(1, #sends) -- once
+					assert.equal(1, #sends)
 					whisper("SDX1:" .. tokenOf(sends[1]) .. ":Arcanist Doan", ME_GUID)
 					assert.is_not_nil(db.mobs["Arcanist Doan"])
 					assert.equal("Arcanist Doan", db.shardSouls.NEW.soul.name)
@@ -1964,7 +1953,7 @@ describe("Capture glue", function()
 				local ns, db, caught = bootCaught()
 				drain("cast1", SECRET)
 				whisper("SDX1:" .. tokenOf(sends[1]) .. ":Scarlet Monk", ME_GUID)
-				assert.equal(0, ns.Capture.whispers.queue:count()) -- named: out of the queue
+				assert.equal(0, ns.Capture.whispers.queue:count())
 				assert.same({}, db.mobs)
 				newShard(1, "NEW")
 				assert.equal(1, db.mobs["Scarlet Monk"].places["Elwynn Forest"].count)
@@ -2055,14 +2044,14 @@ describe("Capture glue", function()
 				assert.equal("unknown", caught[1][2].kind)
 				wait(120)
 				assert.equal(1, db.unknown["Elwynn Forest"].count)
-				assert.equal(0, liveTickers()) -- nothing left to wait for
+				assert.equal(0, liveTickers())
 			end)
 
 			it("puts /r back when the wait ends, if a reply set it to the player", function()
 				world.target = MONK
 				boot()
 				drain("cast1", SECRET)
-				whisper(SECRET, SECRET, 7) -- a reply that never becomes readable
+				whisper(SECRET, SECRET, 7)
 				world.lastTell = { "Forgot Shards", "WHISPER" }
 				wait(61)
 				assert.same({ "Friend", "WHISPER" }, world.lastTell)
@@ -2113,7 +2102,7 @@ describe("Capture glue", function()
 						fire("UNIT_SPELLCAST_CHANNEL_STOP", "player", "cast1", 1120)
 						world.clock = world.clock + 30
 						drain("cast2", SECRET)
-						assert.equal(1, #sends) -- no second whisper this session
+						assert.equal(1, #sends)
 						fire(event, "SoulDex", "UNKNOWN()")
 						wait(61)
 						assert.equal(1, db.unknown["Elwynn Forest"].count)
@@ -2123,7 +2112,7 @@ describe("Capture glue", function()
 								again = again + 1
 							end
 						end
-						assert.equal(1, again) -- the line is printed once
+						assert.equal(1, again)
 					end)
 				end
 
@@ -2203,7 +2192,7 @@ describe("Capture glue", function()
 				assert.equal(1, #caught)
 				whisper("SDX1:" .. token .. ":Scarlet Monk", ME_GUID)
 				world.lines[7] = { text = "SDX1:" .. token .. ":Scarlet Monk", guid = ME_GUID }
-				whisper(SECRET, SECRET, 7) -- the same reply arriving secret, re-read later
+				whisper(SECRET, SECRET, 7)
 				fire("PLAYER_REGEN_ENABLED")
 				flush()
 				assert.equal(1, db.unknown["Elwynn Forest"].count)
@@ -2245,7 +2234,7 @@ describe("Capture glue", function()
 				assert.equal(token, ns.Shards.pendingOf(db.shardSouls, "gA").token)
 				assert.equal(token, ns.Shards.pendingOf(db.shardSouls, "gB").token)
 				world.clock = world.clock + 1
-				newShard(3, "gC") -- a third, a moment later: held too
+				newShard(3, "gC")
 				assert.equal(token, ns.Shards.pendingOf(db.shardSouls, "gC").token)
 				whisper("SDX1:" .. token .. ":Scarlet Monk", ME_GUID)
 				for _, g in ipairs({ "gA", "gB", "gC" }) do
@@ -2296,9 +2285,6 @@ describe("Capture glue", function()
 				assert.equal("Forgot Shards", db.shardSouls.NEW.soul.name)
 			end)
 
-			-- A capture lives at most Catch.MAX_LIFE (20 s), less than the 60 s timeout, so in
-			-- play a whisper that fails before its shard fails by reply; a timeout gives the
-			-- same state ("failed"), checked on Capture.record directly.
 			it("a whisper that fails before its shard: the shard is one Unknown soul at the scan", function()
 				world.target = MONK
 				local ns, db = boot()
@@ -2317,7 +2303,7 @@ describe("Capture glue", function()
 
 			it("Capture.record of a timed-out whisper records one Unknown soul and holds nothing", function()
 				local ns, db = boot()
-				local pend = { token = "1", state = "failed", details = {} } -- as the ticker leaves an expired pend
+				local pend = { token = "1", state = "failed", details = {} }
 				local soul, after, park = ns.Capture.record(ns.dex, { info = { unknown = true, pend = pend } })
 				assert.is_nil(park)
 				assert.is_true(soul.unknown)
@@ -2728,9 +2714,9 @@ describe("Capture glue", function()
 			assert.equal(2, #tip.lines)
 			assert.equal("Soul of |cffffffffWolf|r", tip.lines[1])
 			tip = tipStub()
-			ns.Tooltip.onItem(tip, { id = 6265, guid = "B" }) -- soulless
-			ns.Tooltip.onItem(tip, { id = 6265, guid = "ZZZ" }) -- never seen
-			ns.Tooltip.onItem(tip, { id = 1234, guid = "A" }) -- not a shard
+			ns.Tooltip.onItem(tip, { id = 6265, guid = "B" })
+			ns.Tooltip.onItem(tip, { id = 6265, guid = "ZZZ" })
+			ns.Tooltip.onItem(tip, { id = 1234, guid = "A" })
 			ns.Tooltip.onItem(tip, { id = SECRET, guid = "A" })
 			ns.Tooltip.onItem(tip, SECRET)
 			assert.equal(0, #tip.lines)
@@ -2748,7 +2734,7 @@ describe("Capture glue", function()
 			ns.Tooltip.onItem(tip, { id = 6265, guid = "H" })
 			assert.same({ "|cff9d9d9dUnknown soul|r", "Scarlet Monastery \194\183 name pending" }, tip.lines)
 			tip = tipStub()
-			ns.Tooltip.onItem(tip, { id = 6265, guid = "B" }) -- an ordinary soulless shard: still nothing
+			ns.Tooltip.onItem(tip, { id = 6265, guid = "B" })
 			assert.equal(0, #tip.lines)
 		end)
 
@@ -2866,7 +2852,6 @@ describe("Capture glue", function()
 				local tip = unitTip()
 				ns.Tooltip.onUnit(tip)
 				assert.same({ "Soul collected" }, tip.lines)
-				-- a creature of the same name is not that player
 				world.target = { name = "Forgot Shards", guid = "Creature-0-1-0-2-5-3" }
 				tip = unitTip()
 				ns.Tooltip.onUnit(tip)
@@ -2899,7 +2884,7 @@ describe("Capture glue", function()
 				local ns = load()
 				world.target = HOGGER
 				local tip = unitTip()
-				ns.Tooltip.onUnit(tip) -- no dex yet
+				ns.Tooltip.onUnit(tip)
 				withDex(ns):recordMob({ name = "Hogger" }, CTX)
 				tip = unitTip({ IsForbidden = function() return true end })
 				ns.Tooltip.onUnit(tip)

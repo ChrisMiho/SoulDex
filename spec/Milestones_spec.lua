@@ -119,7 +119,7 @@ describe("Milestones", function()
 			ids[item.id] = item
 		end
 		assert.is_nil(ids.raid_BD)
-		assert.equal(2, ids.raids_all.goal) -- Molten Core and Empty Raid; not the TBD one
+		assert.equal(2, ids.raids_all.goal)
 	end)
 
 	it("earns raids_all when every raid in the list is complete", function()

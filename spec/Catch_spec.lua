@@ -76,7 +76,6 @@ describe("Catch", function()
 		m:restricted(false, 11)
 		assert.is_not_nil(m:current(13.9))
 		assert.is_nil(m:current(14.1))
-		-- it never extends an earlier expiry
 		m:startCapture("drainsoul", wolf(), "cast2", 20)
 		m:channelStopped("cast2", 21)
 		m:restricted(false, 23)
@@ -144,7 +143,7 @@ describe("Catch", function()
 	it("a new channel caps an old capture whose stop was missed", function()
 		m:startCapture("drainsoul", { name = "Wolf", guid = "g1" }, "cast1", 10)
 		m:startCapture("drainsoul", { name = "Boar", guid = "g2" }, "cast2", 15)
-		assert.is_nil(m:current(16)) -- Wolf still within 3 s of Boar's start
+		assert.is_nil(m:current(16))
 		assert.equal("Boar", m:current(18.1).info.name)
 	end)
 
@@ -198,9 +197,7 @@ describe("Catch", function()
 	it("a Drain Soul start does not cut a Shadowburn capture short", function()
 		m:startCapture("shadowburn", { name = "Wolf", guid = "g1" }, "sb", 10)
 		m:startCapture("drainsoul", { name = "Boar", guid = "g2" }, "cast1", 11.5)
-		-- Wolf dies at 14.7, its debuff still on: both are live, so no name is given.
 		assert.is_nil(m:take(14.7))
-		-- ...and once the Shadowburn's own time is up, the channel stands alone.
 		assert.equal("Boar", m:take(18.1).info.name)
 	end)
 
@@ -208,7 +205,7 @@ describe("Catch", function()
 		it("is the used capture once its first shard was claimed, while it is live", function()
 			m:startCapture("drainsoul", wolf("g1"), "cast1", 10)
 			local c = m:take(12)
-			assert.is_nil(m:owner(12)) -- nothing claimed yet
+			assert.is_nil(m:owner(12))
 			c.claim = { soul = { name = "Wolf" } }
 			assert.equal(c, m:owner(12.5))
 			m:channelStopped("cast1", 13)
@@ -230,13 +227,12 @@ describe("Catch", function()
 			assert.is_nil(m:owner(12.5))
 			local boar = m:take(13)
 			boar.claim = { soul = { name = "Boar" } }
-			assert.is_nil(m:owner(14)) -- the Wolf's grace runs to 15
+			assert.is_nil(m:owner(14))
 			assert.equal(boar, m:owner(15.5))
 		end)
 	end)
 
 	describe("chain-casting (a shard just after the next Drain Soul began)", function()
-		-- The Wolf's channel ends as it dies; the Boar's begins 0.4 s before the Wolf's shard.
 		local function chain()
 			m:startCapture("drainsoul", wolf("g1"), "cast1", 10)
 			m:channelStopped("cast1", 16)
@@ -247,11 +243,11 @@ describe("Catch", function()
 		it("holds the shard, then gives it to the earlier kill while the new channel runs on", function()
 			local held = chain()
 			assert.is_not_nil(held)
-			assert.is_nil(m:current(16.6)) -- still ambiguous until it settles
+			assert.is_nil(m:current(16.6))
 			local c = m:settleChain(held, 16.6 + ns.Catch.SETTLE)
 			assert.equal("Wolf", c.info.name)
 			assert.is_true(c.used)
-			assert.equal("Boar", m:current(19.5).info.name) -- the Boar's own shard is still its own
+			assert.equal("Boar", m:current(19.5).info.name)
 		end)
 
 		it("stays soulless when the new channel stopped meanwhile (its target may have died)", function()
@@ -289,7 +285,7 @@ describe("Catch", function()
 
 		it("gives nothing once the earlier capture was taken by another shard", function()
 			local held = chain()
-			local other = m:chainCast(16.8) -- a second shard in the same moment
+			local other = m:chainCast(16.8)
 			assert.is_not_nil(m:settleChain(other, 19.3))
 			assert.is_nil(m:settleChain(held, 19.3))
 		end)

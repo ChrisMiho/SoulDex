@@ -1,5 +1,3 @@
--- Smoke test: the window code loads and runs against minimal frame stubs.
--- Every frame method is a no-op unless listed below.
 describe("UI", function()
 	local STUBBED = {
 		"CreateFrame", "UIParent", "UISpecialFrames", "GameFontNormal", "GameFontHighlightSmall",
@@ -118,13 +116,12 @@ describe("UI", function()
 		end
 		assert.equal("function", type(ns.Options.toggle))
 		assert.equal("function", type(ns.UIList.new))
-		-- progress bar fills: nothing for no or zero progress, never wider than the row
 		assert.is_nil(ns.UIList.barWidth(nil, 100))
 		assert.is_nil(ns.UIList.barWidth(0, 100))
 		assert.equal(1, ns.UIList.barWidth(0.001, 100))
 		assert.equal(50, ns.UIList.barWidth(0.5, 100))
 		assert.equal(100, ns.UIList.barWidth(3, 100))
-		assert.equal(2, #ns.onLoaded) -- the window's and the options page's
+		assert.equal(2, #ns.onLoaded)
 		assert.equal(1, #ns.onCatch)
 	end)
 
@@ -143,7 +140,7 @@ describe("UI", function()
 		assert.is_true(frame.shown)
 		assert.same({ "SoulDexFrame" }, _G.UISpecialFrames)
 
-		ns.UI.openDetail("Stab-R") -- remembered tab: Players
+		ns.UI.openDetail("Stab-R")
 		for _, tab in ipairs({ "Me", "Mobs", "Raids", "Milestones", "Friends", "Players" }) do
 			ns.UI.selectTab(tab)
 			assert.equal(tab, db.window.tab)
@@ -220,9 +217,9 @@ describe("UI", function()
 		end
 		assert.is_truthy(rowWith("RECORDS"))
 		assert.is_truthy(rowWith("Most claimed"))
-		assert.is_truthy(textShown("Initiate")) -- the crest and the chip
+		assert.is_truthy(textShown("Initiate"))
 		assert.is_truthy(textShown("RANK 1 OF 8"))
-		assert.is_truthy(textShown("SOULS TAKEN")) -- a tile
+		assert.is_truthy(textShown("SOULS TAKEN"))
 		assert.is_truthy(textShown("AMONG FRIENDS"))
 		assert.is_nil(rowWith("Unknown souls"))
 		ns.dex = ns.Dex.new(db)
@@ -230,9 +227,9 @@ describe("UI", function()
 		ns.onCatch[1]({}, {})
 		assert.is_truthy(rowWith("Unknown souls"))
 		assert.is_truthy(rowWith("Zones hunted"))
-		ns.UI.showDex(ns.Dex.new({}), "Ann") -- browsing: no error, still on Me
+		ns.UI.showDex(ns.Dex.new({}), "Ann")
 		assert.equal("Me", ns.UI.currentTab())
-		assert.is_nil(textShown("AMONG FRIENDS")) -- Ann's dex has no place among your friends
+		assert.is_nil(textShown("AMONG FRIENDS"))
 		assert.is_truthy(textShown("ZONES"))
 	end)
 
@@ -270,11 +267,11 @@ describe("UI", function()
 		ns.UI.setMeView("junk")
 		assert.equal("all", db.window.meView)
 
-		db.window.meView = 42 -- damaged saved data
+		db.window.meView = 42
 		ns.UI.refresh()
 		assert.equal("all", ns.UI.meView())
 
-		ns.UI.selectTab("Mobs") -- the view buttons belong to Me only
+		ns.UI.selectTab("Mobs")
 		assert.is_false(all.shown)
 	end)
 
@@ -294,13 +291,13 @@ describe("UI", function()
 		assert.equal(0, #named)
 
 		ns.UI.showDex(ns.Dex.new({}), "Ann Bell")
-		assert.equal(332, frame.h) -- the banner's 14 and the compare filter's 18
+		assert.equal(332, frame.h)
 		assert.same({ F.hexRGB(F.BROWSE) }, frame.edge)
 		assert.equal("Ann Bell", named[#named])
 		local tab = find("Button", function(f) return rawget(f, "tab") == "Raids" end)
-		assert.same({ F.hexRGB(F.BROWSE_DIM) }, tab.edge) -- a tab not chosen: the dimmer blue
+		assert.same({ F.hexRGB(F.BROWSE_DIM) }, tab.edge)
 		local me = find("Button", function(f) return rawget(f, "tab") == "Me" end)
-		assert.equal("Ann", me.label.text) -- the Me tab is the friend's first name
+		assert.equal("Ann", me.label.text)
 
 		ns.UI.showDex(nil, nil)
 		assert.equal("Me", me.label.text)
@@ -380,7 +377,7 @@ describe("UI", function()
 		frame.GetEffectiveScale = function(self) return self.scale end
 		frame.GetLeft = function() return 100 end
 		frame.GetTop = function() return 600 end
-		local grip -- the first button taking mouse-downs (the column split's handle comes later)
+		local grip
 		for _, f in ipairs(created) do
 			if not grip and f.kind == "Button" and f.scripts.OnMouseDown then
 				grip = f
@@ -389,7 +386,7 @@ describe("UI", function()
 		local cursor = { 500, 300 }
 		_G.GetCursorPosition = function() return cursor[1], cursor[2] end
 		grip.scripts.OnMouseDown(grip)
-		cursor = { 538, 270 } -- 38 right, 30 down on a 380 x 300 window
+		cursor = { 538, 270 }
 		grip.scripts.OnUpdate(grip)
 		assert.equal(1.1, frame.scale)
 		assert.same({ "TOPLEFT", _G.UIParent, "BOTTOMLEFT", 100 / 1.1, 600 / 1.1 }, frame.point)
@@ -441,7 +438,7 @@ describe("UI", function()
 		local popup
 		_G.StaticPopupDialogs = {}
 		_G.StaticPopup_Show = function(name) popup = name end
-		_G.IsInGuild = function() return false end -- Clean up removes nobody unless it can tell
+		_G.IsInGuild = function() return false end
 		for _, file in ipairs({ "Comm", "Friends", "Shards", "Capture", "Net" }) do
 			LoadAddonFile("src/" .. file .. ".lua", ns)
 		end
@@ -458,7 +455,7 @@ describe("UI", function()
 		assert.is_truthy(rowWith("1. Ann"))
 		assert.is_truthy(rowWith("2. Fel (you)"))
 
-		local box -- the add box: the last edit box built (the window's search box comes first)
+		local box
 		for _, f in ipairs(created) do
 			if f.kind == "EditBox" then
 				box = f
@@ -490,8 +487,7 @@ describe("UI", function()
 			Hide = function() tip.shown = false end,
 		}
 		local before = shownCrosses()
-		row.scripts.OnEnter(row) -- Ann is added: hovering shows her ×
-		-- and a tooltip with her full name
+		row.scripts.OnEnter(row)
 		assert.equal("Ann", tip.name)
 		assert.is_true(tip.shown)
 		local remove
@@ -501,7 +497,6 @@ describe("UI", function()
 				remove = f
 			end
 		end
-		-- a redraw while the mouse is still over the row keeps its ×
 		row.IsMouseOver = function() return true end
 		ns.UI.refresh()
 		assert.is_true(remove.shown)
@@ -510,9 +505,8 @@ describe("UI", function()
 		assert.is_false(tip.shown)
 		_G.GameTooltip = savedTooltip
 		remove.scripts.OnClick(remove)
-		assert.is_false(db.friends.Ann.added) -- seen recently: kept, but no longer added
+		assert.is_false(db.friends.Ann.added)
 
-		-- "Clean up" asks first; accepting drops Ann (no longer added, not in guild or group)
 		local cleanUp = find("Button", function(f)
 			local label = rawget(f, "label")
 			return label and label.text == "Clean up"
@@ -539,7 +533,6 @@ describe("UI", function()
 		return find("Button", function(f) return f.label and f.label.text == text end)
 	end
 
-	-- The percent shown in the n-th SIZE row built: its - button is anchored to that text.
 	local function shownSize(n)
 		local minus
 		local seen = 0
@@ -554,7 +547,6 @@ describe("UI", function()
 		return minus and minus.point[2].text
 	end
 
-	-- The n-th button with this label (the SIZE rows each have a - and a +).
 	local function nth(text, n)
 		for _, f in ipairs(created) do
 			if f.kind == "Button" and f.label and f.label.text == text then
@@ -575,7 +567,7 @@ describe("UI", function()
 		assert.equal(1.2, _G.SoulDexFrame.scale)
 		assert.equal(1.6, ns.UI.setScale(9))
 		assert.equal(1.6, _G.SoulDexFrame.scale)
-		assert.equal(1.6, ns.UI.setScale("big")) -- junk changes nothing
+		assert.equal(1.6, ns.UI.setScale("big"))
 		db.window.scale = "broken"
 		assert.equal(1, ns.UI.scale())
 	end)
@@ -588,7 +580,7 @@ describe("UI", function()
 		assert.is_nil(db.window.point)
 		assert.is_nil(db.window.scale)
 		assert.equal(1, _G.SoulDexFrame.scale)
-		assert.equal("Players", db.window.tab) -- the tab is kept
+		assert.equal("Players", db.window.tab)
 	end)
 
 	it("keeps a dragged window's corner in place when its size changes", function()
@@ -596,7 +588,6 @@ describe("UI", function()
 		db.window.point, db.window.relPoint, db.window.x, db.window.y = "TOPLEFT", "BOTTOMLEFT", 100, 500
 		ns.UI.toggle()
 		ns.UI.setScale(1.25)
-		-- 100 and 500 screen units are 80 and 400 of a window drawn at 125%
 		assert.equal(80, db.window.x)
 		assert.equal(400, db.window.y)
 		assert.same({ "TOPLEFT", _G.UIParent, "BOTTOMLEFT", 80, 400 }, _G.SoulDexFrame.point)
@@ -618,13 +609,13 @@ describe("UI", function()
 			minus.scripts.OnClick()
 		end
 		assert.equal(ns.Settings.SCALE_MIN, db.window.scale)
-		assert.is_true(minus.alpha < 1) -- dimmed: it can go no further
+		assert.is_true(minus.alpha < 1)
 		assert.equal(1, plus.alpha)
 	end)
 
 	it("open options follow a size set from outside them", function()
 		local db = loadDb()
-		ns.Options.refresh() -- nothing built yet: no error
+		ns.Options.refresh()
 		ns.Options.toggle()
 		ns.UI.setScale(1.3)
 		assert.equal("100%", shownSize(1))
@@ -648,7 +639,7 @@ describe("UI", function()
 		local db = loadDb()
 		local borders = {}
 		methods.SetBackdropBorderColor = function(self, r, g, b) borders[self] = { r, g, b } end
-		ns.Options.toggle() -- first: nth() finds its buttons before the window's
+		ns.Options.toggle()
 		ns.UI.toggle()
 		local frame = _G.SoulDexFrame
 		local function shownTheme()
@@ -688,14 +679,14 @@ describe("UI", function()
 	it("the popup size steps, resizes the popups and shows a sample", function()
 		local db = loadDb()
 		LoadAddonFile("src/Toast.lua", ns)
-		db.settings.popup = false -- the sample shows the size even with the popup off
+		db.settings.popup = false
 		ns.Options.toggle()
 		local before = #created
 		local plus = nth("+", 2)
 		plus.scripts.OnClick()
 		assert.equal(1.1, db.settings.popupScale)
-		assert.is_nil(db.window.scale) -- the window's size is its own
-		local soul = created[before + 1] -- the sample built the popups
+		assert.is_nil(db.window.scale)
+		local soul = created[before + 1]
 		assert.equal(1.1, soul.scale)
 		assert.is_true(soul.shown)
 		assert.is_truthy(soul.name.text:find("Hogger", 1, true))
@@ -738,11 +729,11 @@ describe("UI", function()
 		assert.equal("Hogger", shown[2].name)
 		assert.equal(souls + 1, shown[1].total)
 		assert.equal(souls, ns.dex:uniqueSouls())
-		assert.is_true(db.settings.sound) -- no ns.Capture here: the sound is skipped, no error
+		assert.is_true(db.settings.sound)
 	end)
 
 	it("registers a page with the game's Settings window when it has one", function()
-		assert.is_false(ns.Options.register()) -- no Settings API in this client
+		assert.is_false(ns.Options.register())
 		local registered
 		_G.Settings = {
 			RegisterCanvasLayoutCategory = function(page, name) return { page = page, name = name } end,
@@ -751,7 +742,6 @@ describe("UI", function()
 		loadDb()
 		assert.is_true(ns.Options.register())
 		assert.equal("SoulDex", registered.name)
-		-- both sets of switches follow one setting
 		ns.Options.toggle()
 		registered.page.scripts.OnShow()
 		_G.Settings = { RegisterCanvasLayoutCategory = function() error("refused") end, RegisterAddOnCategory = error }
@@ -772,9 +762,9 @@ describe("UI", function()
 		assert.equal(1, played)
 		ns.Options.toggle()
 		button("Test popup").scripts.OnClick(button("Test popup"), "LeftButton")
-		assert.equal(2, played) -- the button's own arguments don't make it quiet
+		assert.equal(2, played)
 		nth("+", 2).scripts.OnClick()
-		assert.equal(2, played) -- the size preview is silent
+		assert.equal(2, played)
 		_G.PlaySound = savedPlay
 	end)
 
@@ -783,21 +773,19 @@ describe("UI", function()
 			RegisterCanvasLayoutCategory = function(page, name) return { page = page, name = name } end,
 			RegisterAddOnCategory = function() end,
 		}
-		local db = loadDb() -- registers the page: the first set of controls
+		local db = loadDb()
 		ns.Toast = { show = function() end, rescale = function() end }
-		ns.Options.toggle() -- the floating panel: the second set
-		-- rows as built: the page's Window and Popup, then the panel's Window and Popup
+		ns.Options.toggle()
 		local function sizes()
 			return { shownSize(1), shownSize(2), shownSize(3), shownSize(4) }
 		end
 		assert.same({ "100%", "100%", "100%", "100%" }, sizes())
-		nth("+", 1).scripts.OnClick() -- the page's Window +
+		nth("+", 1).scripts.OnClick()
 		assert.equal(1.1, db.window.scale)
 		assert.same({ "110%", "100%", "110%", "100%" }, sizes())
-		nth("-", 4).scripts.OnClick() -- the panel's Popup -
+		nth("-", 4).scripts.OnClick()
 		assert.equal(0.9, db.settings.popupScale)
 		assert.same({ "110%", "90%", "110%", "90%" }, sizes())
-		-- "Reset" shows on both, and either one puts both surfaces back
 		local resets = {}
 		for _, f in ipairs(created) do
 			if f.kind == "Button" and f.label and f.label.text == "Reset" then
@@ -819,11 +807,11 @@ describe("UI", function()
 		assert.equal(-140, soul)
 		assert.equal(-140 - 54 - 8, rank)
 		soul, rank = ns.Toast.offsets(1.4)
-		assert.equal(-100, soul) -- 100 units of a popup drawn at 140% are 140 on screen
+		assert.equal(-100, soul)
 		assert.equal(-100 - 54 - 8, rank)
 
 		db.settings.popupScale = 1.4
-		ns.Toast.rescale() -- nothing built yet: no error
+		ns.Toast.rescale()
 		local before = #created
 		ns.Toast.prepare()
 		local a, b = created[before + 1], created[before + 2]
@@ -836,9 +824,6 @@ describe("UI", function()
 		assert.equal(-175, a.offset)
 	end)
 
-	-- The toolbar (spec 5.9) ------------------------------------------------------------
-
-	-- The toolbar button whose label starts with `prefix` ("Sort:", "Show:").
 	local function toolButton(prefix)
 		return find("Button", function(f)
 			local label = rawget(f, "label")
@@ -853,7 +838,6 @@ describe("UI", function()
 		end)
 	end
 
-	-- A compare chip whose text starts with `prefix`; chipShown says whether its row is up.
 	local function chip(prefix)
 		return find("Button", function(f)
 			local label = rawget(f, "label")
@@ -914,7 +898,7 @@ describe("UI", function()
 		ns.UI.selectTab("Players")
 		ns.UI.setSearch("st");      assert.is_false(group.shown)
 		ns.UI.setSearch("");        assert.is_true(group.shown)
-		group.scripts.OnClick(group, "LeftButton") -- Guild
+		group.scripts.OnClick(group, "LeftButton")
 		ns.UI.showDex(friendWithGuild(), "Morwen")
 		ns.UI.selectTab("Players")
 		assert.is_false(group.shown)
@@ -938,7 +922,7 @@ describe("UI", function()
 		assert.is_true(shownRow("Zeal").sel.shown)
 		assert.is_truthy(shownRow("Vex"))
 		assert.is_nil(shownRow("Stab"))
-		group.scripts.OnClick(group, "RightButton") -- back to Class
+		group.scripts.OnClick(group, "RightButton")
 		assert.is_true(shownRow("Mage").sel.shown)
 		group.scripts.OnClick(group, "LeftButton")
 		assert.is_true(shownRow("Zeal").sel.shown)
@@ -996,7 +980,7 @@ describe("UI", function()
 		sort.scripts.OnClick(sort, "LeftButton")
 		assert.equal("count", db.window.sort.Mobs)
 		assert.equal("Sort: Most claimed", sort.label.text)
-		sort.scripts.OnClick(sort, "RightButton") -- a right-click steps back
+		sort.scripts.OnClick(sort, "RightButton")
 		assert.equal("name", db.window.sort.Mobs)
 	end)
 
@@ -1016,7 +1000,6 @@ describe("UI", function()
 		assert.equal("Show: All", show.label.text)
 		show.scripts.OnClick(show, "LeftButton")
 		assert.equal("Show: Rare and elite", show.label.text)
-		-- closing and reopening your own dex: back to the first choice
 		local frame = _G.SoulDexFrame
 		frame:Hide()
 		frame.scripts.OnHide(frame)
@@ -1041,14 +1024,14 @@ describe("UI", function()
 	end)
 
 	it("browsing: four chips with counts replace the Show button; the lists follow the chosen one", function()
-		loadDb() -- yours: Hogger in Elwynn Forest
+		loadDb()
 		ns.UI.toggle()
 		ns.UI.selectTab("Mobs")
 		local show = toolButton("Show:")
 		assert.is_true(show.shown)
 		assert.is_false(chipsShown())
 
-		ns.UI.showDex(friendDex(), "Morwen") -- theirs: Wolf in Durotar
+		ns.UI.showDex(friendDex(), "Morwen")
 		ns.UI.setCompare(ns.dex)
 		assert.is_false(show.shown)
 		assert.is_true(chipsShown())
@@ -1062,7 +1045,7 @@ describe("UI", function()
 
 		local mine = chip("Only mine")
 		mine.scripts.OnClick(mine)
-		assert.is_truthy(shownRow("Hogger")) -- your soul, under your zone
+		assert.is_truthy(shownRow("Hogger"))
 		assert.is_nil(shownRow("Wolf"))
 		assert.is_truthy(shownRow("Elwynn Forest"))
 		assert.is_nil(shownRow("Durotar"))
@@ -1070,7 +1053,7 @@ describe("UI", function()
 		local shared = chip("Shared")
 		shared.scripts.OnClick(shared)
 		assert.is_truthy(shownRow("You share no souls here yet."))
-		assert.is_true(chipsShown()) -- still there to pick another
+		assert.is_true(chipsShown())
 
 		ns.UI.setFilter("junk")
 		assert.is_true(chip("Theirs").on)
@@ -1085,7 +1068,7 @@ describe("UI", function()
 	it("widens the left list to the saved split; Reset window restores it", function()
 		local db = loadDb()
 		db.window.split = 180
-		ns.UI.toggle() -- remembered tab: Players
+		ns.UI.toggle()
 		local left = find("ScrollFrame", function() return true end)
 		assert.equal(180, left.w)
 		ns.UI.resetWindow()
@@ -1101,13 +1084,13 @@ describe("UI", function()
 		local handle
 		for _, f in ipairs(created) do
 			if f.kind == "Button" and f.scripts.OnMouseDown then
-				handle = f -- the last one: the grip comes first
+				handle = f
 			end
 		end
 		local x = 500
 		_G.GetCursorPosition = function() return x, 300 end
 		handle.scripts.OnMouseDown(handle)
-		x = 540 -- 40 on screen at an effective scale of 2: 20 in the window
+		x = 540
 		handle.scripts.OnUpdate(handle)
 		assert.equal(144, find("ScrollFrame", function() return true end).w)
 		assert.is_nil(db.window.split)
@@ -1116,7 +1099,6 @@ describe("UI", function()
 		assert.is_nil(handle.scripts.OnUpdate)
 	end)
 
-	-- A shown list row whose text contains `text`.
 	it("opens a search result's card and keeps it only while that search lasts", function()
 		loadDb()
 		ns.UI.toggle()
@@ -1134,17 +1116,17 @@ describe("UI", function()
 		row.scripts.OnClick(row)
 		assert.equal(1, cards)
 		ns.UI.refresh()
-		assert.equal(2, cards) -- redrawn, still open
+		assert.equal(2, cards)
 		ns.UI.setSearch("")
 		ns.UI.refresh()
-		assert.equal(2, cards) -- the search ended and took the card with it
+		assert.equal(2, cards)
 	end)
 
 	it("shows the compare chips while browsing, but not during a search or with nothing to compare with", function()
 		loadDb()
 		ns.UI.showDex(friendDex(), "Morwen")
 		ns.UI.selectTab("Mobs")
-		assert.is_false(chipsShown()) -- no dex to compare with yet
+		assert.is_false(chipsShown())
 		ns.UI.setCompare(ns.dex)
 		assert.is_true(chipsShown())
 		ns.UI.setSearch("wo")
@@ -1157,9 +1139,9 @@ describe("UI", function()
 		ns.UI.toggle()
 		ns.UI.selectTab("Mobs")
 		local show = toolButton("Show:")
-		show.scripts.OnClick(show, "LeftButton") -- Rare and elite: Hogger
+		show.scripts.OnClick(show, "LeftButton")
 		assert.is_nil(shownRow("Nothing here matches."))
-		show.scripts.OnClick(show, "LeftButton") -- Mastered: nothing
+		show.scripts.OnClick(show, "LeftButton")
 		assert.is_truthy(shownRow("Nothing here matches."))
 	end)
 
@@ -1169,30 +1151,27 @@ describe("UI", function()
 		for _, fn in ipairs(ns.onLoaded) do
 			fn(db)
 		end
-		ns.UI.toggle() -- a fresh window selects All zones
+		ns.UI.toggle()
 		assert.is_truthy(find("Button", function(f) return f.value == ns.Browse.ALL end))
 		ns.dex = ns.Dex.new({})
 		ns.UI.refresh()
 		assert.equal("Mobs", ns.UI.currentTab())
 	end)
 
-	-- Review fixes (spec 5.9) -----------------------------------------------------------
-
 	local function searchBoxOf()
-		return find("EditBox", function() return true end) -- the window's: the first built
+		return find("EditBox", function() return true end)
 	end
 
 	local function splitGrip()
 		local handle
 		for _, f in ipairs(created) do
 			if f.kind == "Button" and f.scripts.OnMouseDown then
-				handle = f -- the last one: the window's corner grip comes first
+				handle = f
 			end
 		end
 		return handle
 	end
 
-	-- Counts the calls of ns.UIFormat[name]; onCall(...) sees each one's arguments.
 	local function counting(name, onCall)
 		local calls = { n = 0 }
 		local original = ns.UIFormat[name]
@@ -1227,7 +1206,6 @@ describe("UI", function()
 		assert.is_true(chip("Missing").on)
 		ns.UI.showDex(friendDex(), "Morwen")
 		assert.is_true(chip("Missing").on)
-		-- another friend's dex still starts afresh
 		ns.UI.setSearch("wo")
 		ns.UI.showDex(friendDex(), "Ann")
 		ns.UI.setCompare(ns.dex)
@@ -1243,8 +1221,8 @@ describe("UI", function()
 		ns.UI.openDetail("Wolf")
 		assert.equal(1, cards.n)
 		ns.UI.showDex(friendDex(), "Morwen")
-		assert.equal(2, cards.n) -- drawn again from the new copy
-		ns.UI.showDex(ns.Dex.new({}), "Morwen") -- Wolf is not in this one: the card closes
+		assert.equal(2, cards.n)
+		ns.UI.showDex(ns.Dex.new({}), "Morwen")
 		ns.UI.refresh()
 		assert.equal(2, cards.n)
 	end)
@@ -1258,7 +1236,7 @@ describe("UI", function()
 		local shown
 		counting("mobCard", function(d) shown = d end)
 		ns.UI.toggle()
-		ns.UI.selectTab("Mobs") -- All zones
+		ns.UI.selectTab("Mobs")
 		ns.UI.openDetail("Hogger")
 		assert.equal(3, shown.count)
 		assert.equal("Westfall +1", shown.place)
@@ -1269,7 +1247,6 @@ describe("UI", function()
 		end)
 		row.scripts.OnClick(row)
 		assert.equal(3, shown.count)
-		-- one zone selected: that zone's count
 		ns.UI.setSearch("")
 		local zone = find("Button", function(f) return f.shown and f.value == "Westfall" end)
 		zone.scripts.OnClick(zone)
@@ -1278,7 +1255,7 @@ describe("UI", function()
 	end)
 
 	it("All zones counts the rows it lists: raid souls are not mobs there", function()
-		loadDb() -- Hogger and the raid soul Lucifron
+		loadDb()
 		ns.UI.toggle()
 		ns.UI.selectTab("Mobs")
 		local all = find("Button", function(f) return f.shown and f.value == ns.Browse.ALL end)
@@ -1319,7 +1296,7 @@ describe("UI", function()
 		local frame = _G.SoulDexFrame
 		frame.GetEffectiveScale = function() return 1 end
 		local handle = splitGrip()
-		local draws = counting("keepScroll") -- every draw starts with it
+		local draws = counting("keepScroll")
 		local x = 500
 		_G.GetCursorPosition = function() return x, 300 end
 		handle.scripts.OnMouseDown(handle)
@@ -1329,11 +1306,10 @@ describe("UI", function()
 		end
 		assert.equal(0, draws.n)
 		assert.equal(144, find("ScrollFrame", function() return true end).w)
-		assert.same({ "BOTTOMLEFT", 144 + 2 - 3, 0 }, handle.point) -- the grip follows
+		assert.same({ "BOTTOMLEFT", 144 + 2 - 3, 0 }, handle.point)
 		handle.scripts.OnMouseUp(handle)
 		assert.equal(1, draws.n)
 		assert.equal(144, db.window.split)
-		-- a drag that ends with the window closing saves, and draws no hidden window
 		handle.scripts.OnMouseDown(handle)
 		x = 524
 		handle.scripts.OnUpdate(handle)
@@ -1399,10 +1375,10 @@ describe("UI", function()
 		assert.equal(1, cards.n)
 		local sort, show = toolButton("Sort:"), toolButton("Show:")
 		sort.scripts.OnClick(sort, "LeftButton")
-		assert.equal(2, cards.n) -- kept and drawn again
+		assert.equal(2, cards.n)
 		show.scripts.OnClick(show, "LeftButton")
 		ns.UI.refresh()
-		assert.equal(2, cards.n) -- closed
+		assert.equal(2, cards.n)
 	end)
 
 	it("stepping the Group button closes an open player card", function()
@@ -1415,7 +1391,7 @@ describe("UI", function()
 		local group = toolButton("Group:")
 		group.scripts.OnClick(group, "LeftButton")
 		ns.UI.refresh()
-		assert.equal(1, cards.n) -- closed, not drawn again
+		assert.equal(1, cards.n)
 	end)
 
 	it("typing a search keeps the left list's scroll; a search that moves tab resets it", function()
@@ -1441,7 +1417,7 @@ describe("UI", function()
 		ns.UI.setSearch("mob")
 		assert.equal(leftScroll, left.vscroll)
 		ns.UI.selectTab("Me")
-		ns.UI.setSearch("mo") -- moves to Mobs: both lists start at the top
+		ns.UI.setSearch("mo")
 		assert.equal("Mobs", ns.UI.currentTab())
 		assert.equal(0, left.vscroll)
 	end)
@@ -1459,7 +1435,7 @@ describe("UI", function()
 		assert.equal(1, cards.n)
 		ns.dex:recordMob({ name = "Hogger", classification = "elite" },
 			{ time = 2000, zone = "Elwynn Forest", group = "Eastern Kingdoms" })
-		ns.onCatch[1]({}, {}) -- a new catch redraws through draw's check: drawn again, not closed
+		ns.onCatch[1]({}, {})
 		assert.equal(2, cards.n)
 		assert.equal("hog", ns.UI.search())
 	end)

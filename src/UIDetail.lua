@@ -1,6 +1,3 @@
--- The detail pane, drawn as a trophy card (spec 5.5): it slides in from the right edge
--- over the names list in 0.2 s, and "« Back" slides it away. Game code; what it shows is
--- a UIFormat card (F.mobCard / F.playerCard).
 local _, ns = ...
 
 local UIDetail = {}
@@ -15,7 +12,6 @@ local CELL_H, CELL_GAP = 25, 3
 local Pane = {}
 Pane.__index = Pane
 
--- pos: 0 = fully in, 1 = fully out. Squared so it eases out coming in and eases in going away.
 function Pane:place()
 	self.frame:ClearAllPoints()
 	self.frame:SetPoint("TOPLEFT", self.parent, "TOPLEFT", self.x + self.width * self.pos * self.pos, 0)
@@ -28,7 +24,6 @@ function Pane:open(card)
 	self.frame:Show()
 end
 
--- Lays the card out top to bottom; parts the card doesn't have are hidden and take no room.
 function Pane:setCard(card, keepScroll)
 	local UI, F = ns.UI, ns.UIFormat
 	local C = F.COLORS
@@ -39,7 +34,6 @@ function Pane:setCard(card, keepScroll)
 	ns.UIList.gradient(p.band, "VERTICAL", color, 0, color, 0.3)
 	UI.fill(p.iconEdge, color)
 	p.icon:SetTexture(card.icon or ns.Ranks.emblem(1))
-	-- The emblem is drawn whole (also as the fallback); a game icon has its border cropped off.
 	local own = card.ownArt or not card.icon
 	if own then
 		p.icon:SetTexCoord(0, 1, 0, 1)
@@ -107,7 +101,6 @@ function Pane:setCard(card, keepScroll)
 	end
 	y = y + 2 * (CELL_H + CELL_GAP) + 2
 
-	-- Whatever is left (a player's places) scrolls below the cells, above the Back button.
 	local lines = card.lines or {}
 	local listH = math.max(LINE_H, self.height - y - 20)
 	self.list.frame:ClearAllPoints()
@@ -118,7 +111,6 @@ function Pane:setCard(card, keepScroll)
 	self.list:show(#lines > 0)
 end
 
--- Slides away (or hides at once when instant).
 function Pane:close(instant)
 	self.target = 1
 	if instant then
@@ -138,7 +130,6 @@ local function buildParts(frame, width)
 	p.iconEdge = frame:CreateTexture(nil, "ARTWORK")
 	p.iconEdge:SetSize(ICON + 2, ICON + 2)
 	p.iconEdge:SetPoint("TOPLEFT", PAD, -6)
-	-- Behind the icon, so the border colour doesn't show through an emblem's transparent corners.
 	p.iconBack = frame:CreateTexture(nil, "ARTWORK", nil, 1)
 	p.iconBack:SetSize(ICON, ICON)
 	p.iconBack:SetPoint("TOPLEFT", PAD + 1, -7)
@@ -208,14 +199,12 @@ local function buildParts(frame, width)
 	return p
 end
 
--- parent: the window body (clips children). x/width/height: where the pane rests.
--- onClose() runs when the player closes it with Back.
 function UIDetail.create(parent, x, width, height, onClose)
 	local UI = ns.UI
 	local frame = CreateFrame("Frame", nil, parent)
 	frame:SetSize(width, height)
 	frame:SetFrameLevel(parent:GetFrameLevel() + 20)
-	frame:EnableMouse(true) -- rows underneath don't take clicks through it
+	frame:EnableMouse(true)
 
 	local bg = frame:CreateTexture(nil, "BACKGROUND")
 	bg:SetAllPoints()
@@ -241,7 +230,7 @@ function UIDetail.create(parent, x, width, height, onClose)
 	back:SetPoint("BOTTOMRIGHT", -5, 4)
 
 	pane.list = UI.newList(frame, width - 2 * PAD + 4, LINE_H, LINE_H, false)
-	frame:EnableMouseWheel(true) -- the wheel anywhere on the pane scrolls its lines
+	frame:EnableMouseWheel(true)
 	frame:SetScript("OnMouseWheel", function(_, delta)
 		pane.list:scrollTo(pane.list.scroll - delta * LINE_H * 2)
 	end)

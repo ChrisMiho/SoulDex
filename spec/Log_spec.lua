@@ -1,5 +1,3 @@
--- The diagnostic log's pure part: turning values into text, the line cap, the switch.
-
 describe("Log", function()
 	local Log
 	local SECRET = setmetatable({}, { __tostring = function() return "leaked" end })
@@ -33,7 +31,7 @@ describe("Log", function()
 			assert.equal('"Ann"', Log.value("Ann"))
 			assert.equal('"a\\10b"', Log.value("a\nb"))
 			local long = Log.value(string.rep("x", Log.MAX_TEXT + 5))
-			assert.equal(Log.MAX_TEXT + 5, #long) -- the kept characters, "...", two quotes
+			assert.equal(Log.MAX_TEXT + 5, #long)
 		end)
 
 		it("writes whole numbers plainly and others to three places", function()

@@ -1,7 +1,6 @@
 describe("Art", function()
 	local ns = LoadAddonFile("src/Ranks.lua", LoadAddonFile("src/Themes.lua"))
 
-	-- Every theme's emblem files: art/rank<N>.tga for Soul Shard, art/<theme>/rank<N>.tga else.
 	local function paths()
 		local out = {}
 		for _, theme in ipairs(ns.Themes.LIST) do

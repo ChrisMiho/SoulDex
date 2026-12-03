@@ -1,20 +1,28 @@
 # SoulDex
 
-World of Warcraft: Forever addon (Lua 5.1, Interface 16001): a collection dex
-for a warlock's Soul Shards. It records what dies while a shard is being taken
-and fills a dex of creatures. `/souldex` (or `/dex`) opens the window. Settings
-and the dex are saved per character in `SoulDexDB`.
+World of Warcraft: Forever addon (Lua 5.1, Interface 16001) for warlocks: every Soul
+Shard claims the soul it came from for a collection dex. Saved per character in
+`SoulDexDB`.
 
-## Spec
+## Docs
 
-`docs/superpowers/specs/2026-11-10-souldex-design.md` is the owning
-document. A change to behaviour is not done until the spec and the code agree.
+Read the one that fits the task before changing code. A behaviour change is not done
+until the docs and the code agree.
+
+- `docs/product.md`: what SoulDex does (the owning description of behaviour).
+- `docs/look-and-feel.md`: layout, colours, themes, voice and player-facing words.
+- `docs/technical.md`: modules, saved data, the client's restrictions, the claim
+  pipeline, the Friends protocol, build gotchas. The code has no comments; the "why"
+  lives here.
+- `docs/in-game-checks.md`: what only the game can check.
+- `docs/backlog.md`: open problems and unbuilt ideas.
+- Work in progress may use `docs/superpowers/specs|plans/`; once built, fold it into the
+  docs above and delete it.
 
 ## Commands
 
-Run from the repo root. On Windows, `.sh` scripts need Git Bash. On macOS the
-build needs a newer bash than the system one: `brew install bash` (the script
-finds it by itself).
+Run from the repo root. On Windows, `.sh` scripts need Git Bash; on macOS the build
+needs `brew install bash`.
 
 | Task | Command |
 |------|---------|
@@ -23,86 +31,58 @@ finds it by itself).
 | Unit tests | `busted` |
 | One test file | `busted spec/Dex_spec.lua` |
 | Build, zip and install into the game | `scripts/build.sh` |
-| Build and zip only (no game install) | `scripts/build.sh --no-install` |
-| Redraw the rank emblems | `scripts/art/render.sh` (needs Chrome and Python 3 with Pillow) |
+| Build and zip only | `scripts/build.sh --no-install` |
+| Redraw the rank emblems | `scripts/art/render.sh` (Chrome, Python 3 with Pillow) |
+| Regenerate raid data | `luajit scripts/gen_raids.lua <path to classicNpcDB.lua>` |
 
-Lint and tests must pass before you call work done; CI runs both on every push,
-and a Stop hook (`.claude/hooks/check.sh`) runs them when Lua files changed.
-The build output goes to `.release/` (git-ignored). `scripts/build.sh` installs into
-the standard game folder for Windows or macOS, or into `WOW_ADDONS_DIR` when
-set; when no game folder is found it makes the zip and skips the install. The build only works in a normal checkout: inside a git
-worktree the packager stops with "No Git, SVN, or Hg checkout found".
+Lint and tests must pass before work is done; the Stop hook (`.claude/hooks/check.sh`)
+runs both when Lua files changed, and CI runs them on `main`, pull requests and tags.
 
-## Layout
+## Conventions
 
-- **Pure modules** (no WoW API, busted-tested): `Settings`, `Version` (parsing and
-  comparing version strings), `Raids`, `Points`, `Ranks`,
-  `Rarity`, `Flavour`, `Dex`, `Milestones`, `View`, `Browse` (sorting,
-  filtering and comparing dex rows), `Comm`, `Friends`, `Catch`,
-  `Whisper` (soul-name whisper marker, reply parsing, ask decision, pending
-  queue), `Shards`, `UIFormat`.
-- **Game-facing** (frames, events, chat): `Capture` (secret-value guards,
-  spellcasts, bag scans, soul-name whispers), `Tooltip`, `Toast`, `UI`, `UIList`, `UIDetail`,
-  `Options`, `Net` (AceComm), `MinimapButton` (LibDBIcon), `Init` (version, `ns.Print`, slash command).
-- `SoulDex.toc` is the load order: every new `src/` file goes there, above
-  `src\Init.lua`. It also names the addon-list button's functions
-  (`## AddonCompartmentFunc...`), which `Init.lua` defines as globals.
-- `Bindings.xml` is the key binding; the game loads it by its name, so it is not
-  in the `.toc`.
-- `art/` holds the rank emblems, generated from `scripts/art/emblem.html` by
-  `scripts/art/render.sh` (needs Chrome and Python 3 with Pillow): never hand-edit.
-- `src/RaidData.lua` is generated from Questie (GPL-3): never hand-edit, run
-  `luajit scripts/gen_raids.lua <path to classicNpcDB.lua>`.
-- Not shipped (`.pkgmeta` `ignore`): `spec/`, `scripts/`, `docs/`, `CLAUDE.md`;
-  dotfiles are left out by the packager. `scripts/probe/` is a throwaway
-  diagnostic addon, not part of SoulDex.
+- No comments in Lua code (`spec/Source_spec.lua` fails on one; `luacheck:` directives
+  are allowed). Put the "why" in `docs/technical.md`.
+- Every file starts with `local addonName, ns = ...` (or `local _, ns = ...`); share
+  through `ns`, never new globals.
+- Pure modules call no WoW API and are tested through `LoadAddonFile`; frames, events,
+  timers, chat and every WoW call stay in game-facing files.
+- Declare every WoW API used in `.luacheckrc` `read_globals`, every global created in
+  `globals`.
+- New `src/` files go in `SoulDex.toc` above `src\Init.lua`, and are left out of builds
+  until `git add`ed.
+- Player messages go to the player's own chat frame (`ns.Print`) only; the exceptions
+  are guild announcements and the hidden `SDX1:` self-whispers.
+- Never record a wrong name in the dex: when in doubt, record nothing or an Unknown soul.
+- Tabs for Lua indentation (`.editorconfig`).
+- Add a line under `## [Unreleased]` in `CHANGELOG.md` for each player-facing change.
 
-## Code rules
+## Gotchas
 
-- **Every file starts with `local addonName, ns = ...`** (or `local _, ns = ...`).
-  Share code through `ns`, never through new globals.
-- **Keep pure logic separate from game code.** Pure modules call no WoW API and
-  get busted tests; frames, events, timers, chat output and the WoW API stay in
-  game-facing files.
-- **Test pure modules through `LoadAddonFile`** (from `spec/helper.lua`), which
-  loads a file the way the game does.
-- **Declare every WoW API you use** in `read_globals` in `.luacheckrc`, and every
-  global you create in `globals`.
-- **Messages go to the player's own chat frame only** (`ns.Print`), never to a
-  chat channel, except guild announcements and the hidden `SDX1:` whispers
-  SoulDex sends to the player themself (see the whisper design,
-  `docs/superpowers/specs/2026-11-15-soul-name-whisper-design.md`).
-- **Never record a wrong name in the dex.** A shard with no matching capture
-  records nothing.
-- **This client blocks the combat log and may return secret values:** never
-  register COMBAT_LOG_EVENT_UNFILTERED; check every API value with
-  issecretvalue before use (`ns.Capture.readable`/`plainString`/`plainNumber`).
-- **Libraries only through `.pkgmeta` externals** (each pinned to a release tag;
-  Ace3's to `Release-r1403`) and `embeds.xml`; never commit `Libs/` or copy library
-  code into `src/`. LibDBIcon comes from CurseForge's Subversion server, so the build
-  needs `svn` installed.
-- A new rank needs its emblem (`art/rank<N>.tga`); `spec/Art_spec.lua` checks.
-- Tabs for Lua indentation; see `.editorconfig`.
-- Newly created files are left out of builds until they are `git add`ed.
-- Don't use Pokémon names or art anywhere players see it (CurseForge rules on
-  trademarks); "dex" alone is fine.
+- The client blocks the combat log and returns secret values: never register
+  `COMBAT_LOG_EVENT_UNFILTERED`; check every API value with `ns.Capture.readable` /
+  `plainString` / `plainNumber` first.
+- The packager replaces the version token `@project-version@` in every file: never
+  write it in `src/`.
+- `src/RaidData.lua` and `art/*.tga` are generated: never hand-edit them.
+- Libraries come only from `.pkgmeta` externals and `embeds.xml`; never commit `Libs/`.
+  The build needs `svn` (LibDBIcon).
+- `scripts/build.sh` fails inside a git worktree ("No Git, SVN, or Hg checkout found");
+  build from the main checkout.
+- `scripts/probe/` is a throwaway diagnostic addon, never shipped or linted.
 
-## Things only a human can check
+## Players and the public page
 
-Anything that needs the game client. When a task depends on one of these,
-finish the parts you can test, then list exactly what the user should try in
-game and what they should expect to see. Section 9 of the spec is the full
-list; keep it up to date.
+- No Pokémon names or art anywhere players see it (CurseForge trademark rules); "dex"
+  alone is fine.
+- Anything that needs the game client: finish what tests cover, then give the user the
+  exact checks from `docs/in-game-checks.md` (add new ones there) and what they should
+  see.
 
-## Changes and releases
+## Releases
 
-- Add a line under `## [Unreleased]` in `CHANGELOG.md` for each user-facing change.
-- Builds are published by pushing a `v*` tag, and the tag's name decides who gets it:
-  `-alpha.N` is a GitHub pre-release only, `-beta.N` also goes to CurseForge's beta
-  channel, a plain version goes to everyone. Nothing reaches CurseForge that the user
-  has not played in game, so cut a beta or a release only when they say they have.
-  Day-to-day testing is `scripts/build.sh`, no tag.
-- Do not tag or push unless asked. The conditions and steps for each stage are in the
-  `/release` skill (`.claude/skills/release/SKILL.md`).
-- Personal details stay out of the repo: commit with the GitHub no-reply
-  address, and write no local paths or emails into docs.
+- Do not tag or push unless asked. Steps and conditions are in the `/release` skill.
+- The tag's name decides who gets the build: `-alpha.N` GitHub only, `-beta.N` also
+  CurseForge beta, a plain version everyone. Nothing reaches CurseForge that the user
+  has not played, so cut a beta or release only when they say they have. Everyday
+  testing is `scripts/build.sh`, no tag.
+- Commit with the GitHub no-reply address; write no local paths or emails into the repo.

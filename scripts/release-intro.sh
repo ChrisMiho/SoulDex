@@ -21,8 +21,10 @@ if [ ! -s "$intro" ]; then
 fi
 
 first="$(head -n 1 "$intro" | tr -d '\r')"
-# -w: "1.2.0" must not match inside "11.2.0" or "1.2.01".
-if ! printf '%s\n' "$first" | grep -qwF -- "$version"; then
+# The version must stand alone: "1.2.0" must not match inside "11.2.0", "1.2.01"
+# or "1.2.0-beta.1" (a stale beta intro on the release).
+pattern="(^|[^0-9A-Za-z.-])v?${version//./[.]}([^0-9A-Za-z.-]|[.]([^0-9]|\$)|\$)"
+if ! printf '%s\n' "$first" | grep -qE -- "$pattern"; then
 	echo "::warning::$intro is not for $version (its first line: \"$first\"). Left out; update it for the next release."
 	exit 0
 fi

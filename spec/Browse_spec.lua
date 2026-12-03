@@ -426,7 +426,7 @@ describe("Browse", function()
 			claim(dex, "Kobold", "Westfall", 1)
 			dex:recordRaid({ name = "Lucifron", classification = "elite" }, ctx("Molten Core"), 409, 12118)
 			dex:recordPlayer(player("Stab", "ROGUE"), ctx("Elwynn Forest"))
-			dex.db.mobs.Ghost = { name = "Ghost", places = {} } -- no place: not listed
+			dex.db.mobs.Ghost = { name = "Ghost", places = {} }
 			assert.equal(2, Browse.size(dex, "Mobs"))
 			assert.equal(#Browse.mobs(dex, Browse.ALL), Browse.size(dex, "Mobs"))
 			assert.equal(1, Browse.size(dex, "Players"))

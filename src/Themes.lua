@@ -1,8 +1,3 @@
--- Colour themes for the window, the popups and the rank emblems (pure; no WoW API).
--- Every theme names the same slots; UIFormat.COLORS is filled from the active one
--- (UIFormat.applyTheme) and the painting helpers repaint by slot name (src/UIList.lua).
--- Rarity and class colours are not here: they mean the same in every theme.
--- Spec: docs/superpowers/specs/2026-11-18-themes-design.md.
 local _, ns = ...
 
 local Themes = {}
@@ -10,14 +5,12 @@ ns.Themes = Themes
 
 Themes.DEFAULT = "soulshard"
 
--- The slots every theme defines, as hex "rrggbb".
 Themes.SLOTS = {
 	"TEXT", "WHITE", "TITLE", "MUTED", "HEADER", "UNKNOWN", "DIM", "FLAVOUR", "GOOD", "ACCENT",
 	"BG", "PANE_BG", "SHADE_TOP", "SHADE_BOTTOM", "BORDER", "DIVIDER", "TAB_BG", "BUTTON_EDGE",
 	"TRACK", "SELECTED", "HOVER", "ROW_LINE", "TILE_BG", "TILE_EDGE", "QUOTE_BAR", "CHIP_BG", "CHIP_EDGE",
 }
 
--- In the order the options step through them. Soul Shard is the branding look.
 Themes.LIST = {
 	{
 		id = "soulshard",
@@ -79,10 +72,8 @@ for index, theme in ipairs(Themes.LIST) do
 	BY_ID[theme.id] = theme
 end
 
--- The theme in use (UIFormat.applyTheme sets it); Ranks.emblem reads it.
 Themes.current = Themes.DEFAULT
 
--- A known theme id from anything saved: the value itself, else the default.
 function Themes.id(value)
 	if type(value) == "string" and BY_ID[value] then
 		return value
@@ -94,25 +85,20 @@ local function theme(id)
 	return BY_ID[Themes.id(id)]
 end
 
--- The slot -> hex table of a theme (the default's for an unknown id). Read only.
 function Themes.palette(id)
 	return theme(id).colors
 end
 
--- The name the options show.
 function Themes.name(id)
 	return theme(id).name
 end
 
--- The theme `by` steps (1 or -1) from id, wrapping round the list.
 function Themes.next(id, by)
 	local count = #Themes.LIST
 	local index = (theme(id).index - 1 + (by or 1)) % count + 1
 	return Themes.LIST[index].id
 end
 
--- Where a theme's rank emblems sit under art\: Soul Shard's at the top, the others in
--- a folder named after the theme.
 function Themes.emblemDir(id)
 	id = Themes.id(id)
 	if id == Themes.DEFAULT then

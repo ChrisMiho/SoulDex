@@ -1,6 +1,3 @@
--- Rarity colours and labels, and class colours as hex (pure; no WoW API). One table for
--- the window, the popup and the shard tooltip, so a soul looks the same everywhere.
--- Colours are hex "rrggbb", as settled in the mockups (spec section 5).
 local _, ns = ...
 
 local Rarity = {}
@@ -17,19 +14,16 @@ local STYLES = {
 	worldboss = { color = Rarity.BOSS, label = "Boss" },
 }
 
--- Hex colour for a classification, or nil for ordinary mobs.
 function Rarity.color(classification)
 	local style = STYLES[classification]
 	return style and style.color
 end
 
--- "Elite" / "Rare" / "Rare Elite" / "Boss", or nil for ordinary mobs.
 function Rarity.label(classification)
 	local style = STYLES[classification]
 	return style and style.label
 end
 
--- Hex class colour from RAID_CLASS_COLORS (or nil).
 function Rarity.classHex(class, classColors)
 	local c = class and classColors and classColors[class]
 	if not c then

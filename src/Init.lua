@@ -1,9 +1,5 @@
--- Addon entry point: wires the addon into the game (events, slash command).
 local addonName, ns = ...
 
--- An unbuilt checkout's .toc still holds the packager's version token (an "@"-wrapped
--- placeholder). Never write that token in this file: the packager replaces it in every
--- file, Lua included, which made this check match the real version and print "dev".
 local function GetVersion()
 	local version = C_AddOns.GetAddOnMetadata(addonName, "Version")
 	if type(version) ~= "string" or version == "" or version:find("@", 1, true) then
@@ -12,7 +8,6 @@ local function GetVersion()
 	return version
 end
 
--- Personal output: the player's own chat frame only, never a channel.
 local function Print(text)
 	DEFAULT_CHAT_FRAME:AddMessage("|cff9482c9SoulDex|r " .. text)
 end
@@ -34,8 +29,6 @@ local HELP = {
 	"/dex works everywhere in place of /souldex",
 }
 
--- The version as shown to the player. The packager stamps tags as they are ("v1.1.0");
--- the "v" is added only when it is missing.
 local function shownVersion()
 	local version = ns.version
 	if version ~= "dev" and not version:find("^v") then
@@ -44,7 +37,6 @@ local function shownVersion()
 	return version
 end
 
--- Actions that only need their module: action -> function(arg).
 local actions = {}
 
 function actions.toggle()
@@ -109,8 +101,6 @@ function actions.test()
 	end
 end
 
--- "" toggles the window; options, find, scale, reset, test, version, log; add/remove <name>
--- (needs the friends module); anything else prints the command list.
 function ns.OnSlash(msg)
 	local action, arg = ns.Settings.parseCommand(msg)
 	if action == "add" or action == "remove" then
@@ -131,22 +121,19 @@ function ns.OnSlash(msg)
 end
 
 SLASH_SOULDEX1 = "/souldex"
-SLASH_SOULDEX2 = "/dex" -- short form; /sd was left alone, too likely to clash
+SLASH_SOULDEX2 = "/dex"
 SlashCmdList.SOULDEX = function(msg)
 	if ns.OnSlash then
 		ns.OnSlash(msg)
 	end
 end
 
--- Key binding (Bindings.xml): Options > Keybindings > AddOns > SoulDex.
 BINDING_HEADER_SOULDEX = "SoulDex"
 BINDING_NAME_SOULDEX_TOGGLE = "Open or close SoulDex"
 function SoulDex_Toggle()
 	actions.toggle()
 end
 
--- The addon button by the minimap (the game's addon list; named in SoulDex.toc): a click
--- opens or closes the window, a right-click the options.
 function SoulDex_OnAddonCompartmentClick(_, button)
 	if button == "RightButton" then
 		actions.options()
@@ -155,12 +142,10 @@ function SoulDex_OnAddonCompartmentClick(_, button)
 	end
 end
 
--- The addon button's tooltip title: "SoulDex v1.8.0" (also the minimap button's, Minimap.lua).
 function ns.CompartmentTitle()
 	return "SoulDex " .. shownVersion()
 end
 
--- The two tooltip lines under the title: "Reaper · 2,612 pts" once the dex is loaded.
 function ns.CompartmentLines()
 	local lines = {}
 	if ns.dex and ns.Ranks then
@@ -190,8 +175,6 @@ function SoulDex_OnAddonCompartmentLeave()
 	end
 end
 
--- The one chat line after login or /reload, so the player can see the addon is on; with
--- the dex loaded it names their rank: "v1.3.0 loaded. Reaper, 612 pts. Type ...".
 function ns.Greeting()
 	local version = shownVersion()
 	local rank = ""
@@ -207,8 +190,6 @@ frame:RegisterEvent("ADDON_LOADED")
 frame:RegisterEvent("PLAYER_LOGIN")
 frame:SetScript("OnEvent", function(_, event, loaded)
 	if event == "PLAYER_LOGIN" then
-		-- Fires once per login and per /reload, after the chat frame is ready. The line
-		-- can be switched off in the options.
 		local settings = ns.db and ns.db.settings
 		if not (settings and settings.greeting == false) then
 			Print(ns.Greeting())
@@ -219,7 +200,6 @@ frame:SetScript("OnEvent", function(_, event, loaded)
 		return
 	end
 	SoulDexDB = SoulDexDB or {}
-	-- The diagnostic log first, so it sees the dex load.
 	if ns.DebugLog then
 		SoulDexLog = ns.DebugLog.load(SoulDexLog)
 	end

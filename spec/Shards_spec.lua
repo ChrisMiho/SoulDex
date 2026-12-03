@@ -27,7 +27,7 @@ describe("Shards", function()
 		assert.equal(map, new)
 		assert.equal(entry, new.a)
 		assert.equal(500, map.a.seen)
-		assert.is_nil(map.b) -- gained: the caller assigns it
+		assert.is_nil(map.b)
 	end)
 
 	it("a new GUID is reported as gained and left out of the map", function()
@@ -49,7 +49,7 @@ describe("Shards", function()
 	it("a baseline stores new GUIDs as soulless and gains nothing", function()
 		local new, gained, quietNew = ns.Shards.update({ a = { soul = soul("Wolf"), seen = 1 } }, { "a", "b" }, true, 500)
 		assert.same({}, gained)
-		assert.equal(1, quietNew) -- "b" was new; "a" was known
+		assert.equal(1, quietNew)
 		assert.equal("Wolf", new.a.soul.name)
 		assert.same({ soul = false, seen = 500 }, new.b)
 		local _, _, none = ns.Shards.update({}, { "c" }, false, 500)
@@ -69,7 +69,6 @@ describe("Shards", function()
 			old = { soul = soul("Old"), seen = now - 31 * DAY },
 			recent = { soul = soul("Recent"), seen = now - 29 * DAY },
 		}
-		-- an ordinary scan and a quiet (bank/cursor) scan keep them
 		assert.is_not_nil(ns.Shards.update(map, {}, false, now).old)
 		assert.is_not_nil(ns.Shards.update(map, {}, true, now).old)
 		assert.is_not_nil(ns.Shards.update(map, {}, true, now, false).old)
@@ -174,13 +173,6 @@ describe("Shards", function()
 			assert.equal(10, new.a.seen)
 		end)
 
-		it("findPending returns the guid for a token", function()
-			local map = ns.Shards.assignPending({}, "a", "tok1", ctx, 10)
-			map = ns.Shards.assignPending(map, "b", "tok2", ctx, 10)
-			assert.equal("b", ns.Shards.findPending(map, "tok2"))
-			assert.is_nil(ns.Shards.findPending(map, "nope"))
-		end)
-
 		it("assign clears pending and soulOf is nil while pending", function()
 			local map = ns.Shards.assignPending({}, "a", "tok1", ctx, 10)
 			assert.is_nil(ns.Shards.soulOf(map, "a"))
@@ -212,6 +204,13 @@ describe("Shards", function()
 			assert.is_nil(new.b)
 			local _, gained = ns.Shards.update(damaged(), { "a" }, false, 500)
 			assert.same({ "a" }, gained)
+		end)
+
+		it("drops an entry with a damaged seen time instead of failing the login clean-up", function()
+			local map = { a = { soul = false, seen = "x" }, b = { soul = false, seen = 450 } }
+			local new = ns.Shards.update(map, { "b" }, true, 500, true)
+			assert.is_nil(new.a)
+			assert.is_table(new.b)
 		end)
 	end)
 end)

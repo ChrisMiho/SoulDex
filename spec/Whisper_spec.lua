@@ -45,8 +45,6 @@ describe("Whisper", function()
 		end)
 
 		it("drops a raid marker from the name", function()
-			-- What the game sends back for a marked target: "{rt8}Mana Phantom" (probe, City
-			-- of Dalaran); localised clients may spell the marker as a word.
 			for _, text in ipairs({
 				"SDX1:a1:{rt8}Mana Phantom",
 				"SDX1:a1:{rt7} Mana Phantom",
@@ -158,7 +156,7 @@ describe("Whisper", function()
 		local function locked()
 			return {
 				nameHidden = true, hasTarget = true, mouseoverOther = false, focusOther = false,
-				chatLocked = true, afk = nil, dnd = nil, -- AFK and DND are unreadable in an encounter
+				chatLocked = true, afk = nil, dnd = nil,
 			}
 		end
 
@@ -178,7 +176,7 @@ describe("Whisper", function()
 			local open = { hasTarget = true, chatLocked = false, afk = false, dnd = false }
 			assert.equal("send", W.lateStep(4, 4, open))
 			assert.equal("send", W.lateStep(4, 4, { hasTarget = true, chatLocked = false, afk = false, dnd = false,
-				mouseoverOther = true })) -- the mouse matters at the cast only
+				mouseoverOther = true }))
 		end)
 
 		it("waits while chat is locked or the player's state can't be read", function()
@@ -193,7 +191,7 @@ describe("Whisper", function()
 			assert.equal("fail", W.lateStep(4, 5, open))
 			assert.equal("fail", W.lateStep(nil, 5, open))
 			assert.equal("fail", W.lateStep(4, 4, { hasTarget = false, chatLocked = false, afk = false, dnd = false }))
-			assert.equal("fail", W.lateStep(4, 5, { hasTarget = true, chatLocked = true })) -- even while locked
+			assert.equal("fail", W.lateStep(4, 5, { hasTarget = true, chatLocked = true }))
 		end)
 	end)
 
@@ -259,7 +257,7 @@ describe("Whisper", function()
 
 		it("a new session's tokens don't repeat the last session's (time is in them)", function()
 			local old = q:add({}, 100.25)
-			local fresh = W.newQueue() -- after a /reload the counter starts again
+			local fresh = W.newQueue()
 			assert.are_not.equal(old, fresh:add({}, 112.5))
 		end)
 
@@ -305,8 +303,8 @@ describe("Whisper", function()
 			assert.equal(28, m.minLevel)
 			assert.equal(31, m.maxLevel)
 			assert.equal(3, m.bonus)
-			assert.equal("normal", m.classification) -- what was there stays
-			assert.equal("Elemental", m.creatureType) -- a gap is filled
+			assert.equal("normal", m.classification)
+			assert.equal("Elemental", m.creatureType)
 			assert.equal(3, m.places.Dalaran.count)
 			assert.equal(5, m.places.Dalaran.first)
 			assert.equal(30, m.places.Dalaran.last)
