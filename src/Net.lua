@@ -701,7 +701,7 @@ function Net.OnCommReceived(_, prefix, message, distribution, sender)
 	if prefix ~= Comm.PREFIX or not ns.db then
 		return
 	end
-	if type(message) ~= "string" or type(sender) ~= "string" then
+	if not Capture.plainString(message) or type(sender) ~= "string" then
 		log("recv", { via = distribution, result = "bad message" })
 		return
 	end
