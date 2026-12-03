@@ -96,8 +96,8 @@ log in `SoulDexProbeLog`). Never shipped.
 - **Back-off for offline added friends:** they are asked every 60 s forever.
 - **Net structure:** about 300 lines of `Net.lua` are pure (channels, accepts, transfer
   maths, leaderboard rows); they could move into `Comm`, `Friends` and `UIFormat`. `Net`
-  and `Capture` each track chat lockdown their own way; one shared check and an "unlocked"
-  hook would let `Net` skip broadcasts it knows will be refused. The roster walks in
+  and `Capture` share one lock check but each listen for the unlock events themselves;
+  one "unlocked" hook could serve both. The roster walks in
   `rosterClasses` and `presentNames` could be one.
 - **Test-only window API:** `UI.isBrowsing`, `UI.search`, `UI.meView` and
   `UI.openDetail` are called only by `spec/UI_spec.lua`.

@@ -202,9 +202,15 @@ Two players on a packaged build, same realm.
 - While B browses A's dex, nothing shows in A's chat, even if B logs off mid-transfer.
 - During a lockdown, with the log on: `/console addonChatRestrictionsForced 1`,
   `/reload`, wait 15 s, `/console addonChatRestrictionsForced 0`, wait a minute,
-  `/reload`. The log shows the login `announce` with `sent ... result="failed"`, then an
-  `announce why="retry"` with `result="ok"` within a minute, and your own message back
-  (`result="own"`).
+  `/reload`. The log shows `announce held why="login"` and no `send` while locked, then
+  an `announce why="retry"` with `send ... locked=false` and `result="ok"` within a
+  minute, and your own message back (`result="own"`).
+- **New in this version:** A has added B. B runs `/console addonChatRestrictionsForced 1`
+  (or pulls a boss). With the log on, B's log shows `answer owed name="A"` within a
+  minute and no `send` lines; A's tab doesn't update. B turns it off with
+  `/console addonChatRestrictionsForced 0` (or the boss ends): within a minute A sees
+  B's current score, and B's log shows the `S` whisper to A with `result="ok"`. No red
+  "Interface action failed" appears for B at any point.
 
 ## Diagnostic log
 

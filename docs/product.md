@@ -241,6 +241,10 @@ Groups start closed each session.
 - **Warlocks only.** A non-warlock running SoulDex sends nothing. Anyone the guild roster
   or group shows as another class is ignored and removed; adding one says "<name> isn't
   a warlock.". Someone whose class can't be read is kept.
+- **Boss fights.** While the game locks chat (a boss encounter or Mythic+), SoulDex sends
+  nothing: your score update and any answer a friend asked for wait and go out within a
+  minute of the fight ending (an answer is dropped if the wait passes 5 minutes), and a
+  request for your dex is ignored until then. Ordinary combat doesn't hold anything.
 - **Browse dex** opens their dex read-only in the same window, on their Me tab: the
   title is their name, a "« Friends" button goes back. Every tab works on their data. The
   window turns blue with a banner, and the Me tab takes their first name (see

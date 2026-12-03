@@ -301,11 +301,11 @@ describe("Net", function()
 			"LibStub", "CreateFrame", "C_Timer", "GetTime", "time", "UnitName", "Ambiguate",
 			"IsInGuild", "IsInRaid", "IsInGroup", "ChatFrame_AddMessageEventFilter", "ERR_CHAT_PLAYER_NOT_FOUND_S",
 			"GetNumGroupMembers", "GetNumGuildMembers", "GetGuildRosterInfo", "issecretvalue", "date", "UnitClass",
-			"GetGuildInfo",
+			"GetGuildInfo", "C_ChatInfo", "IsEncounterInProgress",
 		}
 		local saved, ns, sent, registered, printed, clock, wall, timers, filter, shown
 		local onEvent, finishSends, windowShown
-		local tick, refuseSends
+		local tick, refuseSends, chatLock
 
 		before_each(function()
 			saved = {}
@@ -315,7 +315,7 @@ describe("Net", function()
 			sent, registered, printed, timers, shown = {}, {}, {}, {}, {}
 			clock, wall = 100, 1000000
 			finishSends, windowShown, onEvent = true, true, nil
-			tick, refuseSends = nil, false
+			tick, refuseSends, chatLock = nil, false, false
 			local AceComm = {
 				Embed = function(_, target)
 					target.RegisterComm = function(_, prefix) registered[#registered + 1] = prefix end
@@ -328,7 +328,7 @@ describe("Net", function()
 						end
 						sent[#sent + 1] = m
 						if finishSends then
-							if refuseSends then
+							if refuseSends == true or refuseSends == text:sub(1, 1) then
 								m.progress(#text, false)
 							else
 								m.progress(#text)
@@ -357,6 +357,8 @@ describe("Net", function()
 			_G.IsInGroup = function() return false end
 			_G.ChatFrame_AddMessageEventFilter = function(_, fn) filter = fn end
 			_G.ERR_CHAT_PLAYER_NOT_FOUND_S = "No player named '%s' is currently playing."
+			_G.C_ChatInfo = { InChatMessagingLockdown = function() return chatLock end }
+			_G.IsEncounterInProgress = function() return false end
 
 			ns = loadNs()
 			ns.Print = function(text) printed[#printed + 1] = text end
@@ -1159,6 +1161,153 @@ describe("Net", function()
 				clock = clock + 60
 				tick()
 				assert.same({ "login", "retry" }, whys)
+			end)
+		end)
+
+		describe("a chat lockdown", function()
+			local function login()
+				onEvent(nil, "PLAYER_ENTERING_WORLD")
+				timers[#timers].fn()
+			end
+
+			local function count(kind, dist)
+				local n = 0
+				for _, m in ipairs(sent) do
+					if m.text:sub(1, 1) == kind and (not dist or m.dist == dist) then
+						n = n + 1
+					end
+				end
+				return n
+			end
+
+			it("holds an announcement and sends it when the lock lifts", function()
+				start()
+				chatLock = true
+				login()
+				assert.equal(0, #sent)
+				onEvent(nil, "ENCOUNTER_END")
+				assert.equal(0, #sent)
+				chatLock = false
+				onEvent(nil, "ENCOUNTER_END")
+				assert.equal(1, count("S", "GUILD"))
+				assert.equal(1, count("V", "GUILD"))
+			end)
+
+			it("treats an unreadable lock answer as locked", function()
+				local secret = {}
+				_G.issecretvalue = function(v) return v == secret end
+				_G.C_ChatInfo = { InChatMessagingLockdown = function() return secret end }
+				start()
+				login()
+				assert.equal(0, #sent)
+			end)
+
+			it("holds during an encounter even when chat reads unlocked", function()
+				_G.IsEncounterInProgress = function() return true end
+				start()
+				login()
+				assert.equal(0, #sent)
+			end)
+
+			it("asks added friends nothing while locked", function()
+				start()
+				ns.Net.addFriend("Ann")
+				local before = count("Q")
+				chatLock = true
+				wall = wall + 120
+				clock = clock + 60
+				tick()
+				assert.equal(before, count("Q"))
+				chatLock = false
+				wall = wall + 60
+				clock = clock + 60
+				tick()
+				assert.equal(before + 1, count("Q"))
+			end)
+
+			it("owes an answer asked for while locked, and pays it when the lock lifts", function()
+				start()
+				chatLock = true
+				ns.Net:OnCommReceived("SoulDex", ns.Comm.encodeRequest("Q"), "WHISPER", "Bob")
+				assert.equal(0, count("S"))
+				chatLock = false
+				onEvent(nil, "ADDON_RESTRICTION_STATE_CHANGED")
+				assert.equal(1, count("S", "WHISPER"))
+				assert.equal("Bob", sent[#sent].target)
+				clock = clock + 60
+				tick()
+				assert.equal(1, count("S", "WHISPER"))
+			end)
+
+			it("answers again at the next tick when the game refused the answer", function()
+				start()
+				refuseSends = "S"
+				ns.Net:OnCommReceived("SoulDex", ns.Comm.encodeRequest("Q"), "WHISPER", "Bob")
+				assert.equal(1, count("S", "WHISPER"))
+				refuseSends = false
+				clock = clock + 60
+				tick()
+				assert.equal(2, count("S", "WHISPER"))
+				clock = clock + 60
+				tick()
+				assert.equal(2, count("S", "WHISPER"))
+			end)
+
+			it("forgets an owed answer after five minutes", function()
+				start()
+				chatLock = true
+				ns.Net:OnCommReceived("SoulDex", ns.Comm.encodeRequest("Q"), "WHISPER", "Bob")
+				clock = clock + 301
+				chatLock = false
+				onEvent(nil, "ENCOUNTER_END")
+				assert.equal(0, count("S", "WHISPER"))
+			end)
+
+			it("sends no dex while locked", function()
+				start()
+				chatLock = true
+				ns.Net:OnCommReceived("SoulDex", ns.Comm.encodeRequest("R"), "WHISPER", "Bob")
+				assert.equal(0, count("D"))
+				chatLock = false
+				ns.Net:OnCommReceived("SoulDex", ns.Comm.encodeRequest("R"), "WHISPER", "Bob")
+				assert.equal(1, count("D"))
+			end)
+
+			it("announces again when only the version was refused", function()
+				start()
+				refuseSends = "V"
+				login()
+				refuseSends = false
+				clock = clock + 60
+				tick()
+				assert.equal(2, count("V", "GUILD"))
+			end)
+
+			it("logs the lock state with each send, and a held announcement", function()
+				local lines = {}
+				ns.log = function(cat, msg, fields)
+					if cat == "net" then
+						lines[#lines + 1] = { msg = msg, fields = fields }
+					end
+				end
+				start()
+				chatLock = true
+				login()
+				chatLock = false
+				onEvent(nil, "ENCOUNTER_END")
+				local held, send, done
+				for _, l in ipairs(lines) do
+					if l.msg == "announce held" then
+						held = l.fields
+					elseif l.msg == "send" and not send then
+						send = l.fields
+					elseif l.msg == "sent" and not done then
+						done = l.fields
+					end
+				end
+				assert.equal("login", held.why)
+				assert.is_false(send.locked)
+				assert.is_false(done.locked)
 			end)
 		end)
 
