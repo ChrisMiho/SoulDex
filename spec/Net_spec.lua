@@ -294,6 +294,7 @@ describe("Net", function()
 			"LibStub", "CreateFrame", "C_Timer", "GetTime", "time", "UnitName", "Ambiguate",
 			"IsInGuild", "IsInRaid", "IsInGroup", "ChatFrame_AddMessageEventFilter", "ERR_CHAT_PLAYER_NOT_FOUND_S",
 			"GetNumGroupMembers", "GetNumGuildMembers", "GetGuildRosterInfo", "issecretvalue", "date", "UnitClass",
+			"GetGuildInfo",
 		}
 		local saved, ns, sent, registered, printed, clock, wall, timers, filter, shown
 		local onEvent, finishSends, windowShown
@@ -339,6 +340,7 @@ describe("Net", function()
 			_G.UnitClass = function() return "Warlock", "WARLOCK" end
 			_G.Ambiguate = function(name) return name end
 			_G.IsInGuild = function() return true end
+			_G.GetGuildInfo = function() return "Coven", "Member", 1 end
 			_G.IsInRaid = function() return false end
 			_G.IsInGroup = function() return false end
 			_G.ChatFrame_AddMessageEventFilter = function(_, fn) filter = fn end
@@ -811,6 +813,170 @@ describe("Net", function()
 			assert.equal(count + 2, #sent)
 		end)
 
+		describe("diagnostic log", function()
+			local lines
+
+			before_each(function()
+				lines = {}
+				ns.log = function(cat, msg, fields)
+					lines[#lines + 1] = { cat = cat, msg = msg, fields = fields or {} }
+				end
+			end)
+
+			-- The fields of the first "net" line with this msg for which pred(fields) holds.
+			local function line(msg, pred)
+				for _, l in ipairs(lines) do
+					if l.cat == "net" and l.msg == msg and (pred == nil or pred(l.fields)) then
+						return l.fields
+					end
+				end
+				return nil
+			end
+
+			local function login()
+				onEvent(nil, "PLAYER_ENTERING_WORLD")
+				timers[#timers].fn()
+			end
+
+			it("logs the game's guild answers at start", function()
+				start()
+				local f = line("start")
+				assert.is_true(f.inGuild)
+				assert.equal("Coven", f.guild)
+				assert.equal(0, f.friends)
+			end)
+
+			it("logs each announcement: why, the raw guild and group answers, the channels", function()
+				start()
+				login()
+				local f = line("announce")
+				assert.equal("login", f.why)
+				assert.is_true(f.inGuild)
+				assert.is_false(f.inGroup)
+				assert.same({ "GUILD" }, f.channels)
+				assert.is_not_nil(line("send", function(s) return s.kind == "S" and s.to == "GUILD" end))
+			end)
+
+			it("logs a secret guild answer as it came, and no channel", function()
+				local secret = {}
+				_G.issecretvalue = function(v) return rawequal(v, secret) end
+				_G.IsInGuild = function() return secret end
+				start()
+				login()
+				local f = line("announce")
+				assert.is_true(rawequal(secret, f.inGuild))
+				assert.same({}, f.channels)
+			end)
+
+			it("logs why an announcement was sent", function()
+				start()
+				login()
+				clock = clock + 400
+				ns.Net:OnCommReceived("SoulDex", summary(4), "GUILD", "Bob")
+				assert.is_not_nil(line("announce", function(f) return f.why == "newcomer" end))
+				clock = clock + 400
+				ns.onCatch[1]({}, {})
+				assert.is_not_nil(line("announce", function(f) return f.why == "claim" end))
+			end)
+
+			it("logs a heard summary that was kept, and a newly listed person", function()
+				start()
+				ns.Net:OnCommReceived("SoulDex", summary(42), "GUILD", "Bob-Realm")
+				local f = line("recv")
+				assert.equal("S", f.kind)
+				assert.equal("GUILD", f.via)
+				assert.equal("Bob-Realm", f.from)
+				assert.equal("ok", f.result)
+				assert.equal("GUILD", line("listed").via)
+				assert.equal("Bob", line("listed").name)
+			end)
+
+			it("logs why a message was ignored", function()
+				rosterOf({ { "Mia", "MAGE" } })
+				start()
+				ns.Net:OnCommReceived("SoulDex", summary(5), "GUILD", "Fel")
+				ns.Net:OnCommReceived("SoulDex", summary(5), "WHISPER", "Zed")
+				ns.Net:OnCommReceived("SoulDex", summary(5), "GUILD", "Mia")
+				ns.Net:OnCommReceived("SoulDex", "S\tjunk", "GUILD", "Lok")
+				local function result(from)
+					local f = line("recv", function(r) return r.from == from end)
+					return f and f.result
+				end
+				assert.equal("own", result("Fel"))
+				assert.equal("not accepted", result("Zed"))
+				assert.is_false(line("recv", function(r) return r.from == "Zed" end).added)
+				assert.equal("not warlock", result("Mia"))
+				assert.equal("MAGE", line("recv", function(r) return r.from == "Mia" end).class)
+				assert.equal("unreadable", result("Lok"))
+			end)
+
+			it("logs a send skipped because you aren't a warlock", function()
+				_G.UnitClass = function(unit)
+					if unit == "player" then
+						return "Priest", "PRIEST"
+					end
+					return "Warlock", "WARLOCK"
+				end
+				start()
+				login()
+				local f = line("send skipped")
+				assert.equal("S", f.kind)
+				assert.equal("PRIEST", f.class)
+				assert.is_nil(line("send"))
+			end)
+
+			it("logs saved people dropped for their class", function()
+				start()
+				ns.Net:OnCommReceived("SoulDex", summary(9), "GUILD", "Mia")
+				rosterOf({ { "Mia", "MAGE" } })
+				onEvent(nil, "GUILD_ROSTER_UPDATE")
+				assert.equal(1, line("dropped").count)
+			end)
+
+			it("logs a guild change", function()
+				start()
+				_G.IsInGuild = function() return false end
+				onEvent(nil, "PLAYER_GUILD_UPDATE")
+				assert.is_false(line("guild update").inGuild)
+			end)
+
+			it("logs a heard version, and puts each sender's last version on their lines", function()
+				start()
+				ns.Net:OnCommReceived("SoulDex", summary(3), "GUILD", "Bob")
+				assert.is_nil(line("recv", function(f) return f.kind == "S" end).version)
+				ns.Net:OnCommReceived("SoulDex", "V\t1\tv1.7.0", "GUILD", "Bob")
+				assert.equal("v1.7.0", line("recv", function(f) return f.kind == "V" end).version)
+				clock = clock + 400
+				ns.Net:OnCommReceived("SoulDex", summary(4), "GUILD", "Bob")
+				local last
+				for _, l in ipairs(lines) do
+					if l.msg == "recv" then
+						last = l.fields
+					end
+				end
+				assert.equal("S", last.kind)
+				assert.equal("v1.7.0", last.version)
+			end)
+
+			it("keeps a sender's version with them, so it outlasts a reload", function()
+				local db = start()
+				ns.Net.addFriend("Ann")
+				ns.Net:OnCommReceived("SoulDex", summary(3), "WHISPER", "Ann")
+				ns.Net:OnCommReceived("SoulDex", "V\t1\tv1.8.0", "WHISPER", "Ann")
+				assert.equal("v1.8.0", db.friends.Ann.version)
+				ns.Net:OnCommReceived("SoulDex", "V\t1\tv1.9.0", "WHISPER", "Zed") -- a stranger: not taken
+				assert.is_nil(db.friends.Zed)
+			end)
+
+			it("logs adding and removing by name", function()
+				start()
+				ns.Net.addFriend("Ann")
+				assert.equal("added", line("add").result)
+				ns.Net.removeFriend("Ann")
+				assert.equal("Ann", line("remove").name)
+			end)
+		end)
+
 		describe("version notice", function()
 			local function versions(dist)
 				local out = {}
@@ -822,30 +988,36 @@ describe("Net", function()
 				return out
 			end
 
-			it("tells the guild its version once at login, not with every summary", function()
+			it("tells the guild its version with every announcement, right after the summary", function()
 				ns.version = "v1.4.0"
 				start()
 				onEvent(nil, "PLAYER_ENTERING_WORLD")
 				timers[1].fn()
 				assert.equal(1, #versions("GUILD"))
 				assert.equal("V\t1\tv1.4.0", versions()[1].text)
+				assert.equal("S", sent[#sent - 1].text:sub(1, 1))
 				clock = clock + 300
 				ns.onCatch[1]()
-				assert.equal(1, #versions())
+				assert.equal(2, #versions("GUILD"))
 			end)
 
-			it("tells it again when a newcomer is first heard", function()
+			it("a newcomer's summary is answered with the version too", function()
 				ns.version = "v1.4.0"
 				start()
 				ns.Net:OnCommReceived("SoulDex", summary(1), "GUILD", "Bob")
 				assert.equal(1, #versions("GUILD"))
 				clock = clock + 31
 				ns.Net:OnCommReceived("SoulDex", summary(1), "GUILD", "Bob") -- heard a moment ago: no newcomer
-				ns.onCatch[1]()
-				assert.equal(1, #versions())
-				clock = clock + 31
-				ns.Net:OnCommReceived("SoulDex", summary(1), "GUILD", "Cid")
-				assert.equal(2, #versions("GUILD"))
+				assert.equal(1, #versions("GUILD"))
+			end)
+
+			it("sends no version when there is no channel", function()
+				ns.version = "v1.4.0"
+				_G.IsInGuild = function() return false end
+				start()
+				onEvent(nil, "PLAYER_ENTERING_WORLD")
+				timers[1].fn()
+				assert.equal(0, #versions())
 			end)
 
 			it("whispers it once to someone who asks for your summary", function()

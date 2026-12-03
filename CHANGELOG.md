@@ -16,6 +16,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - New option "I don't use mouseover macros": tick it if you never cast Drain Soul or Shadowburn through a mouseover or focus macro, and far fewer dungeon and raid souls come out Unknown.
 - Chain-casting Drain Soul through a pack no longer loses souls: a shard that lands just as your next Drain Soul starts is named after the mob that died.
 - A diagnostic log you can switch on in the options to help track down Unknown or wrong souls. It is off unless you turn it on, shows nothing in chat, and is saved with your character (`/souldex log` for its status, `/souldex log mark <note>` to flag a moment).
+- The diagnostic log also records Friends tab messages sent and heard, with each sender's SoulDex version, to help track down guild members who don't show up on their own.
 
 ## [1.7.0] - 2026-11-18
 

@@ -338,17 +338,28 @@ local state = {
 	asking = nil, -- name shown as "Asking <name>..." / "Receiving <name>'s dex..."
 	noAnswer = nil, -- name whose request ran out
 	noAnswerText = nil, -- the line shown for them
-	versionDue = true, -- send "V" with the next summary broadcast (login, a newcomer)
+	versions = {}, -- store key -> the version they last sent, this session (also saved on their entry)
 	versionWhispered = {}, -- name -> true once "V" was whispered to them
 	versionTold = false, -- the newer-version line was printed this session
 	selected = nil, -- leaderboard selection
 	classes = {}, -- store key -> class token, for guild and group members whose class could be read
 }
 
+-- The diagnostic log (spec 6.7): nothing when it is off or not loaded (the tests).
+-- Values go in raw; the log writes a secret one as "<secret>".
+local function log(msg, fields)
+	if ns.log then
+		ns.log("net", msg, fields)
+	end
+end
+
+local function isTrue(v)
+	return Capture.readable(v) and v == true
+end
+
 -- True only for a readable true from fn() (IsInGuild, IsInRaid, IsInGroup).
 local function yes(fn)
-	local v = Capture.call(fn)
-	return Capture.readable(v) and v == true
+	return isTrue(Capture.call(fn))
 end
 
 -- UnitName("player")'s two parts, each nil unless readable.
@@ -425,9 +436,15 @@ end
 
 -- callback(arg, bytesSent, bytesTotal): AceComm calls it as each piece goes out.
 local function send(msg, distribution, target, prio, callback, arg)
-	if state.enabled and msg and iAmWarlock() then
-		Net:SendCommMessage(Comm.PREFIX, msg, distribution, target, prio, callback, arg)
+	if not (state.enabled and msg) then
+		return
 	end
+	if not iAmWarlock() then
+		log("send skipped", { kind = msg:sub(1, 1), to = distribution, target = target, class = classToken("player") })
+		return
+	end
+	log("send", { kind = msg:sub(1, 1), to = distribution, target = target, bytes = #msg })
+	Net:SendCommMessage(Comm.PREFIX, msg, distribution, target, prio, callback, arg)
 end
 
 local function whisper(msg, target, prio, callback, arg)
@@ -456,36 +473,35 @@ local function summaryMessage()
 	return Comm.encodeSummary(Friends.summaryOf(ns.dex))
 end
 
-local function broadcastNow()
+-- why: what asked for it (login, heartbeat, newcomer, group, claim), for the log.
+local function broadcastNow(why)
 	state.lastBroadcast = GetTime()
 	local msg = summaryMessage()
-	local channels = Net.channels(yes(IsInGuild), yes(IsInRaid), yes(IsInGroup))
+	local inGuild, inRaid, inGroup = Capture.call(IsInGuild), Capture.call(IsInRaid), Capture.call(IsInGroup)
+	local channels = Net.channels(isTrue(inGuild), isTrue(inRaid), isTrue(inGroup))
+	log("announce", { why = why, inGuild = inGuild, inRaid = inRaid, inGroup = inGroup, channels = channels })
+	-- The version rides along with every summary as a message of its own (nil in an
+	-- unbuilt checkout), so everyone's log shows who runs what (spec 6.7).
+	local version = Comm.encodeVersion(ns.version)
 	for _, channel in ipairs(channels) do
 		send(msg, channel)
-	end
-	-- The version rides along once per login and when a newcomer is heard, not every time.
-	if state.versionDue and #channels > 0 then
-		state.versionDue = false
-		local version = Comm.encodeVersion(ns.version)
-		for _, channel in ipairs(channels) do
-			send(version, channel)
-		end
+		send(version, channel)
 	end
 end
 
 -- Sends a summary now, or once the 30 s throttle allows (never dropped, never doubled).
-local function requestBroadcast()
+local function requestBroadcast(why)
 	if not state.enabled or state.queued then
 		return
 	end
 	local wait = Net.wait(state.lastBroadcast, GetTime(), SUMMARY_GAP)
 	if wait <= 0 then
-		broadcastNow()
+		broadcastNow(why)
 	else
 		state.queued = true
 		C_Timer.After(wait, function()
 			state.queued = false
-			broadcastNow()
+			broadcastNow(why)
 		end)
 	end
 end
@@ -507,7 +523,7 @@ local function tick()
 	Net.forgetOlder(state.whispered, now, NOT_FOUND_WINDOW)
 	askForSummaries()
 	if state.enabled and Net.allowed(state.lastBroadcast, GetTime(), HEARTBEAT) then
-		requestBroadcast()
+		requestBroadcast("heartbeat")
 	end
 	refreshFriends() -- online/offline changes with time
 end
@@ -520,11 +536,14 @@ local handlers = {}
 function handlers.S(name, _, summary, distribution)
 	local store, now = ns.db.friends, time()
 	local newcomer = Net.isNewcomer(store[name], now)
+	local isNew = store[name] == nil
 	-- accepts() only lets through group/guild channels and added friends' whispers.
 	if Friends.merge(store, name, summary, now, true) then
+		if isNew then
+			log("listed", { name = name, via = distribution })
+		end
 		if newcomer and GROUP_CHANNELS[distribution] then
-			state.versionDue = true
-			requestBroadcast() -- so they learn about you (and your version) too
+			requestBroadcast("newcomer") -- so they learn about you (and your version) too
 		end
 		refreshFriends()
 	end
@@ -636,38 +655,77 @@ function handlers.D(name, _, db, _, message)
 	openDex(db, name, nil)
 end
 
+-- The version a person last sent: this session's, else the one saved on their entry.
+local function knownVersion(name)
+	local entry = ns.db.friends[name]
+	local saved = entry and entry.version
+	return state.versions[name] or (type(saved) == "string" and saved or nil)
+end
+
+-- Kept for the session, and on their entry (if they have one) so it outlasts a reload.
+local function rememberVersion(name, version)
+	state.versions[name] = version
+	local entry = ns.db.friends[name]
+	if entry then
+		entry.version = version
+	end
+end
+
 -- AceComm callback (RegisterComm's default method name, called as Net:OnCommReceived).
 function Net.OnCommReceived(_, prefix, message, distribution, sender)
 	if prefix ~= Comm.PREFIX or type(message) ~= "string" or type(sender) ~= "string" or not ns.db then
 		return
 	end
+	local kind = message:sub(1, 1)
+	-- One "recv" line per message, with what became of it (spec 6.7).
+	local heard = { kind = kind, via = distribution, from = sender, bytes = #message }
+	local function heardResult(result)
+		heard.result = result
+		log("recv", heard)
+	end
 	local target = Capture.call(Ambiguate, sender, "none")
-	if not Capture.plainString(target) or Net.isMe(target, myParts()) then
-		return
+	if not Capture.plainString(target) then
+		return heardResult("bad sender")
+	end
+	if Net.isMe(target, myParts()) then
+		return heardResult("own") -- your own guild and group messages come back to you
 	end
 	local name = Friends.normalise(target)
 	if not name then
-		return
+		return heardResult("bad sender")
 	end
-	if Friends.notWarlock(classOf(name, target)) then
+	heard.version = knownVersion(name)
+	local class = classOf(name, target)
+	if Friends.notWarlock(class) then
+		heard.class = class
+		heardResult("not warlock")
 		if ns.db.friends[name] then
 			ns.db.friends[name] = nil -- saved before SoulDex checked classes
 			refreshFriends()
 		end
 		return
 	end
-	local kind = message:sub(1, 1)
 	local entry = ns.db.friends[name]
 	local req = requestTo(name)
 	local requested = req ~= nil and GetTime() <= req.deadline
-	if not handlers[kind] or not Net.accepts(kind, distribution, entry ~= nil and entry.added, requested) then
-		return
+	local added = entry ~= nil and entry.added == true
+	if not handlers[kind] or not Net.accepts(kind, distribution, added, requested) then
+		heard.added, heard.requested = added, requested
+		return heardResult("not accepted")
 	end
 	local decoded, payload = Comm.decode(message)
 	if decoded == kind then
+		if kind == "V" then
+			rememberVersion(name, payload)
+			heard.version = payload
+		end
+		heardResult("ok")
 		handlers[kind](name, target, payload, distribution, message)
-	elseif kind == "D" then
-		handlers.D(name, target, nil) -- asked for, but unreadable: say so
+	else
+		heardResult("unreadable")
+		if kind == "D" then
+			handlers.D(name, target, nil) -- asked for, but unreadable: say so
+		end
 	end
 end
 
@@ -695,10 +753,12 @@ function Net.addFriend(text)
 		return
 	end
 	if Friends.notWarlock(classOf(name, name)) then
+		log("add", { name = name, result = "not warlock" })
 		ns.Print(name .. " isn't a warlock.")
 		return
 	end
 	Friends.add(ns.db.friends, name)
+	log("add", { name = name, result = "added" })
 	state.selected = name
 	if state.enabled then
 		whisper(Comm.encodeRequest("Q"), name)
@@ -722,6 +782,7 @@ function Net.removeFriend(text)
 		return
 	end
 	Friends.remove(ns.db.friends, name, time())
+	log("remove", { name = name, stillListed = ns.db.friends[name] ~= nil })
 	ns.Print("Removed " .. name .. ".")
 	refreshFriends()
 end
@@ -1049,7 +1110,9 @@ local function refreshClasses()
 		return
 	end
 	state.classes = rosterClasses()
-	if Friends.dropNonWarlocks(ns.db.friends, state.classes) > 0 then
+	local dropped = Friends.dropNonWarlocks(ns.db.friends, state.classes)
+	if dropped > 0 then
+		log("dropped", { count = dropped, why = "not a warlock" })
 		refreshFriends()
 	end
 end
@@ -1062,7 +1125,16 @@ local function start(db)
 		ns.UI.setFriendsTab(drawTab)
 	end
 
+	local friends = 0
+	for _ in pairs(db.friends) do
+		friends = friends + 1
+	end
 	local AceComm = LibStub and LibStub("AceComm-3.0", true)
+	-- What decides where announcements go: the game's own answers, as they came.
+	log("start", {
+		aceComm = AceComm ~= nil, inGuild = Capture.call(IsInGuild), guild = Capture.call(GetGuildInfo, "player"),
+		class = classToken("player"), friends = friends,
+	})
 	if not AceComm then
 		ns.Print("Friends are offline: AceComm-3.0 is missing (install a packaged build).")
 		return
@@ -1076,21 +1148,24 @@ local function start(db)
 	frame:RegisterEvent("PLAYER_ENTERING_WORLD")
 	frame:RegisterEvent("GROUP_ROSTER_UPDATE")
 	frame:RegisterEvent("GUILD_ROSTER_UPDATE")
+	pcall(frame.RegisterEvent, frame, "PLAYER_GUILD_UPDATE") -- logged only (joining or leaving a guild)
 	frame:SetScript("OnEvent", function(_, event)
 		if event == "GUILD_ROSTER_UPDATE" then
 			refreshClasses()
+		elseif event == "PLAYER_GUILD_UPDATE" then
+			log("guild update", { inGuild = Capture.call(IsInGuild), guild = Capture.call(GetGuildInfo, "player") })
 		elseif event == "PLAYER_ENTERING_WORLD" then
 			if not entered then
 				entered = true
 				C_Timer.After(LOGIN_DELAY, function()
-					requestBroadcast()
+					requestBroadcast("login")
 					askForSummaries()
 				end)
 			end
 		else -- GROUP_ROSTER_UPDATE
 			refreshClasses()
 			if yes(IsInGroup) then
-				requestBroadcast()
+				requestBroadcast("group")
 			end
 		end
 	end)
@@ -1110,7 +1185,9 @@ local function start(db)
 	end
 
 	ns.onCatch = ns.onCatch or {}
-	table.insert(ns.onCatch, requestBroadcast)
+	table.insert(ns.onCatch, function()
+		requestBroadcast("claim")
+	end)
 end
 
 ns.onLoaded = ns.onLoaded or {}

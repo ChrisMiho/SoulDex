@@ -676,9 +676,15 @@ hovering a person shows their full name in a tooltip.
   - An entry that can't be put on the wire (no name, a negative number) is
     left out of the dex sent, so one damaged entry no longer makes the whole
     dex unreadable for every friend.
-  - The version is sent ("V") to the guild and group once per login and when
-    someone new is heard, and once by whisper to each person who asks for a
-    summary; see 7 for the notice.
+  - The version is sent ("V") to the guild and group right after every
+    summary broadcast (login, heartbeat, a claim, someone new heard), as a
+    message of its own, and once by whisper to each person who asks for a
+    summary; see 7 for the notice. (changed after 1.8.0-beta.1, user's call:
+    it went with the login and newcomer broadcasts only; with every one, the
+    diagnostic log (6.7) shows each guild member's version within 5 minutes.
+    It is never put inside the summary: older copies read a summary only in
+    its exact format and would drop it.) The receiver keeps each person's
+    last version for the session and on their saved entry (`version`).
   - Every incoming message is checked against the wire format and version
     before it is acted on; summary numbers must be whole, non-negative and at
     most 9 digits.
@@ -1114,6 +1120,23 @@ once). It is saved by the game at logout and `/reload`, like the dex.
   after it is shown and 1 s later (shown, visible, alpha, position, scale).
   (added after the Zul'Farrak log: new souls recorded, no popup seen, while
   `/souldex test` shows one.)
+- Friends traffic, under `net` (added after 1.8.0-beta.1, user's call: a
+  guild member running SoulDex never showed up on the Friends tab by himself,
+  only once added by name, though he saw the player): at start, whether
+  AceComm is there and the game's raw guild answers (`IsInGuild`, the guild's
+  name) and class; each announcement with what asked for it (login,
+  heartbeat, newcomer, group, claim), the raw `IsInGuild` / `IsInRaid` /
+  `IsInGroup` answers and the channels chosen; each message sent (kind,
+  channel, whisper target, size) or not sent because the player isn't a
+  warlock; each message heard (kind, channel, sender, size) and what became
+  of it: `ok`, `own` (the player's own guild or group message coming back),
+  `bad sender`, `not warlock` (with the class), `not accepted` (with whether
+  the sender is added and whether their dex was asked for) or `unreadable`;
+  every `recv` line carries the sender's last known SoulDex version (5.7),
+  and a version message's line its version;
+  a person newly listed and the channel they came by; people dropped for
+  their class; joining or leaving a guild; adding and removing by name. No
+  message's content is kept, only its first letter (its kind) and size.
 - **[call]** A secret value is never turned into text: `Log.value` writes
   `<secret>`. The text of another player's whisper is never kept (only
   SoulDex's own marker lines). Item and creature GUIDs are cut to their last
@@ -1846,6 +1869,15 @@ has been seen in game.
   for`, `pop popup shown` and `pop popup 1 s later` lines for it.
 - `/souldex log off`: the line count stops growing; `/souldex log on` starts
   it again. `/souldex log clear` empties it.
+- With the log on, `/reload` and wait a few seconds, then `/reload` again:
+  the log has a `net start` line with `inGuild=true` (in a guild), a `net
+  announce` line with `why="login"` and `channels={"GUILD"}`, a `net send`
+  line for it, and a `net recv` line with `result="own"` for it coming back.
+  Each announcement is a `send` of kind `S` then one of kind `V`. A
+  guildmate's SoulDex shows as `net recv` lines from them with
+  `result="ok"`; within 5 minutes one of kind `V` gives their version, and
+  their later lines carry it. On a character whose guildmates never see them, the
+  `announce` line's `inGuild` and `channels` say why.
 - In a beta or release, the "Diagnostic log" switch in the options is off and
   `/souldex log` says "off". Tick it: `/souldex log` says "on", and it stays on
   after `/reload`. `/souldex log off` unticks the switch while the options are
