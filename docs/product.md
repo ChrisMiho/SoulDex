@@ -97,6 +97,10 @@ These were the user's own calls. Change them only when the user asks:
 - In a raid SoulDex lists, a soul named this way fills its raid slot by name. A raid
   creature the list doesn't have, and any raid creature on a non-English client, is
   filed under Mobs > Raids.
+- In a TBD raid (no roster yet) every soul is filed under that raid, kept by its name.
+  When the roster ships, each such soul moves to its creature's slot on the next login
+  (a boss topped up to boss points); a name the roster lacks, or lists twice, stays as
+  it is, still under the raid.
 
 ### What is recorded
 

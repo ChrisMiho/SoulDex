@@ -100,7 +100,7 @@ At `PLAYER_LOGIN` the one-time rescore line prints if `takeRescoreNotice` says t
 | `mobs[name]` | `{ level/levels, classification, creatureType, family, points, bonus, places = { [zone] = { count, first, last, myLevel, x, y } } }` |
 | `places[zone]` | `{ group }`: "Eastern Kingdoms", "Kalimdor", "Other", "Raids" or "Dungeons" |
 | `players["Name-Realm"]` | `{ name, class, race, guild, count, first, last, firstLevel, lastLevel, points, bonus, places = { ... } }` |
-| `raids[npcID]` | `{ raidKey, instanceID, name, count, first, last, known, classification, ... }` |
+| `raids[npcID]` | `{ instanceID, name, count, first, last, myLevel, points, known, classification, ... }`; in a TBD raid the key can be `"<raidKey>:<name>"` (see Raid data) |
 | `unknown[zone]` | `{ count, first, last }` |
 | `milestones[id]` | the time it was earned |
 | `instances[raidKey]` | an instance ID learned in game for a TBD raid |
@@ -281,7 +281,8 @@ its own.)
   session, fails every waiting one, and prints one line.
 - **Raids by name:** with no GUID there is no NPC ID, so `Raids.idByName` finds the slot
   by exact name in the current raid's list (never a name listed twice). The ctx saved
-  with a held shard carries the instance type and ID for this.
+  with a held shard carries the instance type and ID for this. A TBD raid has no list,
+  so its souls are kept by name instead (see Raid data).
 - **Filling gaps:** creature type and family are secret in instances, so a whispered soul
   is saved without them; a later claim fills missing fields and tops up points, never
   lowering a soul's worth (`Dex` record paths).
@@ -414,6 +415,15 @@ repaints and redraws. Rarity, class, browse-blue and amber are hex on purpose.
   Summit (20, 13), marked `tbd` with no roster or instance ID (Blizzard's "World of
   Warcraft: Forever Raid Overview", news 24303009). When the data is known an entry gets
   `instanceID` and `mobs` and loses `tbd`. Forever dungeons, when planned, go here too.
+- **Souls kept by name.** Instances hide the GUID, so a TBD raid's souls have no NPC ID.
+  `Dex:raidSlot` keys them `raids["<raidKey>:<name>"]` (`known = false`); if the same
+  name is already saved under a number in that raid (a readable GUID), that slot is
+  used, and a claim with an NPC ID absorbs the name-keyed entry. `Dex:unseal` runs in
+  `Dex.new`: for each string key whose raid is no longer `tbd`, `Raids.idByName` picks
+  the slot (exact name, never one listed twice), points are topped up for a boss, and
+  the entry moves there or is merged in (counts summed, earliest first, latest last,
+  widest levels, highest points). Comm's `X` lines carry numeric IDs only, so friends
+  don't see name-kept souls until they move.
 - NPC ID is field 6 of `Creature-0-serverID-instanceID-zoneUID-npcID-spawnUID`.
 
 ## Dungeon data
