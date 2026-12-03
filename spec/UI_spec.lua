@@ -879,6 +879,13 @@ describe("UI", function()
 			{ time = 1100, myLevel = 20, zone = "Elwynn Forest", group = "Eastern Kingdoms", x = 1, y = 2 })
 	end
 
+	local function friendWithGuild()
+		local friend = ns.Dex.new({})
+		friend:recordPlayer({ name = "Kel", realm = "R", level = 30, class = "MAGE", race = "Orc", guild = "Zeal" },
+			{ time = 5, myLevel = 20, zone = "Durotar", group = "Kalimdor", x = 1, y = 2 })
+		return friend
+	end
+
 	it("the Group button switches the Players list to guilds; closing resets it", function()
 		loadVex()
 		ns.UI.toggle()
@@ -908,9 +915,11 @@ describe("UI", function()
 		ns.UI.setSearch("st");      assert.is_false(group.shown)
 		ns.UI.setSearch("");        assert.is_true(group.shown)
 		group.scripts.OnClick(group, "LeftButton") -- Guild
-		ns.UI.showDex(ns.Dex.new({}), "Morwen")
+		ns.UI.showDex(friendWithGuild(), "Morwen")
 		ns.UI.selectTab("Players")
 		assert.is_false(group.shown)
+		assert.is_truthy(shownRow("All classes"))
+		assert.is_nil(shownRow("All guilds"))
 	end)
 
 	it("the class and the guild selections are kept apart", function()
@@ -927,6 +936,8 @@ describe("UI", function()
 		local zeal = shownRow("Zeal")
 		zeal.scripts.OnClick(zeal, "LeftButton")
 		assert.is_true(shownRow("Zeal").sel.shown)
+		assert.is_truthy(shownRow("Vex"))
+		assert.is_nil(shownRow("Stab"))
 		group.scripts.OnClick(group, "RightButton") -- back to Class
 		assert.is_true(shownRow("Mage").sel.shown)
 		group.scripts.OnClick(group, "LeftButton")
@@ -1392,6 +1403,19 @@ describe("UI", function()
 		show.scripts.OnClick(show, "LeftButton")
 		ns.UI.refresh()
 		assert.equal(2, cards.n) -- closed
+	end)
+
+	it("stepping the Group button closes an open player card", function()
+		loadDb()
+		local cards = counting("playerCard")
+		ns.UI.toggle()
+		ns.UI.selectTab("Players")
+		ns.UI.openDetail("Stab-R")
+		assert.equal(1, cards.n)
+		local group = toolButton("Group:")
+		group.scripts.OnClick(group, "LeftButton")
+		ns.UI.refresh()
+		assert.equal(1, cards.n) -- closed, not drawn again
 	end)
 
 	it("typing a search keeps the left list's scroll; a search that moves tab resets it", function()

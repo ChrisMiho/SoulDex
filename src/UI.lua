@@ -465,7 +465,8 @@ local function drawFriends()
 end
 
 -- The toolbar. On Mobs, Players and Raids: the search box with its hint, and Sort and Show
--- with this tab's choices, each hidden when the tab has none and during a search; the
+-- (on your own Players tab, Group in Show's place) with this tab's choices, each hidden
+-- when the tab has none and during a search; the
 -- search box fills what they leave. On Me: the three view buttons. Empty on the others.
 local function drawToolbar()
 	local Browse, tab, browsing = ns.Browse, state.tab, state.owner ~= nil
@@ -1120,8 +1121,8 @@ local function build()
 	buildToolbar()
 	buildBody()
 	buildTabs()
-	-- Closing the window while browsing a friend: it reopens on your own dex. The search
-	-- and the Show choice end with it.
+	-- Closing the window while browsing a friend: it reopens on your own dex. The search,
+	-- the Show choice and the Group choice end with it.
 	frame:SetScript("OnHide", function()
 		closeDetail(true)
 		clearSearch()
