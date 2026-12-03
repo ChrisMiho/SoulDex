@@ -49,6 +49,9 @@ restart; `/reload` is enough otherwise). With the diagnostic log on, the log aft
   text line.
 - A boss you already have: +25 again, no popup. A player claimed again on a later day: +3
   once; the same day: nothing. A rare: +2 the same way.
+- Best day counts by local calendar day: claim a few souls before and after UTC midnight
+  (evening in the Americas) and the Me tab's Best day keeps them as one day; after local
+  midnight the day's count starts again. Right after updating, the old Best day stays.
 
 ## Hidden names (dungeons and raids)
 

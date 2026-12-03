@@ -5,6 +5,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Me tab: Best day now counts by your own calendar day, so an evening session no longer splits at UTC midnight. Today's count starts again after the update; your best day so far is kept.
+
 ## [1.8.2] - 2026-12-02
 
 - Friends tab: if a friend's dex stops arriving part-way (they pulled a boss, for one), pressing Browse dex again once it should have arrived asks for it again, and the sender is free to send it again straight away.

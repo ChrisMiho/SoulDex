@@ -47,11 +47,11 @@ local function notePlace(db, ctx)
 	end
 end
 
-local function noteDay(db, now)
-	if type(now) ~= "number" then
+local function noteDay(db, ctx)
+	local now, day = ctx.time, ctx.day
+	if type(now) ~= "number" or type(day) ~= "number" then
 		return
 	end
-	local day = ns.Points.day(now)
 	local today = db.today
 	if type(today) == "table" and type(today.day) == "number" and day < today.day then
 		return
@@ -81,7 +81,7 @@ end
 function methods:recordMob(info, ctx)
 	local db = self.db
 	notePlace(db, ctx)
-	noteDay(db, ctx.time)
+	noteDay(db, ctx)
 	local entry = db.mobs[info.name]
 	local isNew = entry == nil
 	local points, stars = 0, nil
@@ -138,7 +138,7 @@ end
 function methods:recordPlayer(info, ctx)
 	local db = self.db
 	notePlace(db, ctx)
-	noteDay(db, ctx.time)
+	noteDay(db, ctx)
 	local key = info.name .. "-" .. (info.realm or "")
 	local entry = db.players[key]
 	local isNew = entry == nil
@@ -190,7 +190,7 @@ end
 
 function methods:recordRaid(info, ctx, instanceID, npcID)
 	local db = self.db
-	noteDay(db, ctx.time)
+	noteDay(db, ctx)
 	local _, known = ns.Raids.find(instanceID, npcID)
 	local entry = db.raids[npcID]
 	local isNew = entry == nil
@@ -230,7 +230,7 @@ end
 function methods:recordUnknown(ctx)
 	local db = self.db
 	notePlace(db, ctx)
-	noteDay(db, ctx.time)
+	noteDay(db, ctx)
 	local entry = db.unknown[ctx.zone]
 	if not entry then
 		entry = { count = 0, first = ctx.time, group = ctx.group }

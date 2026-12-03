@@ -65,7 +65,7 @@ describe("Capture glue", function()
 		_G.UIParent = {}
 		_G.hooksecurefunc = function() end
 		_G.GameTooltip = {}
-		_G.date = function() return "10 Nov 2026" end
+		_G.date = function(fmt) return fmt == "%Y%j" and "2026314" or "10 Nov 2026" end
 		_G.time = function() return world.epoch end
 		_G.GetTime = function() return world.clock end
 		_G.C_Timer = {
@@ -2449,6 +2449,13 @@ describe("Capture glue", function()
 			assert.equal("Other", ctx.group)
 			assert.is_nil(ctx.myLevel)
 			assert.is_nil(ctx.x)
+		end)
+
+		it("buildContext gives the local calendar day as a number", function()
+			local ns = load()
+			assert.equal(2026314, ns.Capture.buildContext().day)
+			_G.date = function() return nil end
+			assert.is_nil(ns.Capture.buildContext().day)
 		end)
 
 		it("buildContext gives the instance name", function()

@@ -301,8 +301,10 @@ function Capture.buildContext()
 	local mapID = C_Map and num(call(C_Map.GetBestMapForUnit, "player"))
 	local continent = mapID and Capture.continentOf(mapID, mapInfo)
 	local zone = str(call(GetRealZoneText)) or str(call(GetZoneText)) or "Unknown"
+	local now = time()
 	local ctx = {
-		time = time(),
+		time = now,
+		day = tonumber(str(call(date, "%Y%j", now))),
 		myLevel = num(call(UnitLevel, "player")),
 		zone = zone,
 		group = Capture.groupFor(instanceType, continent),
