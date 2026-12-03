@@ -63,10 +63,11 @@ local state = {
 	friendsBuilder = nil,
 	search = "", -- the search box's text
 	filter = nil, -- the Show choice (nil = the first); not saved
+	group = nil, -- the Group choice on your Players tab (nil = Class); not saved
 }
 
 local frame, titleLeft, titleRight, divider, myDexButton, banner, bodyFrame, chipBar
-local searchBox, searchHint, sortButton, showButton
+local searchBox, searchHint, sortButton, showButton, groupButton
 local splitHandle, splitDrag
 local appliedSplit = LEFT_W -- the left list's width as it is drawn now
 local chip, rankFill, emblem
@@ -237,8 +238,18 @@ end
 
 local draw
 
+-- The grouping of the Players list on screen: "class" (the default) or "guild".
+local function groupNow()
+	local Browse = ns.Browse
+	return Browse.valid(Browse.groups(state.tab, state.owner ~= nil), state.group)
+end
+
 local function selectLeft(value)
-	state.sel[state.tab] = value
+	local key = state.tab
+	if key == "Players" and groupNow() == "guild" then
+		key = "PlayersGuild"
+	end
+	state.sel[key] = value
 	clearSearch()
 	closeDetail(true)
 	draw("select")
@@ -343,6 +354,17 @@ local function drawLists(dex, keepLeft, keepRight)
 			rightRows = { comparing and F.compareEmpty(filter) or F.note("No souls claimed yet. Go drain something.") }
 		elseif not search then
 			rightRows = filtered(F.mobRows(Browse.apply(Browse.mobs(dex, place, them), filter, sort)))
+		end
+	elseif tab == "Players" and groupNow() == "guild" then
+		local guilds = View.guilds(dex)
+		local guild = pickOrAll(guilds, "guild", state.sel.PlayersGuild)
+		state.sel.PlayersGuild = guild
+		leftRows = F.guildRows(guilds, guild, Browse.size(dex, "Players"))
+		if not guild then
+			rightRows = { F.note("No player souls yet.") }
+		elseif not search then
+			rightRows = filtered(F.playerRows(Browse.apply(Browse.guildPlayers(dex, guild), "all", sort),
+				RAID_CLASS_COLORS))
 		end
 	elseif tab == "Players" then
 		local classes = View.classes(shown)
@@ -461,14 +483,21 @@ local function drawToolbar()
 	setShown(searchHint, state.search == "")
 	setShown(sortButton, showSort)
 	setShown(showButton, showFilter)
+	local groups = Browse.groups(tab, browsing)
+	local showGroup = #groups > 0 and not searching
+	setShown(groupButton, showGroup)
+	if showGroup then
+		groupButton.label:SetText(F.toolLabel("group", Browse.valid(groups, state.group)))
+	end
 	if showSort then
 		sortButton.label:SetText(F.toolLabel("sort", sortFor(tab, browsing), browsing))
 	end
 	if showFilter then
 		showButton.label:SetText(F.toolLabel("show", Browse.valid(filters, state.filter), browsing))
 	end
-	-- Right to left: Show (anchored to the right edge), Sort, then the search box.
-	local edge = showFilter and showButton or nil
+	-- Right to left: Show or Group (never both; anchored to the right edge), Sort, then the
+	-- search box.
+	local edge = (showFilter and showButton) or (showGroup and groupButton) or nil
 	sortButton:ClearAllPoints()
 	if edge then
 		sortButton:SetPoint("RIGHT", edge, "LEFT", -TOOL_GAP, 0)
@@ -797,6 +826,18 @@ local function stepFilter(back)
 	draw("select")
 end
 
+-- Like stepFilter: the open card closes, its row may be one the new grouping leaves out.
+local function stepGroup(back)
+	unfocusSearch()
+	local list = ns.Browse.groups(state.tab, state.owner ~= nil)
+	if #list == 0 then
+		return
+	end
+	state.group = ns.Browse.step(list, state.group, back)
+	closeDetail(true)
+	draw("select")
+end
+
 local function buildToolbar()
 	local bar = CreateFrame("Frame", nil, frame)
 	bar:SetPoint("TOPLEFT", PAD, -(PAD + TITLE_H + 5))
@@ -835,10 +876,14 @@ local function buildToolbar()
 		stepFilter(button == "RightButton")
 	end)
 	showButton:SetPoint("RIGHT", 0, 0)
+	groupButton = UI.button(bar, "Group:", SHOW_W, 16, function(_, button)
+		stepGroup(button == "RightButton")
+	end)
+	groupButton:SetPoint("RIGHT", 0, 0)
 	sortButton = UI.button(bar, "Sort:", SORT_W, 16, function(_, button)
 		stepSort(button == "RightButton")
 	end)
-	for _, button in ipairs({ showButton, sortButton }) do
+	for _, button in ipairs({ showButton, groupButton, sortButton }) do
 		button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 	end
 
@@ -1080,7 +1125,7 @@ local function build()
 	frame:SetScript("OnHide", function()
 		closeDetail(true)
 		clearSearch()
-		state.filter = nil
+		state.filter, state.group = nil, nil
 		state.dex, state.owner, state.compare, state.savedAt = nil, nil, nil, nil
 	end)
 	frame:Hide()
@@ -1136,7 +1181,7 @@ function UI.showDex(dex, ownerName, savedAt)
 	end
 	closeDetail(true)
 	clearSearch()
-	state.filter = nil
+	state.filter, state.group = nil, nil
 	frame:Show()
 	draw("open")
 end
