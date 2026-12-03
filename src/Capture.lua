@@ -387,6 +387,8 @@ local function chatLocked()
 	return yes(C_ChatInfo and C_ChatInfo.InChatMessagingLockdown, true) or yes(IsEncounterInProgress, true)
 end
 
+Capture.chatLocked = chatLocked
+
 local function flag(fn, ...)
 	if type(fn) ~= "function" then
 		return nil

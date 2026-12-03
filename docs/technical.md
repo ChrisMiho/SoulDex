@@ -343,10 +343,27 @@ drop it. An entry that can't be encoded (no name, a negative number) is left out
 
 AceComm's progress callback passes on the game's answer for each piece: `false` or a
 result code other than 0 means refused. The callback can fire inside
-`SendCommMessage`, so state is set before sending. A refused summary broadcast is
-**owed**: sent again on `ADDON_RESTRICTION_STATE_CHANGED`, `ENCOUNTER_END`, leaving
-combat, or the next one-minute tick, still respecting the 30 s gap. Whispered answers
-and dex transfers are not retried (the asker's own timeout covers them).
+`SendCommMessage`, so state is set before sending.
+
+The lock is checked before sending, with the same test as guild announcements
+(`Capture.chatLocked`: `InChatMessagingLockdown` or `IsEncounterInProgress`, a secret
+answer counting as locked), because the game may drop a message during a lockdown
+without reporting it. Ordinary combat outside an encounter or Mythic+ doesn't lock chat.
+While locked:
+
+- A broadcast (summary and version) is **owed** without being sent. A broadcast the game
+  refused (either message) is owed too. It goes out on `ADDON_RESTRICTION_STATE_CHANGED`,
+  `ENCOUNTER_END`, leaving combat, or the next one-minute tick, still respecting the
+  30 s gap.
+- Added friends aren't polled (`Q`).
+- A `Q` answer is owed to its asker, as is one the game refused; owed answers go out on
+  the same events and tick, and are dropped after 300 s. The version whisper that
+  follows a first answer waits for the asker's next `Q`.
+- A dex request (`R`) is ignored and not counted against the reply limits; the asker's
+  own retry covers it. A dex transfer cut off part-way isn't resumed either.
+
+Every `send` and `sent` log line carries `locked`; a held broadcast logs
+`announce held`, an owed answer `answer owed`, an ignored request `dex held`.
 
 ### Store and rules
 
