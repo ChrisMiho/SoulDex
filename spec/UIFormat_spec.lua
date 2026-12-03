@@ -1,9 +1,9 @@
 describe("UIFormat", function()
-	local F
+	local F, nsBase
 
 	before_each(function()
-		local ns = LoadAddonFile("src/Rarity.lua", LoadAddonFile("src/Themes.lua"))
-		F = LoadAddonFile("src/UIFormat.lua", LoadAddonFile("src/Browse.lua", LoadAddonFile("src/View.lua", ns))).UIFormat
+		nsBase = LoadAddonFile("src/Rarity.lua", LoadAddonFile("src/Themes.lua"))
+		F = LoadAddonFile("src/UIFormat.lua", LoadAddonFile("src/Browse.lua", LoadAddonFile("src/View.lua", nsBase))).UIFormat
 	end)
 
 	describe("applyTheme", function()
@@ -159,6 +159,31 @@ describe("UIFormat", function()
 			assert.equal("*", rows[1].value)
 			assert.is_true(rows[1].selected)
 			assert.equal(F.COLORS.GOOD, rows[2].rightColor)
+		end)
+
+		it("guild rows: All guilds first, No guild muted", function()
+			local rows = F.guildRows({ { guild = "Zeal", count = 2 }, { guild = nsBase.View.NO_GUILD, count = 1 } }, "Zeal", 3)
+			assert.equal("All guilds", rows[1].text)
+			assert.equal("3", rows[1].right)
+			assert.equal("*", rows[1].value)
+			assert.is_false(rows[1].selected)
+			assert.same({ text = "Zeal", color = F.COLORS.TEXT, right = "2", value = "Zeal", selected = true }, rows[2])
+			assert.equal("No guild", rows[3].text)
+			assert.equal(F.COLORS.MUTED, rows[3].color)
+			assert.equal(nsBase.View.NO_GUILD, rows[3].value)
+			assert.same({}, F.guildRows({}, nil, 0))
+		end)
+
+		it("player rows take class colours when given them", function()
+			local colors = { ROGUE = { colorStr = "fffff569", r = 1, g = 0.96, b = 0.41 } }
+			local row = F.playerRows({ { key = "Stab-R", name = "Stab", class = "ROGUE", count = 1 } }, colors)[1]
+			assert.equal(F.classHex("ROGUE", colors), row.color)
+			assert.equal(F.COLORS.TEXT, F.playerRows({ { key = "Stab-R", name = "Stab", class = "ROGUE", count = 1 } })[1].color)
+		end)
+
+		it("labels the Group button", function()
+			assert.equal("Group: Class", F.toolLabel("group", "class"))
+			assert.equal("Group: Guild", F.toolLabel("group", "guild"))
 		end)
 
 		it("colours compared mob rows by side", function()
