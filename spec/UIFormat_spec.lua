@@ -468,8 +468,19 @@ describe("UIFormat", function()
 			assert.equal("\195\1511", card.lines[2].right)
 			local bare = F.playerCard({ name = "Cid", levelRace = "", places = {} }, os.date, nil, nil)
 			assert.is_nil(bare.sub)
+			assert.same({}, bare.lines)
 			assert.equal("Guild | " .. F.DASH, cells(bare)[2])
 		end)
+	end)
+
+	it("puts a fought player's fights above their places", function()
+		local card = F.playerCard({
+			name = "Stab", places = { { zone = "Duskwood", count = 1 } },
+			fights = { fights = 7, wins = 4, losses = 2 },
+		}, os.date, nil, nil)
+		assert.equal("Fights", card.lines[1].text)
+		assert.equal("\195\1517  4 won \194\183 2 lost", card.lines[1].right)
+		assert.equal("Duskwood", card.lines[2].text)
 	end)
 
 	describe("milestone groups", function()

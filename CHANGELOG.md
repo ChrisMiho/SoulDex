@@ -5,6 +5,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- PvP fights: SoulDex now counts your fights, wins and losses against players whose soul you have claimed, shown on their card and as Rival, Most beaten and Toughest foe in the Me tab's PvP view. Fights with someone you claim within the next 24 hours count too.
+
 ## [1.8.2] - 2026-12-02
 
 - Friends tab: if a friend's dex stops arriving part-way (they pulled a boss, for one), pressing Browse dex again once it should have arrived asks for it again, and the sender is free to send it again straight away.

@@ -28,6 +28,7 @@ src\Rarity.lua
 src\Ranks.lua
 src\Flavour.lua
 src\Dex.lua
+src\Fights.lua
 src\Milestones.lua
 src\View.lua
 src\Comm.lua
@@ -38,6 +39,7 @@ src\Whisper.lua
 src\Shards.lua
 src\Toast.lua
 src\Capture.lua
+src\FightWatch.lua
 src\Tooltip.lua
 src\UIFormat.lua
 src\UIList.lua

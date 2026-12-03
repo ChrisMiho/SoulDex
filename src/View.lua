@@ -411,6 +411,7 @@ function View.playerDetail(dex, key)
 		lastLevel = player.lastLevel,
 		points = dex:worth(player, true),
 		places = places,
+		fights = ns.Fights and ns.Fights.summary(player) or nil,
 	}
 end
 
@@ -665,8 +666,21 @@ local function pvpCard(dex, browsing)
 	local souls = 0
 	local classCounts, raceCounts, guildCounts, zoneCounts = {}, {}, {}, {}
 	local nemesis, latest
+	local rival, beaten, foe
+	local function most(best, name, n, class)
+		if n and n > 0 and (not best or n > best.count or (n == best.count and name < best.name)) then
+			return { name = name, count = n, class = class }
+		end
+		return best
+	end
 	for key, player in pairs(dex.db.players) do
 		local name, count = player.name or key, player.count or 0
+		local fought = ns.Fights and ns.Fights.summary(player)
+		if fought then
+			rival = most(rival, name, fought.fights, player.class)
+			beaten = most(beaten, name, fought.wins, player.class)
+			foe = most(foe, name, fought.losses, player.class)
+		end
 		souls = souls + count
 		add(classCounts, player.class, count)
 		add(raceCounts, player.race, count)
@@ -681,6 +695,9 @@ local function pvpCard(dex, browsing)
 	end
 	local function classRecord(label, class, count)
 		return { label = label, class = class, count = count, isClass = class ~= nil or nil }
+	end
+	local function foughtRecord(label, best)
+		return { label = label, name = best and best.name, count = best and best.count, class = best and best.class }
 	end
 	local unsent = browsing and DASH or nil
 	return {
@@ -702,6 +719,9 @@ local function pvpCard(dex, browsing)
 			{ label = "PvP ground", text = countedText(topOf(zoneCounts)) },
 			{ label = "Latest player", name = latest and latest.name, time = latest and latest.time,
 				class = latest and latest.class },
+			foughtRecord("Rival", rival),
+			foughtRecord("Most beaten", beaten),
+			foughtRecord("Toughest foe", foe),
 		},
 	}
 end

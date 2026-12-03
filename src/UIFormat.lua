@@ -446,11 +446,18 @@ function F.mobCard(d, fmt)
 	}
 end
 
+function F.fightsText(f)
+	return F.countText(f.fights) .. "  " .. f.wins .. " won" .. DOT .. f.losses .. " lost"
+end
+
 function F.playerCard(d, fmt, classColors, classNames)
 	local className = d.class and d.class ~= "" and F.className(d.class, classNames) or nil
 	local firstLv = d.firstLevel and ("Lv " .. d.firstLevel) or nil
 	local lastLv = d.lastLevel and ("Lv " .. d.lastLevel) or nil
 	local lines = {}
+	if d.fights then
+		lines[1] = { text = "Fights", color = C.HEADER, right = F.fightsText(d.fights) }
+	end
 	for _, p in ipairs(d.places or {}) do
 		lines[#lines + 1] = {
 			text = p.zone,

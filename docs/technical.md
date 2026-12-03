@@ -49,6 +49,7 @@ this page in the same change when the "why" changes.
 | `Catch` | The capture window (which kill a new shard belongs to) |
 | `Whisper` | The soul-name whisper: tokens, reply parsing, ask decisions, the pending queue, marker repair |
 | `Shards` | The item-GUID → soul map and its clean-up |
+| `Fights` | PvP fights with claimed players: live fights, results, the pending cache and its expiry, honor-kill parsing |
 | `UIFormat` | Line descriptors, cards, colours (`COLORS`), text helpers for the window |
 
 **Game-facing modules** hold frames, events, timers, chat and every WoW call:
@@ -58,6 +59,7 @@ this page in the same change when the "why" changes.
 | `DebugLog` | The `SoulDexLog` table, `ns.log`, `/souldex log`, log-only events |
 | `Toast` | The new-soul and rank-up popups (its text builders are pure and tested) |
 | `Capture` | Secret-value guards, spell events, bag scans, recording, popups and sounds after a claim, guild announcements, the soul-name whisper wiring |
+| `FightWatch` | Fight detection: combat, target and death events feeding `Fights`; hands pending fights to a claimed player (an `onCatch` hook) |
 | `Tooltip` | Shard tooltips and the unit tooltip line |
 | `UIList` | The pooled scrolling list and the painting helpers (theme-aware) |
 | `UI` | The window: title bar, toolbar, tabs, lists, Me tab, browsing |
@@ -95,7 +97,8 @@ with raid markers are repaired → `ns.onLoaded` hooks → event wiring. One sec
 |-----|-------|
 | `mobs[name]` | `{ level/levels, classification, creatureType, family, points, bonus, places = { [zone] = { count, first, last, myLevel, x, y } } }` |
 | `places[zone]` | `{ group }`: "Eastern Kingdoms", "Kalimdor", "Other", "Raids" or "Dungeons" |
-| `players["Name-Realm"]` | `{ name, class, race, guild, count, first, last, firstLevel, lastLevel, points, bonus, places = { ... } }` |
+| `players["Name-Realm"]` | `{ name, class, race, guild, count, first, last, firstLevel, lastLevel, points, bonus, places = { ... }, fights, wins, losses, fought }` (the last four only once fought) |
+| `pendingFights["Name-Realm"]` | `{ name, first, last, fights, wins, losses }`: fights with players not yet claimed, kept 24 h after `last` |
 | `raids[npcID]` | `{ raidKey, instanceID, name, count, first, last, known, classification, ... }` |
 | `unknown[zone]` | `{ count, first, last }` |
 | `milestones[id]` | the time it was earned |
@@ -276,6 +279,40 @@ the player isn't (yet) in a guild, survive a reload, expire after an hour, are c
 `ADDON_RESTRICTION_STATE_CHANGED`, `ENCOUNTER_END`, leaving combat or the next login.
 A tail from `Flavour.announce` is added unless the whole would pass 255 bytes.
 
+## PvP fights (`Fights`, `FightWatch`)
+
+Fights are kept only for players with a soul in the dex; SoulDex is not a PvP tracker.
+With no combat log, a fight is pieced together from what stays readable in the open
+world:
+
+- **Start:** in combat (`UnitAffectingCombat("player")` or `InCombatLockdown`), the
+  target is a player, `UnitCanAttack` is true, not of your own faction (a same-faction
+  duel), and in combat itself or targeting you (`targettarget`). Checked at
+  `PLAYER_REGEN_DISABLED`, `PLAYER_TARGET_CHANGED` and the player's
+  `UNIT_SPELLCAST_SUCCEEDED`. The name comes from `Capture.readUnit`, so the key is the
+  dex's `Name-Realm`. Anyone you never target is never fought; a hidden name (instances,
+  battlegrounds) starts nothing.
+- **Win:** the fought target reads `UnitIsDeadOrGhost` (on `UNIT_HEALTH` / `UNIT_FLAGS`
+  for `target`, and at combat end), or `CHAT_MSG_COMBAT_HONOR_GAIN` names them
+  (`Fights.honorName` against `COMBATLOG_HONORGAIN`; the honor line has no realm, so
+  your own realm is used). A death up to `Fights.LINGER` (10 s) after the fight closed
+  still counts. It means "died while you fought", not your killing blow.
+- **Loss:** `PLAYER_DEAD` with exactly one live fight. Two or more names nobody.
+- **End:** `PLAYER_REGEN_ENABLED` closes every live fight; `PLAYER_LOGOUT` (also fired by
+  `/reload`) saves open ones, since saved variables are written only then. A crash loses
+  the session's fights, as it loses everything else since the last save.
+- **Where it goes:** a closed fight with a claimed player adds to `fights`, `wins`,
+  `losses` and `fought` on the dex entry. Otherwise it goes to `pendingFights`, which
+  survives reloads and relogs. When that player's soul is claimed, the `onCatch` hook
+  moves the pending counts onto the new entry (the claiming fight itself closes after
+  the claim and lands on the entry directly). Pending rows expire 24 h after their last
+  fight (`Fights.TTL`), at most 100 are kept (oldest dropped, `Fights.CAP`), and a row
+  whose player is already in the dex is merged at the next purge. Purges run at load and
+  after each closed fight.
+- Fights earn no points and are not sent to Friends.
+- Log category `pvp`: fight starts and ends (with where it was kept), skips and why,
+  deaths, honor kills, merges and purges.
+
 ## Friends (`Net`, `Comm`, `Friends`)
 
 ### Wire format
@@ -347,7 +384,7 @@ player's choice overrides. Off, nothing is written and the log-only events are i
 A line is `<clock> <uptime.ms> <cat> <msg> key=value ...`. Secret values are written
 `<secret>`, never turned into text; another player's whisper text is never kept; GUIDs
 are cut to their last two parts; message contents are reduced to kind and size.
-Categories include `sess`, `cast`, `ask`, `bag`, `shard`, `rec`, `pop`, `tip`, `net`
+Categories include `sess`, `cast`, `ask`, `bag`, `shard`, `rec`, `pop`, `tip`, `pvp`, `net`
 (`start`, `announce`, `send`, `sent`, `recv` with a `result`). Tooltip lines are
 throttled to one per shard or unit every 5 s. The log is the main tool for working out
 in-game problems: after the player reloads, read `SoulDex.lua` in the character's
