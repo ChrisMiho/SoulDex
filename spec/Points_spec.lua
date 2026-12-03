@@ -1,8 +1,30 @@
 describe("Points", function()
-	local Points
+	local Points, ns
+
+	local function roccor(extra)
+		local e = { name = "Lord Roccor", classification = "elite", points = 5, count = 10,
+			places = { ["Blackrock Depths"] = { count = 10 } } }
+		for k, v in pairs(extra or {}) do
+			e[k] = v
+		end
+		return e
+	end
 
 	before_each(function()
-		Points = LoadAddonFile("src/Points.lua").Points
+		ns = {
+			DungeonData = {
+				{
+					key = "BRD",
+					name = "Blackrock Depths",
+					zone = "Blackrock Depths",
+					instanceID = 230,
+					bosses = { { id = 9025, name = "Lord Roccor" } },
+				},
+			},
+		}
+		LoadAddonFile("src/Dungeons.lua", ns)
+		ns.Dungeons.reset()
+		Points = LoadAddonFile("src/Points.lua", ns).Points
 	end)
 
 	it("scores normal, minus and unknown mobs as 1", function()
@@ -28,36 +50,54 @@ describe("Points", function()
 		assert.equal(25, Points.forMob("elite", true))
 	end)
 
+	it("scores dungeon bosses as 15 at least", function()
+		assert.equal(15, Points.forMob("elite", false, true))
+		assert.equal(15, Points.forMob("rare", false, true))
+		assert.equal(15, Points.forMob(nil, false, true))
+		assert.equal(25, Points.forMob("worldboss", false, true))
+		assert.equal(25, Points.forMob("elite", true, true))
+	end)
+
 	it("scores players as 10", function()
 		assert.equal(10, Points.PLAYER)
 	end)
 
 	describe("repeat claims", function()
-		it("counts stars at 10, 25, 50, 100, 250, 500, 750 and 1000, then one every 500", function()
-			local want = { [0] = 0, [9] = 0, [10] = 1, [24] = 1, [25] = 2, [50] = 3, [100] = 4, [250] = 5, [499] = 5,
-				[500] = 6, [749] = 6, [750] = 7, [999] = 7, [1000] = 8, [1499] = 8, [1500] = 9, [2000] = 10,
-				[5200] = 16 }
+		it("counts stars at the twelve steps, then one every 250", function()
+			local want = { [0] = 0, [4] = 0, [5] = 1, [9] = 1, [10] = 2, [25] = 3, [50] = 4, [100] = 5, [150] = 6,
+				[200] = 7, [300] = 8, [400] = 9, [500] = 10, [750] = 11, [999] = 11, [1000] = 12, [1249] = 12,
+				[1250] = 13, [1500] = 14, [3000] = 20 }
 			for count, stars in pairs(want) do
 				assert.equal(stars, Points.stars(count), count)
 			end
 		end)
 
 		it("knows where the current star began and the next comes", function()
-			assert.same({ 0, 10 }, { Points.starSpan(0) })
-			assert.same({ 10, 25 }, { Points.starSpan(12) })
-			assert.same({ 500, 750 }, { Points.starSpan(749) })
+			assert.same({ 0, 5 }, { Points.starSpan(0) })
+			assert.same({ 5, 10 }, { Points.starSpan(7) })
 			assert.same({ 750, 1000 }, { Points.starSpan(999) })
-			assert.same({ 1000, 1500 }, { Points.starSpan(1000) })
-			assert.same({ 2000, 2500 }, { Points.starSpan(2499) })
+			assert.same({ 1000, 1250 }, { Points.starSpan(1000) })
+			assert.same({ 1250, 1500 }, { Points.starSpan(1499) })
 		end)
 
-		it("adds up star points, doubled for elites", function()
-			assert.equal(0, Points.starPoints(0, "normal"))
-			assert.equal(1, Points.starPoints(1, "normal"))
-			assert.equal(28, Points.starPoints(7, "normal"))
-			assert.equal(38, Points.starPoints(8, "normal"))
-			assert.equal(48, Points.starPoints(10, "normal"))
-			assert.equal(76, Points.starPoints(8, "elite"))
+		it("adds up star points, times the weight", function()
+			local want = { [0] = 0, [1] = 2, [2] = 5, [3] = 13, [4] = 25, [5] = 50, [8] = 150, [10] = 250,
+				[12] = 500, [14] = 750 }
+			for stars, points in pairs(want) do
+				assert.equal(points, Points.starPoints(stars), stars)
+			end
+			assert.equal(10, Points.starPoints(1, 5))
+			assert.equal(2500, Points.starPoints(12, 5))
+		end)
+
+		it("weighs stars by the kind of soul", function()
+			assert.equal(1, Points.starWeight({ classification = "normal" }))
+			assert.equal(1, Points.starWeight({ classification = "minus" }))
+			assert.equal(1, Points.starWeight({}))
+			assert.equal(5, Points.starWeight({ classification = "elite" }))
+			assert.equal(5, Points.starWeight({ classification = "rare" }))
+			assert.equal(5, Points.starWeight({ classification = "rareelite" }))
+			assert.equal(5, Points.starWeight(roccor({ classification = "normal" })))
 		end)
 
 		it("picks the rule by the kind of soul", function()
@@ -69,6 +109,56 @@ describe("Points", function()
 			assert.equal("boss", Points.rule({ classification = "worldboss", points = 25 }))
 			assert.equal("boss", Points.rule({ classification = "elite", points = 25 }))
 			assert.equal("mastery", Points.rule({ classification = "elite", points = 65 }, true))
+			assert.equal("daily", Points.rule(roccor()))
+			assert.equal("boss", Points.rule(roccor({ classification = "worldboss" })))
+		end)
+
+		it("raises a dungeon boss to 15 unless flat", function()
+			assert.is_true(Points.isDungeonBoss(roccor()))
+			assert.equal(15, Points.base(roccor()))
+			assert.equal(5, Points.base(roccor(), true))
+			assert.equal(10, Points.base({ classification = "rare", points = 10 }))
+		end)
+
+		it("treats nothing as a dungeon boss without the dungeon module", function()
+			ns.Dungeons = nil
+			assert.is_false(Points.isDungeonBoss(roccor()))
+			assert.equal(5, Points.base(roccor()))
+		end)
+
+		it("values a soul by its rule", function()
+			assert.equal(40, Points.mobWorth(roccor()))
+			assert.equal(24, Points.mobWorth({ classification = "rare", points = 10, bonus = 4, count = 5 }))
+			assert.equal(501, Points.mobWorth({ classification = "normal", points = 1, count = 1000 }))
+			assert.equal(2505, Points.mobWorth({ classification = "elite", points = 5, count = 1000 }))
+			assert.equal(30, Points.mobWorth(roccor({ places = { ["Searing Gorge"] = { count = 10 } } })))
+		end)
+
+		it("pays a daily bonus on a later day", function()
+			local e = { classification = "rare", points = 10, count = 3 }
+			assert.equal(10, Points.again(e, 2, 10 * 86400, 11 * 86400))
+			assert.equal(10, e.bonus)
+			assert.equal(0, Points.again(e, 2, 11 * 86400, 11 * 86400 + 5))
+			assert.equal(0, Points.again(e, 2, 11 * 86400, 10 * 86400))
+		end)
+
+		it("adds the star gain to the daily bonus", function()
+			local e = { classification = "rare", points = 10, count = 5 }
+			local gain, stars = Points.again(e, 4, 10 * 86400, 11 * 86400)
+			assert.equal(20, gain)
+			assert.equal(1, stars)
+		end)
+
+		it("pays a player 3 on a later day", function()
+			local e = { points = 10, count = 2 }
+			assert.equal(3, Points.again(e, 1, 10 * 86400, 11 * 86400, true))
+		end)
+
+		it("pays the star gain of an elite", function()
+			local e = { classification = "elite", points = 5, count = 10 }
+			local gain, stars = Points.again(e, 9)
+			assert.equal(15, gain)
+			assert.equal(2, stars)
 		end)
 
 		it("counts claims per place or from one count", function()
