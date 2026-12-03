@@ -212,6 +212,19 @@ function Net.versionNotice(theirs, mine, told)
 	return "A newer SoulDex is out: " .. Version.display(theirs) .. ". You have " .. Version.display(mine) .. "."
 end
 
+-- How a send ended, for the log: nil while more pieces of the message are still to go
+-- out. result is what AceComm passes on from the game: false or a result code other
+-- than 0 when the game refused the piece, true, 0 or nothing when it took it.
+function Net.sendOutcome(sent, total, result)
+	if result == false or (type(result) == "number" and result ~= 0) then
+		return "failed"
+	end
+	if type(sent) == "number" and type(total) == "number" and sent >= total then
+		return "ok"
+	end
+	return nil
+end
+
 -- Drops entries of t (key -> GetTime()) older than age seconds.
 function Net.forgetOlder(t, now, age)
 	for key, at in pairs(t) do
@@ -443,8 +456,20 @@ local function send(msg, distribution, target, prio, callback, arg)
 		log("send skipped", { kind = msg:sub(1, 1), to = distribution, target = target, class = classToken("player") })
 		return
 	end
-	log("send", { kind = msg:sub(1, 1), to = distribution, target = target, bytes = #msg })
-	Net:SendCommMessage(Comm.PREFIX, msg, distribution, target, prio, callback, arg)
+	local kind = msg:sub(1, 1)
+	log("send", { kind = kind, to = distribution, target = target, bytes = #msg })
+	-- "send" is the message being queued; "sent" is the game's answer once it went out
+	-- (or was refused), which is what tells a lost guild message from an unsent one.
+	local function pieceDone(a, sent, total, result)
+		local outcome = Net.sendOutcome(sent, total, result)
+		if outcome then
+			log("sent", { kind = kind, to = distribution, target = target, result = outcome, code = result })
+		end
+		if callback then
+			callback(a, sent, total, result)
+		end
+	end
+	Net:SendCommMessage(Comm.PREFIX, msg, distribution, target, prio, pieceDone, arg)
 end
 
 local function whisper(msg, target, prio, callback, arg)
@@ -673,7 +698,11 @@ end
 
 -- AceComm callback (RegisterComm's default method name, called as Net:OnCommReceived).
 function Net.OnCommReceived(_, prefix, message, distribution, sender)
-	if prefix ~= Comm.PREFIX or type(message) ~= "string" or type(sender) ~= "string" or not ns.db then
+	if prefix ~= Comm.PREFIX or not ns.db then
+		return
+	end
+	if type(message) ~= "string" or type(sender) ~= "string" then
+		log("recv", { via = distribution, result = "bad message" })
 		return
 	end
 	local kind = message:sub(1, 1)

@@ -112,6 +112,18 @@ describe("Net", function()
 			assert.same({ Bob = 95 }, t)
 		end)
 
+		it("tells how a send ended, once it has", function()
+			assert.is_nil(Net.sendOutcome(100, 300, nil)) -- more pieces to come
+			assert.is_nil(Net.sendOutcome(100, 300, true))
+			assert.equal("ok", Net.sendOutcome(300, 300, nil))
+			assert.equal("ok", Net.sendOutcome(300, 300, true))
+			assert.equal("ok", Net.sendOutcome(300, 300, 0))
+			-- AceComm passes the game's answer on as false, or as its result code
+			assert.equal("failed", Net.sendOutcome(300, 300, false))
+			assert.equal("failed", Net.sendOutcome(100, 300, false))
+			assert.equal("failed", Net.sendOutcome(300, 300, 5))
+		end)
+
 		it("broadcasts to the guild and the group", function()
 			assert.same({}, Net.channels(false, false, false))
 			assert.same({ "GUILD" }, Net.channels(true, false, false))
@@ -313,9 +325,9 @@ describe("Net", function()
 					target.SendCommMessage = function(_, prefix, text, dist, target2, prio, callback, arg)
 						local m = { prefix = prefix, text = text, dist = dist, target = target2, prio = prio }
 						-- like AceComm: callback(arg, bytes sent so far, bytes in all)
-						m.progress = function(bytes)
+						m.progress = function(bytes, result)
 							if callback then
-								callback(arg, bytes, #text)
+								callback(arg, bytes, #text, result)
 							end
 						end
 						sent[#sent + 1] = m
@@ -855,6 +867,33 @@ describe("Net", function()
 				assert.is_false(f.inGroup)
 				assert.same({ "GUILD" }, f.channels)
 				assert.is_not_nil(line("send", function(s) return s.kind == "S" and s.to == "GUILD" end))
+			end)
+
+			it("logs how each send ended, as the game reported it", function()
+				start()
+				login()
+				local guild
+				for _, m in ipairs(sent) do
+					if m.dist == "GUILD" and m.text:sub(1, 1) == "S" then
+						guild = m
+					end
+				end
+				local function failed(f) return f.result == "failed" end
+				assert.is_nil(line("sent", failed))
+				guild.progress(#guild.text, false)
+				local f = line("sent", failed)
+				assert.equal("S", f.kind)
+				assert.equal("GUILD", f.to)
+				assert.equal("failed", f.result)
+				assert.is_false(f.code)
+			end)
+
+			it("logs a message that arrived with no readable sender", function()
+				start()
+				ns.Net:OnCommReceived("SoulDex", summary(4), "GUILD", nil)
+				local f = line("recv")
+				assert.equal("bad message", f.result)
+				assert.equal("GUILD", f.via)
 			end)
 
 			it("logs a secret guild answer as it came, and no channel", function()

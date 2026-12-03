@@ -1144,9 +1144,14 @@ once). It is saved by the game at logout and `/reload`, like the dex.
   heartbeat, newcomer, group, claim), the raw `IsInGuild` / `IsInRaid` /
   `IsInGroup` answers and the channels chosen; each message sent (kind,
   channel, whisper target, size) or not sent because the player isn't a
-  warlock; each message heard (kind, channel, sender, size) and what became
+  warlock, and how each send ended once the game answered (`sent`, with
+  `ok` or `failed` and the game's raw answer; added after 1.8.0-beta.1: that
+  guild member answered whispers, yet nothing of his was heard on the guild
+  channel, and only this tells a message the game refused from one that
+  went out and was lost); each message heard (kind, channel, sender, size) and what became
   of it: `ok`, `own` (the player's own guild or group message coming back),
-  `bad sender`, `not warlock` (with the class), `not accepted` (with whether
+  `bad sender`, `bad message` (no readable text or sender at all),
+  `not warlock` (with the class), `not accepted` (with whether
   the sender is added and whether their dex was asked for) or `unreadable`;
   every `recv` line carries the sender's last known SoulDex version (5.7),
   and a version message's line its version;
