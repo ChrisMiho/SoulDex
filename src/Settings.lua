@@ -89,6 +89,27 @@ function Settings.normalise(t)
 	return result
 end
 
+-- The minimap button's saved table (db.minimap), in the shape LibDBIcon reads and writes:
+-- hide = true while the button is switched off, minimapPos = its place on the ring in
+-- degrees (0-360; missing: where the library puts it). The same table comes back so the
+-- library keeps writing into the saved one; a damaged field is dropped, a missing or
+-- damaged table becomes a new one.
+function Settings.minimap(t)
+	if type(t) ~= "table" then
+		return {}
+	end
+	if t.hide ~= true then
+		t.hide = nil
+	end
+	local pos = t.minimapPos
+	if type(pos) ~= "number" or pos ~= pos or pos == math.huge or pos == -math.huge then
+		t.minimapPos = nil
+	else
+		t.minimapPos = pos % 360
+	end
+	return t
+end
+
 -- Words that are a whole command, and words that need something after them.
 local BARE = { options = true, help = true, version = true, reset = true, test = true, log = true }
 local WITH_ARG = { add = true, remove = true, find = true, scale = true, log = true }

@@ -5,6 +5,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- A SoulDex button on the minimap: click to open the window, right-click for options, drag it round the edge. Minimap-button bags and broker bars pick it up like other addons' buttons. Untick "Minimap button" in the options to hide it.
 - The Me tab has three views: All, Mobs and PvP. Mobs adds your top and rarest creature type; PvP adds your most and least claimed class, most claimed race and guild, and where you take the most player souls.
 - Search box on the Mobs, Players and Raids tabs: type part of a name to find any soul in the dex on screen, your own or a friend's.
 - Sort and Show buttons on the Mobs and Players lists: order by name, most claimed, newest or rarest, and show only rares and elites or only mastered souls. Your sort is remembered.

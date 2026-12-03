@@ -59,10 +59,12 @@ this document are marked **[call]**, and the user should check them.
   The nine new 5-player dungeons are still out and get their own plan; their
   catches stay under Mobs > Dungeons.
 - No points for repeat catches. **[user]**
-- No minimap button of its own. **[call]** Opened with `/souldex`.
-  (changed after 1.3.0: review of standard addon comforts.) SoulDex is listed
-  in the game's own addon list by the minimap (the addon compartment), and has
-  a key binding; neither adds anything to the screen (7).
+- ~~No minimap button of its own.~~ (changed after 1.8.0-beta.1: guild
+  members asked for one. **[user: "theyre asking for the map icon ... add that
+  ornament to the map like other popular addons"]**) SoulDex has a minimap
+  button (LibDBIcon), which can be switched off (7). It is also listed in the
+  game's own addon list by the minimap (the addon compartment) and has a key
+  binding (7).
 - No other WoW clients (Retail, other Classic versions). **[call]**
 
 ### Anti-goals (would be a failure even if it works)
@@ -1180,6 +1182,17 @@ choice of which is the builder's. **[call]**)
   compartment, through `## AddonCompartmentFunc` in the `.toc`), with the top
   rank's emblem as its icon: a click opens or closes the window, a right-click
   the options. Its tooltip shows the version, your rank and score.
+- A **minimap button** (added after 1.8.0-beta.1, **[user]**): the same
+  emblem on the minimap's edge, drawn by LibDBIcon from a LibDataBroker
+  launcher named "SoulDex", the way most addons draw theirs, so minimap-button
+  bags and broker bars (Titan Panel and the like) pick it up too. **[call]**
+  Click and right-click do what the addon-list entry does, and its tooltip is
+  the same. Drag it round the edge; its place is saved per character in
+  `db.minimap.minimapPos` (degrees). The "Minimap button" switch (below) hides
+  it; `db.minimap.hide` is `true` while it is hidden. A damaged value is
+  dropped at load (`Settings.minimap`). The libraries come through `.pkgmeta`
+  like Ace3's: LibDataBroker-1.1 from git, LibDBIcon-1.0 from CurseForge's
+  Subversion server, so a build needs `svn` installed.
 - The settings are also a page of the game's own Settings window (Options >
   AddOns > SoulDex), with the same controls as the small panel; both stay in
   step. A client without that API keeps only the small panel.
@@ -1204,6 +1217,9 @@ left out if the dex isn't loaded yet). The settings:
   behaviour is now always on. A saved value for either is dropped at load.)
 - "Soul collected" on tooltips on/off, **on** by default (added after 1.5.0):
   the unit tooltip line (6.3a).
+- "Minimap button" on/off, **on** by default (added after 1.8.0-beta.1): shows
+  or hides the minimap button at once. Not a `db.settings` key: LibDBIcon
+  keeps its own table, `db.minimap`.
 - "Diagnostic log", on or off as 6.7 says (off in betas and releases): the
   log's own switch, not a `db.settings` key, kept in step with
   `/souldex log on|off`. Its (i) tooltip: it helps track down a soul that came
@@ -1522,7 +1538,7 @@ One list, grouped by feature. Enable script errors first, then `/reload`.
   Bind a key: it opens and closes the window. If the header reads
   `BINDING_HEADER_SOULDEX` or the entry is missing, report it.
 - The game's Settings window (Esc > Options > AddOns) has a SoulDex page with
-  seven switches, the SIZE section and two buttons. Tick one there: the small
+  eight switches, the SIZE section and two buttons. Tick one there: the small
   panel (`/souldex options`) shows the same, and the other way round. Step a
   size there with the small panel open beside it: both show the new percent,
   and "Reset" appears on both. If the page is blank, misplaced or missing,
@@ -1882,6 +1898,20 @@ has been seen in game.
   `/souldex log` says "off". Tick it: `/souldex log` says "on", and it stays on
   after `/reload`. `/souldex log off` unticks the switch while the options are
   open. Its (i) shows the short tooltip.
+
+**Minimap button (7)** Not seen in game. Build with `scripts/build.sh` (it needs
+`svn`; the build log shows LibDataBroker-1.1 and LibDBIcon-1.0 being fetched).
+- Fully restart the game (new files). No Lua errors at login. The purple-and-green
+  emblem sits on the minimap's edge.
+- Hover it: "SoulDex" with the version, your rank and score, and "Click to
+  open. Right-click for options." Click: the window opens and closes.
+  Right-click: the options panel.
+- Drag it round the edge, then `/reload`: it comes back where you left it.
+- Untick "Minimap button" in the options: it disappears at once and stays
+  gone after `/reload`. Tick it: it is back in the same place. The game's
+  Settings page and the small panel show the same tick.
+- With a minimap-button bag or a broker bar addon installed (if anyone in the
+  guild has one): SoulDex shows up in it like the other addons' buttons.
 
 ### Naming souls in dungeons and raids: where it stands and what to try next
 

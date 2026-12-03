@@ -15,6 +15,18 @@ Options.ITEMS = {
 	{ key = "greeting", label = "Login message in chat" },
 	{ key = "unitTooltip", label = "\"Soul collected\" on tooltips" },
 	{
+		-- Not a db.settings key: LibDBIcon keeps its own table, db.minimap (MinimapButton.lua).
+		key = "minimap", label = "Minimap button",
+		get = function()
+			return ns.MinimapButton ~= nil and ns.MinimapButton.on()
+		end,
+		set = function(value)
+			if ns.MinimapButton then
+				ns.MinimapButton.setOn(value)
+			end
+		end,
+	},
+	{
 		key = "noCastMacros", label = "I don't use mouseover macros",
 		-- Shown by the (i) after the label: what it does, who gains, the warning.
 		tip = {

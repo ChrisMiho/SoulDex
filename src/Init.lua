@@ -155,6 +155,11 @@ function SoulDex_OnAddonCompartmentClick(_, button)
 	end
 end
 
+-- The addon button's tooltip title: "SoulDex v1.8.0" (also the minimap button's, Minimap.lua).
+function ns.CompartmentTitle()
+	return "SoulDex " .. shownVersion()
+end
+
 -- The two tooltip lines under the title: "Reaper · 2,612 pts" once the dex is loaded.
 function ns.CompartmentLines()
 	local lines = {}
@@ -172,7 +177,7 @@ function SoulDex_OnAddonCompartmentEnter(_, button)
 		return
 	end
 	GameTooltip:SetOwner(button, "ANCHOR_LEFT")
-	GameTooltip:SetText("SoulDex " .. shownVersion())
+	GameTooltip:SetText(ns.CompartmentTitle())
 	for _, line in ipairs(ns.CompartmentLines()) do
 		GameTooltip:AddLine(line, 1, 1, 1)
 	end

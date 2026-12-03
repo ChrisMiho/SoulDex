@@ -1,8 +1,12 @@
 package-as: SoulDex
 
-# Libraries come from the official Ace3 repository, pinned to a release tag.
-# To update: change every tag below to the newest Release-rNNNN tag at
+# Libraries come from their official repositories, each pinned to a release tag.
+# Ace3 ones: to update, change their tags to the newest Release-rNNNN tag at
 # https://github.com/WoWUIDev/Ace3/tags, run scripts/build.sh, test in game.
+# LibDataBroker (git) and LibDBIcon (Subversion: the build needs svn installed)
+# draw the minimap button; their tags are at
+# https://github.com/tekkub/libdatabroker-1-1/tags and
+# https://repos.curseforge.com/wow/libdbicon-1-0/tags/.
 externals:
   Libs/LibStub:
     url: https://github.com/WoWUIDev/Ace3.git
@@ -16,6 +20,12 @@ externals:
     url: https://github.com/WoWUIDev/Ace3.git
     tag: Release-r1403
     path: AceComm-3.0
+  Libs/LibDataBroker-1.1:
+    url: https://github.com/tekkub/libdatabroker-1-1.git
+    tag: v1.1.4
+  Libs/LibDBIcon-1.0:
+    url: https://repos.curseforge.com/wow/libdbicon-1-0/trunk/LibDBIcon-1.0
+    tag: v9.2.2
 
 # Development files that must not ship in the addon zip
 ignore:

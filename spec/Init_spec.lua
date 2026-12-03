@@ -231,6 +231,7 @@ describe("Init", function()
 			}
 			_G.SoulDex_OnAddonCompartmentEnter("SoulDex", {})
 			assert.equal("SoulDex dev", lines[1])
+			assert.equal("SoulDex dev", ns.CompartmentTitle())
 			assert.equal(3, #lines)
 			_G.SoulDex_OnAddonCompartmentLeave()
 			assert.is_true(lines.hidden)

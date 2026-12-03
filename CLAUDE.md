@@ -43,7 +43,7 @@ worktree the packager stops with "No Git, SVN, or Hg checkout found".
   queue), `Shards`, `UIFormat`.
 - **Game-facing** (frames, events, chat): `Capture` (secret-value guards,
   spellcasts, bag scans, soul-name whispers), `Tooltip`, `Toast`, `UI`, `UIList`, `UIDetail`,
-  `Options`, `Net` (AceComm), `Init` (version, `ns.Print`, slash command).
+  `Options`, `Net` (AceComm), `MinimapButton` (LibDBIcon), `Init` (version, `ns.Print`, slash command).
 - `SoulDex.toc` is the load order: every new `src/` file goes there, above
   `src\Init.lua`. It also names the addon-list button's functions
   (`## AddonCompartmentFunc...`), which `Init.lua` defines as globals.
@@ -77,8 +77,10 @@ worktree the packager stops with "No Git, SVN, or Hg checkout found".
 - **This client blocks the combat log and may return secret values:** never
   register COMBAT_LOG_EVENT_UNFILTERED; check every API value with
   issecretvalue before use (`ns.Capture.readable`/`plainString`/`plainNumber`).
-- **Libraries only through `.pkgmeta` externals** (pinned to `Release-r1403`)
-  and `embeds.xml`; never commit `Libs/` or copy library code into `src/`.
+- **Libraries only through `.pkgmeta` externals** (each pinned to a release tag;
+  Ace3's to `Release-r1403`) and `embeds.xml`; never commit `Libs/` or copy library
+  code into `src/`. LibDBIcon comes from CurseForge's Subversion server, so the build
+  needs `svn` installed.
 - A new rank needs its emblem (`art/rank<N>.tga`); `spec/Art_spec.lua` checks.
 - Tabs for Lua indentation; see `.editorconfig`.
 - Newly created files are left out of builds until they are `git add`ed.
