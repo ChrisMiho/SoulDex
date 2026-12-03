@@ -38,7 +38,86 @@ function Dex.new(db)
 	for key, instanceID in pairs(db.instances) do
 		ns.Raids.learn(key, instanceID)
 	end
-	return setmetatable({ db = db }, meta)
+	local dex = setmetatable({ db = db }, meta)
+	dex:unseal()
+	return dex
+end
+
+local function mergeRaid(into, from)
+	into.count = (into.count or 0) + (from.count or 0)
+	if from.first and (not into.first or from.first < into.first) then
+		into.first, into.myLevel = from.first, from.myLevel or into.myLevel
+	end
+	if from.last and (not into.last or from.last > into.last) then
+		into.last = from.last
+	end
+	for _, field in ipairs({ "classification", "creatureType", "family" }) do
+		into[field] = into[field] or from[field]
+	end
+	for _, field in ipairs({ "minLevel", "maxLevel" }) do
+		if from[field] then
+			local pick = field == "minLevel" and math.min or math.max
+			into[field] = into[field] and pick(into[field], from[field]) or from[field]
+		end
+	end
+	into.points = math.max(into.points or 0, from.points or 0)
+end
+
+local function sealedKey(raid, name)
+	return raid.key .. ":" .. name
+end
+
+function methods:raidSlot(raid, npcID, name)
+	if not raid.tbd then
+		return npcID
+	end
+	local raids = self.db.raids
+	local key = sealedKey(raid, name)
+	if npcID then
+		local sealed = raids[key]
+		if sealed then
+			if raids[npcID] then
+				mergeRaid(raids[npcID], sealed)
+			else
+				raids[npcID] = sealed
+			end
+			raids[key] = nil
+		end
+		return npcID
+	end
+	for id, entry in pairs(raids) do
+		if type(id) == "number" and entry.instanceID == raid.instanceID and entry.name == name then
+			return id
+		end
+	end
+	return key
+end
+
+function methods:unseal()
+	local raids = self.db.raids
+	local moves = {}
+	for key, entry in pairs(raids) do
+		if type(key) == "string" then
+			local raid = ns.Raids.byInstance(entry.instanceID)
+			local npcID = raid and not raid.tbd and ns.Raids.idByName(entry.instanceID, entry.name)
+			if npcID then
+				moves[#moves + 1] = { key = key, npcID = npcID }
+			end
+		end
+	end
+	for _, move in ipairs(moves) do
+		local entry = raids[move.key]
+		local _, known = ns.Raids.find(entry.instanceID, move.npcID)
+		entry.points = math.max(entry.points or 0, ns.Points.forMob(entry.classification, known.boss == true))
+		entry.known = true
+		if raids[move.npcID] then
+			mergeRaid(raids[move.npcID], entry)
+		else
+			raids[move.npcID] = entry
+		end
+		raids[move.key] = nil
+	end
+	return #moves
 end
 
 local function notePlace(db, ctx)

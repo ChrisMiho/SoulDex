@@ -562,6 +562,71 @@ describe("Dex", function()
 		end)
 	end)
 
+	describe("souls kept by name in a TBD raid", function()
+		local function ship()
+			local bd = ns.Raids.byKey("BD")
+			bd.tbd, bd.instanceID = nil, 3001
+			bd.mobs = {
+				{ id = 900, name = "Barrow Lord", boss = true },
+				{ id = 901, name = "Crypt Rat" },
+				{ id = 902, name = "Twin" },
+				{ id = 903, name = "Twin" },
+			}
+		end
+		local function sealed(name, extra)
+			local e = { name = name, instanceID = 3001, count = 2, first = 50, last = 60, myLevel = 60,
+				points = 5, known = false, classification = "elite", minLevel = 61, maxLevel = 61 }
+			for k, v in pairs(extra or {}) do
+				e[k] = v
+			end
+			return e
+		end
+
+		it("stay keyed by name while the roster is sealed", function()
+			local saved = { instances = { BD = 3001 }, raids = { ["BD:Crypt Rat"] = sealed("Crypt Rat") } }
+			ns.Dex.new(saved)
+			assert.is_not_nil(saved.raids["BD:Crypt Rat"])
+		end)
+		it("move to their NPC id once the roster ships, a boss topped up to boss points", function()
+			ship()
+			local saved = { raids = {
+				["BD:Crypt Rat"] = sealed("Crypt Rat"),
+				["BD:Barrow Lord"] = sealed("Barrow Lord"),
+			} }
+			local d = ns.Dex.new(saved)
+			assert.is_nil(saved.raids["BD:Crypt Rat"])
+			assert.equal("Crypt Rat", saved.raids[901].name)
+			assert.is_true(saved.raids[901].known)
+			assert.equal(ns.Points.BOSS, saved.raids[900].points)
+			assert.equal(2, d:raidProgress(3001))
+		end)
+		it("merge into a soul already saved under the NPC id", function()
+			ship()
+			local saved = { raids = {
+				["BD:Crypt Rat"] = sealed("Crypt Rat"),
+				[901] = { name = "Crypt Rat", instanceID = 3001, count = 3, first = 70, last = 90, points = 1,
+					known = true, minLevel = 60, maxLevel = 60 },
+			} }
+			ns.Dex.new(saved)
+			assert.is_nil(saved.raids["BD:Crypt Rat"])
+			local e = saved.raids[901]
+			assert.equal(5, e.count)
+			assert.equal(50, e.first)
+			assert.equal(90, e.last)
+			assert.equal(5, e.points)
+			assert.equal(60, e.minLevel)
+			assert.equal(61, e.maxLevel)
+			assert.equal("elite", e.classification)
+		end)
+		it("stay by name when the roster lacks the name or lists it twice", function()
+			ship()
+			local saved = { raids = { ["BD:Twin"] = sealed("Twin"), ["BD:Stranger"] = sealed("Stranger") } }
+			ns.Dex.new(saved)
+			assert.is_not_nil(saved.raids["BD:Twin"])
+			assert.is_not_nil(saved.raids["BD:Stranger"])
+		end)
+	end)
+
 	describe("review fixes", function()
 		it("a claim dated before today does not wind today's count back", function()
 			local DAY = 86400

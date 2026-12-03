@@ -5,6 +5,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- The Barrow Deeps and Hyjal Summit: souls claimed inside are filed under their raid on the Raids tab, not under Mobs, even before the raids' creature lists are known. They move into their proper places once the lists arrive.
 - A row in the window no longer goes blank while the pointer is over it.
 - The options cog in the window's title bar is a clean cog in the theme's colour.
 - Mastery stars come sooner (the first at 5 claims), keep coming every 100 claims after 200, and pay far more. Elites, rares and dungeon bosses earn five times as much. Your past claims count straight away.

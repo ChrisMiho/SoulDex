@@ -228,7 +228,8 @@ Two players on a packaged build, same realm.
   creature's ID in `src/RaidData.lua`, for a boss and a trash mob.
 - In each Forever raid (open from 2026-12-09): `/dump GetInstanceInfo()` (first value the
   raid's name as listed, second `"raid"`, note the eighth, the instance ID). Claim a soul:
-  popup, listed under that raid, row `1 / ?`, still there after `/reload`. For each boss
+  popup, listed under that raid (not under Mobs > Raids), row `1 / ?`, still there after
+  `/reload`. Claim the same creature again: one row with `×2`, not two. For each boss
   and a few trash mobs note the name and the GUID's sixth field, and the boss achievement
   names: these fill `src/ForeverData.lua`.
 

@@ -2587,6 +2587,60 @@ describe("Capture glue", function()
 			assert.is_nil(dex.db.mobs["Barrow Thing"])
 			assert.equal(3001, dex.db.instances.BD)
 		end)
+		it("files a TBD raid soul by name when the GUID is hidden, as the game does in instances", function()
+			local ns, dex = setup()
+			local raidCtx = { time = 100, myLevel = 60, zone = "Hyjal Summit", group = "Raids",
+				instanceName = "Hyjal Summit" }
+			local cand = { info = { name = "Abomination", classification = "elite" } }
+			local r, kind = ns.Capture.recordCatch(dex, cand, raidCtx, "raid", 3002)
+			assert.equal("raid", kind)
+			assert.is_true(r.isNew)
+			assert.equal(1, r.total)
+			local entry = dex.db.raids["Hyjal:Abomination"]
+			assert.equal("Abomination", entry.name)
+			assert.equal(3002, entry.instanceID)
+			assert.is_false(entry.known)
+			assert.is_nil(dex.db.mobs.Abomination)
+			assert.equal(3002, dex.db.instances.Hyjal)
+			r, kind = ns.Capture.recordCatch(dex, cand, raidCtx, "raid", 3002)
+			assert.equal("raid", kind)
+			assert.is_false(r.isNew)
+			assert.equal(2, dex.db.raids["Hyjal:Abomination"].count)
+			local hyjal
+			for _, row in ipairs(ns.View.raids(dex)) do
+				if row.key == "Hyjal" then
+					hyjal = row
+				end
+			end
+			assert.equal(1, hyjal.caught)
+			local mobs = ns.View.raidMobs(dex, 3002)
+			assert.equal(1, #mobs)
+			assert.equal("Abomination", mobs[1].name)
+			assert.equal(2, mobs[1].count)
+			assert.equal("Abomination", ns.View.raidDetail(dex, mobs[1].npcID).name)
+		end)
+		it("keeps one soul when a TBD raid creature is seen with and without its NPC id", function()
+			local ns, dex = setup()
+			local raidCtx = { time = 100, myLevel = 60, zone = "The Barrow Deeps", group = "Raids",
+				instanceName = "The Barrow Deeps" }
+			local hidden = { info = { name = "Barrow Thing", classification = "elite" } }
+			local seen = { guid = "Creature-0-1-3001-2-555-3", info = { name = "Barrow Thing", classification = "elite" } }
+			ns.Capture.recordCatch(dex, hidden, raidCtx, "raid", 3001)
+			ns.Capture.recordCatch(dex, seen, raidCtx, "raid", 3001)
+			assert.is_nil(dex.db.raids["BD:Barrow Thing"])
+			assert.equal(2, dex.db.raids[555].count)
+			ns.Capture.recordCatch(dex, hidden, raidCtx, "raid", 3001)
+			assert.is_nil(dex.db.raids["BD:Barrow Thing"])
+			assert.equal(3, dex.db.raids[555].count)
+		end)
+		it("still files a hidden soul in a listed raid without that name under Mobs", function()
+			local ns, dex = setup()
+			local raidCtx = { time = 100, zone = "Molten Core", group = "Raids", instanceName = "Molten Core" }
+			local cand = { info = { name = "Odd Beast", classification = "normal" } }
+			local _, kind = ns.Capture.recordCatch(dex, cand, raidCtx, "raid", 409)
+			assert.equal("mob", kind)
+			assert.same({}, dex.db.raids)
+		end)
 		it("does not learn from a party-type instance or without a name", function()
 			local ns, dex = setup()
 			local cand = { guid = "Creature-0-1-3001-2-555-3", info = { name = "Barrow Thing", classification = "elite" } }

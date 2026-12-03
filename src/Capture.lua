@@ -184,8 +184,8 @@ function Capture.recordCatch(dex, cand, ctx, instanceType, instanceID)
 		if raid and not npcID then
 			npcID = ns.Raids.idByName(instanceID, info.name)
 		end
-		if raid and npcID then
-			return dex:recordRaid(info, ctx, instanceID, npcID), "raid"
+		if raid and (npcID or raid.tbd) then
+			return dex:recordRaid(info, ctx, instanceID, dex:raidSlot(raid, npcID, info.name)), "raid"
 		end
 	end
 	return dex:recordMob(info, ctx), "mob"
