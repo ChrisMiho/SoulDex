@@ -23,6 +23,8 @@ src\DebugLog.lua
 src\RaidData.lua
 src\ForeverData.lua
 src\Raids.lua
+src\DungeonData.lua
+src\Dungeons.lua
 src\Points.lua
 src\Rarity.lua
 src\Ranks.lua

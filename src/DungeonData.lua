@@ -1,0 +1,3 @@
+local _, ns = ...
+
+ns.DungeonData = ns.DungeonData or {}
