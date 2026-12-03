@@ -13,6 +13,21 @@ each creature's name and NPC ID. Then give the entries in `src/ForeverData.lua` 
 `instanceID` and `mobs` and drop `tbd`. Forever's 5-player dungeons could get a
 Dungeons list the same way.
 
+## Raids by size, and headers that collapse
+
+The Raids tab lists every raid in one run, and the list grows as Forever adds raids.
+The Mobs tab's zone list is already long enough to scroll.
+
+- Raids tab: group raids under 10-player, 20-player and 40-player headers, styled like
+  the Mobs tab's continent headers. Upper Blackrock Spire joins as a 10-player raid,
+  with its own progress bar and "Drained" milestone. Its bosses keep scoring as dungeon
+  bosses (15, then +10 on a new day), because UBRS can be reset like a dungeon. First
+  check whether Forever gives it a lockout. LBRS and UBRS share instance 229, so Upper
+  Spire creatures have to be told apart by name.
+- Mobs and Raids tabs: a click on a header opens or closes its group, like the Milestones
+  tab's "N earned" row.
+- "Upper Blackrock Spire" doesn't fit the list's width; it needs a shorter label.
+
 ## Naming souls in instances
 
 What the game hides and why is in [technical.md](technical.md#client-restrictions).
