@@ -1,12 +1,14 @@
-## 💜 SoulDex 1.8.1: No Soul Left Unannounced
+## 💜 SoulDex 1.8.2: Nothing Gets Lost
 
-*A small fix so your coven always knows you're out there collecting.*
+*Even the souls in transit arrive. Eventually.*
 
 **What's new**
 
-- **Friends tab, more reliable.** If the game blocks addon messages for a while (a boss fight, for one), your score now reaches your guild and group as soon as it can, instead of up to five minutes later.
-- **Everything from 1.8.0** is here too: fewer Unknown souls, Search, Sort and Show, souls by guild, friend compare and the minimap button.
+- **Browsing a friend's dex, more reliable.** If their dex stops arriving part-way (they pulled a boss, for one), press Browse dex again once it should have arrived and SoulDex asks for it again, instead of making you wait for a timeout.
+- **Guild announcements hold on.** A milestone or rank-up announcement the game refuses to send is kept and goes out at the next chance.
+- **`/souldex scale 10%`** now gives the smallest size instead of the largest.
+- **Everything from 1.8.0 and 1.8.1** is here too: fewer Unknown souls, Search, Sort and Show, souls by guild, friend compare, the minimap button and a steadier Friends tab.
 
-**Install:** download `SoulDex-v1.8.1-forever.zip` below and unzip it into `Interface\AddOns`, replacing your old `SoulDex` folder. Coming from 1.8.0 a `/reload` is enough; from anything older, quit the game fully and start it again.
+**Install:** download `SoulDex-v1.8.2-forever.zip` below and unzip it into `Interface\AddOns`, replacing your old `SoulDex` folder. Coming from 1.8.0 or 1.8.1 a `/reload` is enough; from anything older, quit the game fully and start it again.
 
-*Every soul has a name. Make sure your guild hears about it.*
+*No soul goes to waste. Not one.*

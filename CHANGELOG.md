@@ -5,6 +5,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.8.2] - 2026-12-02
+
 - Friends tab: if a friend's dex stops arriving part-way (they pulled a boss, for one), pressing Browse dex again once it should have arrived asks for it again, and the sender is free to send it again straight away.
 - Guild announcements the game refuses are kept and sent at the next chance, instead of being lost.
 - `/souldex scale 10%` now reads as 10% (the smallest size), not 160%.
