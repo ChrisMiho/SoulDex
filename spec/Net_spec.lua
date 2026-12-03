@@ -1181,6 +1181,7 @@ describe("Net", function()
 			end
 
 			it("holds an announcement and sends it when the lock lifts", function()
+				ns.version = "v1.8.2"
 				start()
 				chatLock = true
 				login()
@@ -1195,7 +1196,7 @@ describe("Net", function()
 
 			it("treats an unreadable lock answer as locked", function()
 				local secret = {}
-				_G.issecretvalue = function(v) return v == secret end
+				_G.issecretvalue = function(v) return rawequal(v, secret) end
 				_G.C_ChatInfo = { InChatMessagingLockdown = function() return secret end }
 				start()
 				login()
@@ -1274,6 +1275,7 @@ describe("Net", function()
 			end)
 
 			it("announces again when only the version was refused", function()
+				ns.version = "v1.8.2"
 				start()
 				refuseSends = "V"
 				login()
