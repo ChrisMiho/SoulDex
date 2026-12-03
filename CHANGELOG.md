@@ -5,6 +5,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Friends tab: if the game blocks addon messages for a while (a boss fight, for one), your score is sent to your guild and group as soon as it can be, instead of up to five minutes later. Guild members should see each other more reliably.
+
 ## [1.8.0] - 2026-12-02
 
 - Fewer Unknown souls. A new option, "I don't use mouseover macros": tick it if you never cast Drain Soul or Shadowburn through a mouseover or focus macro, and far fewer dungeon and raid souls come out Unknown. Chain-casting Drain Soul through a pack no longer loses souls either.

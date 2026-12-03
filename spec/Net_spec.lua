@@ -124,6 +124,13 @@ describe("Net", function()
 			assert.equal("failed", Net.sendOutcome(300, 300, 5))
 		end)
 
+		it("announces when the heartbeat is due, or at once after a refused announcement", function()
+			assert.is_true(Net.announceDue(nil, 0, false))
+			assert.is_false(Net.announceDue(100, 200, false))
+			assert.is_true(Net.announceDue(100, 400, false))
+			assert.is_true(Net.announceDue(100, 200, true))
+		end)
+
 		it("broadcasts to the guild and the group", function()
 			assert.same({}, Net.channels(false, false, false))
 			assert.same({ "GUILD" }, Net.channels(true, false, false))
@@ -310,6 +317,7 @@ describe("Net", function()
 		}
 		local saved, ns, sent, registered, printed, clock, wall, timers, filter, shown
 		local onEvent, finishSends, windowShown
+		local tick, refuseSends -- the once-a-minute ticker; the game refusing every send
 
 		before_each(function()
 			saved = {}
@@ -319,6 +327,7 @@ describe("Net", function()
 			sent, registered, printed, timers, shown = {}, {}, {}, {}, {}
 			clock, wall = 100, 1000000
 			finishSends, windowShown, onEvent = true, true, nil
+			tick, refuseSends = nil, false
 			local AceComm = {
 				Embed = function(_, target)
 					target.RegisterComm = function(_, prefix) registered[#registered + 1] = prefix end
@@ -332,7 +341,11 @@ describe("Net", function()
 						end
 						sent[#sent + 1] = m
 						if finishSends then
-							m.progress(#text)
+							if refuseSends then
+								m.progress(#text, false) -- as AceComm reports a send the game refused
+							else
+								m.progress(#text)
+							end
 						end
 					end
 				end,
@@ -343,7 +356,7 @@ describe("Net", function()
 			end
 			_G.C_Timer = {
 				After = function(delay, fn) timers[#timers + 1] = { delay = delay, fn = fn } end,
-				NewTicker = function() end,
+				NewTicker = function(_, fn) tick = fn end,
 			}
 			_G.GetTime = function() return clock end
 			_G.time = function() return wall end
@@ -1013,6 +1026,87 @@ describe("Net", function()
 				assert.equal("added", line("add").result)
 				ns.Net.removeFriend("Ann")
 				assert.equal("Ann", line("remove").name)
+			end)
+		end)
+
+		describe("an announcement the game refused", function()
+			local function login()
+				onEvent(nil, "PLAYER_ENTERING_WORLD")
+				timers[#timers].fn()
+			end
+
+			local function guildSummaries()
+				local n = 0
+				for _, m in ipairs(sent) do
+					if m.dist == "GUILD" and m.text:sub(1, 1) == "S" then
+						n = n + 1
+					end
+				end
+				return n
+			end
+
+			it("goes out again at the next tick, and then waits for the heartbeat", function()
+				start()
+				refuseSends = true
+				login()
+				assert.equal(1, guildSummaries())
+				refuseSends = false
+				clock = clock + 60
+				tick()
+				assert.equal(2, guildSummaries())
+				clock = clock + 60
+				tick()
+				assert.equal(2, guildSummaries())
+			end)
+
+			it("keeps trying each tick while the game keeps refusing", function()
+				start()
+				refuseSends = true
+				login()
+				clock = clock + 60
+				tick()
+				clock = clock + 60
+				tick()
+				assert.equal(3, guildSummaries())
+			end)
+
+			it("goes out as soon as the game lifts the restriction", function()
+				start()
+				refuseSends = true
+				login()
+				refuseSends = false
+				clock = clock + 31
+				onEvent(nil, "ADDON_RESTRICTION_STATE_CHANGED")
+				assert.equal(2, guildSummaries())
+				-- nothing is owed any more: the same event sends nothing
+				clock = clock + 31
+				onEvent(nil, "ENCOUNTER_END")
+				onEvent(nil, "PLAYER_REGEN_ENABLED")
+				assert.equal(2, guildSummaries())
+			end)
+
+			it("is not sent again just because combat ended", function()
+				start()
+				login()
+				clock = clock + 31
+				onEvent(nil, "PLAYER_REGEN_ENABLED")
+				assert.equal(1, guildSummaries())
+			end)
+
+			it("is logged as a retry", function()
+				local whys = {}
+				ns.log = function(cat, msg, fields)
+					if cat == "net" and msg == "announce" then
+						whys[#whys + 1] = fields.why
+					end
+				end
+				start()
+				refuseSends = true
+				login()
+				refuseSends = false
+				clock = clock + 60
+				tick()
+				assert.same({ "login", "retry" }, whys)
 			end)
 		end)
 

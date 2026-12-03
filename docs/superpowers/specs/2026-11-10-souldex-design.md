@@ -688,6 +688,16 @@ hovering a person shows their full name in a tooltip.
     It is never put inside the summary: older copies read a summary only in
     its exact format and would drop it.) The receiver keeps each person's
     last version for the session and on their saved entry (`version`).
+  - A summary broadcast the game refuses (it drops addon messages during a
+    chat lockdown, 6.4) is still owed: it is sent again when the lockdown may
+    be over (`ADDON_RESTRICTION_STATE_CHANGED`, `ENCOUNTER_END`, leaving
+    combat) and otherwise at the next one-minute tick, until one goes out;
+    the 30 s gap between broadcasts still holds. (added after 1.8.0: a test
+    with `/console addonChatRestrictionsForced 1` showed the login broadcast
+    refused and nothing sent until the heartbeat five minutes later, so a
+    warlock could be missing from other people's Friends tab, or shown
+    offline, for that long. Whispered answers and dex transfers are not
+    retried.) The log (6.7) gives such a broadcast's reason as `retry`.
   - Every incoming message is checked against the wire format and version
     before it is acted on; summary numbers must be whole, non-negative and at
     most 9 digits.
@@ -1141,7 +1151,7 @@ once). It is saved by the game at logout and `/reload`, like the dex.
   only once added by name, though he saw the player): at start, whether
   AceComm is there and the game's raw guild answers (`IsInGuild`, the guild's
   name) and class; each announcement with what asked for it (login,
-  heartbeat, newcomer, group, claim), the raw `IsInGuild` / `IsInRaid` /
+  heartbeat, newcomer, group, claim, retry), the raw `IsInGuild` / `IsInRaid` /
   `IsInGroup` answers and the channels chosen; each message sent (kind,
   channel, whisper target, size) or not sent because the player isn't a
   warlock, and how each send ended once the game answered (`sent`, with
@@ -1487,6 +1497,12 @@ One list, grouped by feature. Enable script errors first, then `/reload`.
 - (after 1.6.0) A guild milestone or rank-up message reads the news first, then
   one short warlock line ("... reached the rank of Reaper! They never learn.").
   The same milestone gives the same line every time.
+- Friends during a lockdown (after 1.8.0): with the diagnostic log on,
+  `/console addonChatRestrictionsForced 1`, `/reload`, wait 15 seconds,
+  `/console addonChatRestrictionsForced 0`, wait a minute, `/reload`. The log
+  shows the login `announce` with `sent ... result="failed"`, then an
+  `announce why="retry"` with `result="ok"` within a minute of the
+  restriction going off, and your own message heard back (`result="own"`).
 - Announcement during a lockdown: `/console addonChatRestrictionsForced 1`,
   then earn an announce milestone (or a raid completion during a boss
   fight). Only the "Milestone earned" chat line appears, no guild message.

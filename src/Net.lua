@@ -225,6 +225,12 @@ function Net.sendOutcome(sent, total, result)
 	return nil
 end
 
+-- Whether the once-a-minute tick should announce: the heartbeat is due, or the game
+-- refused the last announcement (a chat lockdown), which is then owed at once.
+function Net.announceDue(last, now, refused)
+	return refused == true or Net.allowed(last, now, HEARTBEAT)
+end
+
 -- Drops entries of t (key -> GetTime()) older than age seconds.
 function Net.forgetOlder(t, now, age)
 	for key, at in pairs(t) do
@@ -342,6 +348,7 @@ local state = {
 	enabled = false, -- AceComm found and registered
 	lastBroadcast = nil, -- GetTime() of the last summary broadcast
 	queued = false, -- a throttled broadcast is waiting
+	refused = false, -- the game refused the last summary broadcast: it is owed (Net.announceDue)
 	summaryReplies = {}, -- name -> GetTime() of the last "Q" answer
 	dexReplies = {}, -- name -> GetTime() of the last "R" answer
 	lastDexSend = nil, -- GetTime() of the last "R" answer to anyone
@@ -498,9 +505,18 @@ local function summaryMessage()
 	return Comm.encodeSummary(Friends.summaryOf(ns.dex))
 end
 
--- why: what asked for it (login, heartbeat, newcomer, group, claim), for the log.
+-- AceComm's progress callback for a broadcast summary: a piece the game refused (it
+-- drops addon messages during a chat lockdown) means the announcement is still owed.
+local function summarySent(_, sent, total, result)
+	if Net.sendOutcome(sent, total, result) == "failed" then
+		state.refused = true
+	end
+end
+
+-- why: what asked for it (login, heartbeat, newcomer, group, claim, retry), for the log.
 local function broadcastNow(why)
 	state.lastBroadcast = GetTime()
+	state.refused = false -- before sending: the callback can fire inside SendCommMessage
 	local msg = summaryMessage()
 	local inGuild, inRaid, inGroup = Capture.call(IsInGuild), Capture.call(IsInRaid), Capture.call(IsInGroup)
 	local channels = Net.channels(isTrue(inGuild), isTrue(inRaid), isTrue(inGroup))
@@ -509,7 +525,7 @@ local function broadcastNow(why)
 	-- unbuilt checkout), so everyone's log shows who runs what (spec 6.7).
 	local version = Comm.encodeVersion(ns.version)
 	for _, channel in ipairs(channels) do
-		send(msg, channel)
+		send(msg, channel, nil, nil, summarySent)
 		send(version, channel)
 	end
 end
@@ -547,8 +563,8 @@ local function tick()
 	Net.forgetOlder(state.dexReplies, now, DEX_REPLY_GAP)
 	Net.forgetOlder(state.whispered, now, NOT_FOUND_WINDOW)
 	askForSummaries()
-	if state.enabled and Net.allowed(state.lastBroadcast, GetTime(), HEARTBEAT) then
-		requestBroadcast("heartbeat")
+	if state.enabled and Net.announceDue(state.lastBroadcast, GetTime(), state.refused) then
+		requestBroadcast(state.refused and "retry" or "heartbeat")
 	end
 	refreshFriends() -- online/offline changes with time
 end
@@ -1178,9 +1194,18 @@ local function start(db)
 	frame:RegisterEvent("GROUP_ROSTER_UPDATE")
 	frame:RegisterEvent("GUILD_ROSTER_UPDATE")
 	pcall(frame.RegisterEvent, frame, "PLAYER_GUILD_UPDATE") -- logged only (joining or leaving a guild)
+	-- A chat lockdown may be over: send the announcement the game refused, if one is owed.
+	local UNLOCKED = { ADDON_RESTRICTION_STATE_CHANGED = true, ENCOUNTER_END = true, PLAYER_REGEN_ENABLED = true }
+	for event in pairs(UNLOCKED) do
+		pcall(frame.RegisterEvent, frame, event)
+	end
 	frame:SetScript("OnEvent", function(_, event)
 		if event == "GUILD_ROSTER_UPDATE" then
 			refreshClasses()
+		elseif UNLOCKED[event] then
+			if state.refused then
+				requestBroadcast("retry")
+			end
 		elseif event == "PLAYER_GUILD_UPDATE" then
 			log("guild update", { inGuild = Capture.call(IsInGuild), guild = Capture.call(GetGuildInfo, "player") })
 		elseif event == "PLAYER_ENTERING_WORLD" then
