@@ -60,8 +60,8 @@ the generator.
 
 ## Before Task 1
 
-The 1.8.2 CurseForge image refresh is uncommitted on `main`. Ask the user whether to
-commit it on its own first. Then create the branch `pve-scoring` from `main`.
+Done: the image refresh is committed. The user chose to build on `main`, with no
+branch.
 
 ## Task 1: Dungeon boss lookup
 
