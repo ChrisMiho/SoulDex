@@ -99,8 +99,8 @@ the left list stays visible. Top to bottom:
   · Gnoll" (players: "Lv 38 Orc Rogue"), and the points as a badge at the top right.
 - The flavour line, set off by a bar on its left (`QUOTE_BAR`), no quote marks, in
   `FLAVOUR`.
-- Mastery, for souls that earn stars: eight stars, lit ones in the accent, "+N" past
-  eight, "12 / 25 to next star" on the right, a 3 px bar under it.
+- Mastery, for souls that earn stars: twelve stars, lit ones in the accent, "+N" past
+  twelve, "12 / 25 to next star" on the right, a 3 px bar under it.
 - Four cells in a 2 × 2 grid, small caps label over value. Mobs: Claimed, First, Where,
   Last. Players: Sharded, Guild, First, Last. A missing value is a dash.
 - Players: their places listed below the cells (scrolls).
@@ -125,7 +125,7 @@ them. Everything fits without scrolling.
   "Rank 4 of 8 · next: Reaper at 2,500", the score on the right, the new rank's emblem.
 - Both stay the same distance from the top of the screen at every popup size.
 - **Sounds:** the usual loot chime for a claim, the heavier legendary chime for a boss
-  (any creature claim worth 25 points or more), the level-up fanfare for a rank-up.
+  (a new creature soul worth 25 points or more; a star never plays it), the level-up fanfare for a rank-up.
 
 ## Colours
 

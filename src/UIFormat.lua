@@ -399,7 +399,7 @@ local TYPE_ICONS = {
 	Critter = "Spell_Nature_Polymorph",
 }
 F.PLAYER_ICON = ICONS .. "Ability_DualWield"
-F.CARD_STARS = 8
+F.CARD_STARS = 12
 
 function F.typeIcon(creatureType)
 	local icon = creatureType and TYPE_ICONS[creatureType]

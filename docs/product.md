@@ -312,7 +312,11 @@ rank-up popup, and from Reaper (rank 5, 2,500 points) on is announced to the gui
 - A **first** claim (mob, player or raid entry) shows the new-soul popup: the claim
   title, the name, "<zone> · Soul #N" (how many different souls the dex holds after
   this claim; left out when a new raid slot adds no new name), and the points. A short
-  sound plays. A claim in a new place of a soul you have is silent and scores nothing.
+  sound plays. A dungeon boss's first claim is titled "DUNGEON BOSS SOUL CLAIMED". The
+  legendary sound plays for a new soul worth 25 or more (a raid or world boss); a star
+  uses the usual sound however much it pays, and a claim in a new place of a soul you have is silent and scores nothing.
+- A mastery star shows "MASTERY: N STARS" instead, also for a dungeon boss. The trophy
+  card's star row holds twelve stars; more show as "+N".
 - A soul named after a delay gets its popup when the name arrives.
 - A rank-up shows a second popup under the first.
 - The popup and the sound each have a switch; the first claim of a session never

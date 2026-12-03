@@ -7,6 +7,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 - Mastery stars come sooner (the first at 5 claims) and pay far more. Elites, rares and dungeon bosses earn five times as much. Your past claims count straight away.
 - Dungeon bosses are their own tier: 15 for the first claim, then +10 when you claim them again on a new day.
+- A dungeon boss's first claim pops up as "DUNGEON BOSS SOUL CLAIMED". The trophy card shows up to 12 stars. A big star payout no longer plays the boss sound.
 - Rares pay +10 when claimed again on a new day (was +2), and now earn stars.
 - The first time you log in after this change, one chat line tells you your new score and rank.
 

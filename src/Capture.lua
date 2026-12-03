@@ -547,7 +547,7 @@ function Capture.soundFor(result, rank)
 	if rank then
 		return SOUNDKIT and SOUNDKIT.LEVEL_UP or LEVEL_UP_SOUND
 	end
-	if result.kind ~= "player" and (result.points or 0) >= ns.Points.BOSS then
+	if result.kind ~= "player" and result.isNew and (result.points or 0) >= ns.Points.BOSS then
 		return SOUNDKIT and SOUNDKIT.UI_LEGENDARY_LOOT_TOAST or catchSound()
 	end
 	return catchSound()

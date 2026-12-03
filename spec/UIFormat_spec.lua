@@ -399,7 +399,7 @@ describe("UIFormat", function()
 			assert.same({
 				"Claimed | \195\15112", "First | 3 Nov 26 \194\183 Lv 12", "Where | 26.4, 89.1", "Last | 9 Nov 26",
 			}, cells(card))
-			assert.same({ lit = 1, total = 8, text = "12 / 25 to next star", bar = 2 / 15 }, card.stars)
+			assert.same({ lit = 1, total = 12, text = "12 / 25 to next star", bar = 2 / 15 }, card.stars)
 			assert.equal(F.MARKS.ACCENT_STAR, F.starText(card.stars):sub(1, #F.MARKS.ACCENT_STAR))
 		end)
 
@@ -443,11 +443,11 @@ describe("UIFormat", function()
 			assert.truthy(cells(card)[1]:find("3", 1, true))
 		end)
 
-		it("shows stars past the row of eight as +N", function()
-			local card = F.mobCard({ name = "Boar", mastery = { stars = 11, count = 2600, from = 2500, to = 3000 } })
-			assert.equal(8, card.stars.lit)
-			assert.equal(3, card.stars.extra)
-			assert.truthy(F.starText(card.stars):find(" +3", 1, true))
+		it("shows stars past the row of twelve as +N", function()
+			local card = F.mobCard({ name = "Boar", mastery = { stars = 14, count = 2600, from = 2500, to = 3000 } })
+			assert.equal(12, card.stars.lit)
+			assert.equal(2, card.stars.extra)
+			assert.truthy(F.starText(card.stars):find(" +2", 1, true))
 		end)
 
 		it("builds a player card with its places below", function()

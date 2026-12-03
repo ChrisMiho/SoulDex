@@ -241,3 +241,6 @@ Two players on a packaged build, same realm.
 - Claim a dungeon boss inside its dungeon (for example Lord Roccor in Blackrock Depths):
   popup "DUNGEON BOSS SOUL CLAIMED", +15. Claiming the same name outside the dungeon is
   an ordinary soul.
+- The trophy card of a mob with 12 or more stars fits 12 stars (and "+N" past them) at
+  popup-and-window size 60% and 160%. A star that pays 25 or more plays the usual sound,
+  not the boss one; a new raid or world boss plays the boss sound.
