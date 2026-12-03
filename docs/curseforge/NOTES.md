@@ -1,41 +1,46 @@
-# CurseForge page refresh for 1.4.0
+# CurseForge page refresh for 1.8.2
 
 What changed on the page, which images are drawn, and the in-game screenshots that
-should replace them. Upload steps are in `SUBMISSION.md`.
+could replace them. Upload steps are in `SUBMISSION.md`.
 
 ## What changed
 
-- `description.md`
-  - Intro: open with `/dex`, a key binding or the addon list by the minimap.
-  - The hunt: dungeon souls get their real names (a boss drained mid-fight is still
-    Unknown). How SoulDex reads them is deliberately left off the page.
-  - The raids: The Barrow Deeps and Hyjal Summit are listed, rosters still to come.
-  - The trophies: points on the popup; mastery stars and rank-ups get their own popups.
-  - The climb: rank emblems, milestones from First Harvest to Raid Reaper, the Me tab's
-    records.
-  - New section, **The grimoire** (text only, no image): the switches in plain words,
-    SIZE (60–160%), the Settings > AddOns page and the key binding.
-  - Commands table: every command `/dex help` lists (`src/Init.lua`), and a pointer to `/dex help`.
-  - Removed the "How claiming works on WoW: Forever" section (and with it the
-    experimental option and the Classic Era raid-data note).
-  - Image links 1–5 point at the new uploads (attachments 2219/36–40), since
-    all five images are new uploads. The banner keeps its current URL (unchanged).
-- `README.md`: the same additions.
-- `source/`: the window, popup and Me crest icons now show the real rank emblem
-  (`scripts/art/emblem.html`, the art `art/rank<N>.tga` is made from) instead of a
-  purple placeholder; Forever's raids are on the Raids list. Logo, icons and banner are unchanged.
+- Every window image shows the window as 1.8.2 draws it: the toolbar strip under the
+  title (search box, Sort, Show or Group; on Me the All / Mobs / PvP views), "All zones"
+  and "All classes" rows, the size grip, flat theme-coloured rows and tabs.
+- Image 3: the second tooltip is a claimed mob's own tooltip ("Soul collected ×214"),
+  and its bullet says so.
+- Image 4: the Friends leaderboard (add box and Clean up), then a friend's dex being
+  browsed in blue on their Players tab with the **Missing** chip picked.
+- New image 5, **The score**: what each kind of soul pays on its first claim and again,
+  and the mastery-star ladder (`src/Points.lua`). Brand art, not the UI, so no
+  "Illustration" note.
+- Image 6 (was 5), **The climb**: the Me tab's view buttons; earned rows carry the tick;
+  the bosses bullet moved to image 5, so it names the guild's big moments instead.
+- New image 7, **The grimoire**: the Me tab in all four themes, each with its own emblem.
+- `source/shared.css`: the window's colours are the theme slots of `src/Themes.lua`
+  (`.th-fel`, `.th-shadow`, `.th-ember` switch them); `.w.browse` is the blue browsing look.
+- `description.md`: the grimoire section names the themes and the minimap button and
+  links image 7 (`THEMES_IMAGE_URL` until it is uploaded); the "line in chat" switch,
+  which no longer exists, is gone. The points rules have their own section, **The
+  score**, linking image 5 (`SCORE_IMAGE_URL`). `README.md` matches. The links to
+  images 1 to 4 and 6 still point at the old uploads: replace each once the new
+  images are uploaded.
+- `source/render.sh` renders images 5 and 7 and waits for the emblem frames to load.
 
 ## Real or mockup
 
-No image is an in-game screenshot. All five feature images are **mockups**, drawn in
+No image is an in-game screenshot. Feature images 1–4, 6 and 7 are **mockups**, drawn in
 HTML from the layout and colours in `src/UI*.lua`, `src/Toast.lua`, `src/Options.lua`
 and `src/Init.lua`, and each says "Illustration" in its corner. The banner, logo, icons
-and `rank-emblems.png` are brand art, not the UI.
+and `rank-emblems.png` are brand art, not the UI, and so is `feature-5-points.png`.
 
 Places where a mockup is only an approximation:
 
 - Fonts: the game's own font is drawn as a serif (window) or Arial (chat).
-- Image 2: how the game cuts off a long raid name ("The Barrow De…") is a guess.
+- How the game cuts off a long name ("Temple of Ahn'…") is a guess.
+- Window heights in images 4, 6 and 7 are cropped to fit two windows on top of each other;
+  the real window is always 300 high (332 while browsing).
 - Mob names, counts, dates and players are made up.
 
 ## Screenshots to take
@@ -51,8 +56,11 @@ fair dex (Shardbinder or higher) so the numbers look lived-in.
 | `feature-3-catch.png` | The popup right after draining an **elite, rare or boss** (or `/dex test` for a sample Hogger) | Popup coloured by rarity with your rank emblem, "ELITE SOUL CLAIMED", "+5 PTS" |
 | `feature-3-catch.png` | The **RANK UP** popup, if you cross a rank while shooting | Fel-green popup under the soul's: "Rank N of 8 · next: …" |
 | `feature-3-catch.png` | Hover a named **Soul Shard** in your bags | Tooltip title "Soul of <name>", zone and date below |
+| `feature-3-catch.png` | Hover a mob you have claimed | "Soul collected ×N" on its tooltip |
 | `feature-4-players-friends.png` | **Players** tab with a class selected; then **Friends** with a guildie selected | Class-coloured list; the friend's rank, score and "Browse dex" |
-| `feature-5-me-milestones.png` | **Me** tab; then **Milestones** with one group's earned rows folded | Rank emblem crest, score bar, six tiles, records; milestone progress bars |
+| `feature-6-me-milestones.png` | **Me** tab; then **Milestones** with one group's earned rows folded | Rank emblem crest, score bar, six tiles, records; milestone progress bars |
+| `feature-4-players-friends.png` (browse) | Friends, **Browse dex** on a friend, their **Players** tab, **Missing** chip | Blue edge and banner "Browsing <name>'s dex · pick a tab", green names |
+| `feature-7-themes.png` | The **Me** tab in each theme (gear > Theme `<  >`) | Four looks, each with its own emblem |
 | (optional) | Esc > Options > AddOns > SoulDex | The same switches on the game's own Settings page |
 
 Once you have the screenshots, either upload them to the gallery in place of the

@@ -42,7 +42,7 @@ shoot() {
 	fi
 	"$browser" --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=1 \
 		--default-background-color=00000000 --allow-file-access-from-files \
-		--window-size="$3,$4" --screenshot="$target" "$(url "$1" "$2")" >/dev/null 2>&1
+		--virtual-time-budget=3000 --window-size="$3,$4" --screenshot="$target" "$(url "$1" "$2")" >/dev/null 2>&1
 	echo "  $5 (${3}x${4})"
 }
 
@@ -52,6 +52,6 @@ shoot logo.html "?s=800" 800 800 logo-800.png
 shoot logo.html "?mark&s=256" 256 256 icon-256.png
 shoot logo.html "?mark&s=64" 64 64 icon-64.png
 shoot banner.html "" 1200 400 banner-1200x400.png
-for page in 1-mobs 2-raids 3-catch 4-players-friends 5-me-milestones; do
+for page in 1-mobs 2-raids 3-catch 4-players-friends 5-points 6-me-milestones 7-themes; do
 	shoot "feature-$page.html" "" 1280 720 "feature-$page.png"
 done

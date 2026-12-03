@@ -59,17 +59,22 @@ their dex read-only; what you lack is highlighted.
 
 ![Players and Friends tabs](docs/curseforge/images/feature-4-players-friends.png)
 
-### ◆ The climb: rise through the ranks
+### ◆ The score: bigger prey, bigger points
 
 First claims score most (1 normal, 5 elite, 10 rare or player, 25 boss). The mobs
-you farm earn **mastery stars** at 10 to 1,000 claims and beyond, bosses score on
-every claim, and players and rares pay a little again once a day. Your score earns
-one of 8 warlock ranks, each with its own emblem; 19 named milestones track the
+you farm earn **mastery stars** at 10 to 1,000 claims and beyond (elites double),
+bosses score on every claim, and players and rares pay a little again once a day.
+
+![How points are scored](docs/curseforge/images/feature-5-points.png)
+
+### ◆ The climb: rise through the ranks
+
+Your score earns one of 8 warlock ranks, each with its own emblem; 19 named milestones track the
 rest, and a **Me** tab shows your rank crest, your progress to the next rank and
 your records (most-claimed mob, nemesis, rarest trophy, best day and more). Guild announcements are
 optional and for big moments only.
 
-![Me and Milestones tabs](docs/curseforge/images/feature-5-me-milestones.png)
+![Me and Milestones tabs](docs/curseforge/images/feature-6-me-milestones.png)
 
 ### ◆ The grimoire: bend it to your will
 
@@ -79,6 +84,8 @@ themes (Soul Shard, Fel, Shadow, Ember), and scale the window and the popups (60
 AddOns, and SoulDex has a key binding, a minimap button and an entry in the addon list
 by the minimap. Search, sort and filter every list, and browse a friend's dex to see
 what you're missing and what only you have.
+
+![Four colour themes](docs/curseforge/images/feature-7-themes.png)
 
 <sub>The images are illustrations of the in-game window.</sub>
 
