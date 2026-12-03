@@ -5,20 +5,16 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-- A SoulDex button on the minimap: click to open the window, right-click for options, drag it round the edge. Minimap-button bags and broker bars pick it up like other addons' buttons. Untick "Minimap button" in the options to hide it.
-- The Me tab has three views: All, Mobs and PvP. Mobs adds your top and rarest creature type; PvP adds your most and least claimed class, most claimed race and guild, and where you take the most player souls.
-- Search box on the Mobs, Players and Raids tabs: type part of a name to find any soul in the dex on screen, your own or a friend's.
-- Sort and Show buttons on the Mobs and Players lists: order by name, most claimed, newest or rarest, and show only rares and elites or only mastered souls. Your sort is remembered.
-- "All zones" and "All classes" rows list a whole collection at once.
-- Browsing a friend's dex now compares both ways. Four buttons over the lists, each with its count, switch between their souls, the ones you're missing (green), the ones only you have (amber) and the ones you share; the zone and class lists follow.
-- Browsing a friend's dex is easier to tell from your own: the window and tabs turn blue, a line over the tabs names whose dex it is, and it opens on their Me tab.
-- While browsing a friend's dex, the Me tab shows their first name.
-- Drag the line between the two lists to give zone names more room. The window is slightly taller to fit the new toolbar.
-- New option "I don't use mouseover macros": tick it if you never cast Drain Soul or Shadowburn through a mouseover or focus macro, and far fewer dungeon and raid souls come out Unknown.
+## [1.8.0] - 2026-12-02
+
+- Fewer Unknown souls. A new option, "I don't use mouseover macros": tick it if you never cast Drain Soul or Shadowburn through a mouseover or focus macro, and far fewer dungeon and raid souls come out Unknown. Chain-casting Drain Soul through a pack no longer loses souls either.
+- Search, Sort and Show on the Mobs, Players and Raids tabs: find any soul by part of its name, order the lists by name, most claimed, newest or rarest, and show only rares and elites or only mastered souls. "All zones" and "All classes" rows list a whole collection at once. Your sort is remembered.
+- The Me tab has three views: All, Mobs and PvP. PvP shows your most and least claimed class, most claimed race and guild, and where you take the most player souls.
 - Players tab: a Group button switches the list between classes and guilds, to see which guilds you've been claiming souls from.
-- Chain-casting Drain Soul through a pack no longer loses souls: a shard that lands just as your next Drain Soul starts is named after the mob that died.
-- A diagnostic log you can switch on in the options to help track down Unknown or wrong souls. It is off unless you turn it on, shows nothing in chat, and is saved with your character (`/souldex log` for its status, `/souldex log mark <note>` to flag a moment).
-- The diagnostic log also records Friends tab messages sent and heard, with each sender's SoulDex version, to help track down guild members who don't show up on their own.
+- Browsing a friend's dex compares both ways: their souls, the ones you're missing, the ones only you have and the ones you share, each with its count. The window turns blue and names whose dex it is, so it is easy to tell from your own.
+- A SoulDex button on the minimap: click to open the window, right-click for options, drag it round the edge. Untick "Minimap button" in the options to hide it.
+- Drag the line between the two lists to give zone names more room.
+- A diagnostic log to help track down Unknown or wrong souls and guild members who don't show up on the Friends tab. It is off unless you turn it on (`/souldex log on`, or in the options), shows nothing in chat, and is saved with your character.
 
 ## [1.7.0] - 2026-11-18
 
