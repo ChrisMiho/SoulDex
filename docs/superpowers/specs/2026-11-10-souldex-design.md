@@ -426,7 +426,8 @@ The look was settled through mockups; the final versions are in
 
 - Left: the classes, in class colours, each with a count of unique players.
 - Right: the players of that class you've sharded, with `×count`.
-- See 5.9 for the All row, sorting and filtering.
+- See 5.9 for the All row, sorting and filtering. The left list can be grouped
+  by guild instead of class (the Group button, 5.9).
 
 ### 5.4 Raids tab
 
@@ -790,6 +791,19 @@ friend.
   compare filter below takes its place). It is not saved: it returns to the
   first choice when the window closes or another dex is shown. Stepping
   Show closes an open card. Sort and Show are hidden during a search.
+- **Group.** (changed after 1.8.0-beta.1, user's call: a way to see which
+  guilds you keep meeting.) **[user]** A "Group: <choice>" button on your own
+  Players tab, in the slot Show leaves free; a click steps forward, a
+  right-click back. Class (default) lists classes as before; Guild makes the
+  left list "All guilds" (the total of players), then each guild with its
+  count of unique players, most first and ties A–Z, and "No guild" last
+  (players with no readable guild). Guilds are matched by name alone.
+  Picking a guild lists its players on the right, names in class colours, in
+  the Players sort. The guild chosen is remembered apart from the class, so
+  switching back returns to the class you had. Not saved: it returns to Class
+  when the window closes or another dex is shown. Hidden during a search and
+  while browsing a friend (their dex has no guilds); stepping it closes an
+  open card.
 - **All row.** The Mobs left list starts with "All zones" and the Players
   left list with "All classes", each with the total of the rows it lists
   (raid souls are not in the Mobs number). It is the selection the first
@@ -1819,6 +1833,12 @@ has been seen in game.
   `/reload`: the choice is kept. Show is back on "All".
 - Players: "All classes" first; Sort has three choices, no Show button. Raids:
   no Sort, no Show.
+- Players, your own: a "Group: Class" button sits where Show would be. One
+  click makes it "Group: Guild" and the left list holds "All guilds", your
+  guilds with their counts (most first) and "No guild" last; a right-click
+  steps back. Picking a guild lists its players, names in class colours.
+  Closing and reopening the window brings back Class. The button is hidden
+  during a search, on the other tabs and while browsing a friend.
 - Browse a friend's dex, Mobs: there is no Show button; a row of four chips
   sits over the lists, "Theirs N", "Missing N" (green), "Only mine N" (amber)
   and "Shared N", with Theirs lit. The chips fit the row with three- and

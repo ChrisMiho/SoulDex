@@ -152,6 +152,36 @@ function View.playersOf(dex, class, other)
 	return rows
 end
 
+-- The "No guild" row's value; a WoW guild name can't contain "~".
+View.NO_GUILD = "~none"
+
+-- One row per guild with its player count, most first then A-Z; "No guild" always last.
+function View.guilds(dex)
+	local counts, none = {}, 0
+	for _, player in pairs(dex.db.players) do
+		local guild = player.guild
+		if guild == nil or guild == "" then
+			none = none + 1
+		else
+			counts[guild] = (counts[guild] or 0) + 1
+		end
+	end
+	local rows = {}
+	for guild, count in pairs(counts) do
+		rows[#rows + 1] = { guild = guild, count = count }
+	end
+	table.sort(rows, function(a, b)
+		if a.count ~= b.count then
+			return a.count > b.count
+		end
+		return a.guild < b.guild
+	end)
+	if none > 0 then
+		rows[#rows + 1] = { guild = View.NO_GUILD, count = none }
+	end
+	return rows
+end
+
 -- Souls kept under a raid whose creature list is still TBD (0 until its instance id is known).
 local function claimedIn(dex, instanceID)
 	local n = 0

@@ -282,10 +282,29 @@ function F.classRows(rows, selected, classColors, classNames, total, browsing)
 	return out
 end
 
-function F.playerRows(rows)
+function F.guildRows(rows, selected, total)
+	local out = {}
+	if #rows > 0 then
+		out[1] = allRow("All guilds", total, selected)
+	end
+	for _, row in ipairs(rows) do
+		local none = row.guild == ns.View.NO_GUILD
+		out[#out + 1] = {
+			text = none and "No guild" or row.guild,
+			color = none and C.MUTED or C.TEXT,
+			right = tostring(row.count),
+			value = row.guild,
+			selected = row.guild == selected,
+		}
+	end
+	return out
+end
+
+-- classColors is optional: given it, a player's name takes their class colour.
+function F.playerRows(rows, classColors)
 	local out = {}
 	for _, row in ipairs(rows) do
-		local color, value = sideStyle(row, C.TEXT, row.key)
+		local color, value = sideStyle(row, (classColors and F.classHex(row.class, classColors)) or C.TEXT, row.key)
 		out[#out + 1] = {
 			text = row.name or row.key,
 			color = color,
@@ -362,6 +381,9 @@ end
 function F.toolLabel(kind, id, browsing)
 	if kind == "sort" then
 		return "Sort: " .. ns.Browse.label(id)
+	end
+	if kind == "group" then
+		return "Group: " .. ns.Browse.label(id)
 	end
 	return "Show: " .. ns.Browse.label(id, browsing)
 end

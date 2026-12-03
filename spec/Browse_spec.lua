@@ -391,6 +391,35 @@ describe("Browse", function()
 		end)
 	end)
 
+	describe("guilds", function()
+		it("offers Class and Guild on your own Players tab only", function()
+			assert.same({ "class", "guild" }, Browse.groups("Players", false))
+			assert.same({}, Browse.groups("Players", true))
+			assert.same({}, Browse.groups("Mobs", false))
+			assert.equal("Class", Browse.label("class"))
+			assert.equal("Guild", Browse.label("guild"))
+		end)
+
+		it("lists the players of one guild, of no guild, or of all", function()
+			local p1 = player("Anna", "MAGE")
+			local p2 = player("Bob", "WARRIOR")
+			p2.guild = nil
+			local p3 = player("Cy", "ROGUE")
+			p3.guild = "Other"
+			for _, p in ipairs({ p1, p2, p3 }) do
+				dex:recordPlayer(p, ctx("Elwynn Forest"))
+			end
+			assert.same({ "Anna" }, names(Browse.guildPlayers(dex, "Guildies")))
+			assert.same({ "Bob" }, names(Browse.guildPlayers(dex, ns.View.NO_GUILD)))
+			assert.equal(3, #Browse.guildPlayers(dex, Browse.ALL))
+			local row = Browse.guildPlayers(dex, "Other")[1]
+			assert.equal("Cy-Realm", row.key)
+			assert.equal("ROGUE", row.class)
+			assert.equal(1, row.count)
+			assert.is_nil(row.side)
+		end)
+	end)
+
 	describe("size", function()
 		it("counts the mobs with a place and every player; raid souls are not mobs here", function()
 			claim(dex, "Wolf", "Elwynn Forest", 2)

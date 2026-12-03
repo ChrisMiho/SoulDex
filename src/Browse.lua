@@ -30,6 +30,8 @@ local LABELS = {
 	missing = "Missing",
 	mine = "Only mine",
 	shared = "Shared",
+	class = "Class",
+	guild = "Guild",
 }
 
 local function copy(list)
@@ -89,6 +91,14 @@ function Browse.step(list, id, back)
 			return list[n]
 		end
 	end
+end
+
+-- How a collection's rows can be grouped: Class or Guild on your own Players tab.
+function Browse.groups(tab, browsing)
+	if tab == "Players" and not browsing then
+		return { "class", "guild" }
+	end
+	return {}
 end
 
 function Browse.label(id, browsing)
@@ -204,6 +214,27 @@ function Browse.players(dex, class, other)
 					side = "mine",
 				}
 			end
+		end
+	end
+	return rows
+end
+
+-- The players of one guild ("No guild" or ALL included), in the shape of Browse.players.
+function Browse.guildPlayers(dex, guild)
+	local rows = {}
+	for key, player in pairs(dex.db.players) do
+		local own = player.guild
+		if own == "" then
+			own = nil
+		end
+		if guild == Browse.ALL or (guild == ns.View.NO_GUILD and own == nil) or (own ~= nil and own == guild) then
+			rows[#rows + 1] = {
+				key = key,
+				name = player.name,
+				class = player.class,
+				count = player.count,
+				last = player.last,
+			}
 		end
 	end
 	return rows
