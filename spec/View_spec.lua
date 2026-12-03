@@ -191,6 +191,33 @@ describe("View", function()
 			}, View.classes(dex))
 		end)
 
+		it("lists guilds by count then name, No guild last", function()
+			local d = ns.Dex.new({})
+			local function p(name, guild)
+				return { name = name, realm = "R", level = 30, class = "MAGE", race = "Orc", guild = guild }
+			end
+			d:recordPlayer(p("A", "Zeal"), ctx("Elwynn Forest"))
+			d:recordPlayer(p("B", "Zeal"), ctx("Elwynn Forest"))
+			d:recordPlayer(p("C", "Ashen"), ctx("Elwynn Forest"))
+			d:recordPlayer(p("D", "Bold"), ctx("Elwynn Forest"))
+			d:recordPlayer(p("E", nil), ctx("Elwynn Forest"))
+			d:recordPlayer(p("F", ""), ctx("Elwynn Forest"))
+			d:recordPlayer(p("G", nil), ctx("Elwynn Forest"))
+			d:recordPlayer(p("H", nil), ctx("Elwynn Forest"))
+			assert.same({
+				{ guild = "Zeal", count = 2 },
+				{ guild = "Ashen", count = 1 },
+				{ guild = "Bold", count = 1 },
+				{ guild = View.NO_GUILD, count = 4 },
+			}, View.guilds(d))
+		end)
+
+		it("has no No guild row when everyone has a guild", function()
+			local d = ns.Dex.new({})
+			d:recordPlayer({ name = "A", realm = "R", class = "MAGE", guild = "Zeal" }, ctx("Elwynn Forest"))
+			assert.same({ { guild = "Zeal", count = 1 } }, View.guilds(d))
+		end)
+
 		it("lists players of a class by count and highlights", function()
 			friend:recordPlayer(player("Ann", "ROGUE"), ctx("Elwynn Forest"))
 			local rows = View.playersOf(dex, "ROGUE", friend)
