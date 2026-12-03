@@ -466,8 +466,8 @@ end
 
 -- The toolbar. On Mobs, Players and Raids: the search box with its hint, and Sort and Show
 -- (on your own Players tab, Group in Show's place) with this tab's choices, each hidden
--- when the tab has none and during a search; the
--- search box fills what they leave. On Me: the three view buttons. Empty on the others.
+-- when the tab has none and during a search; the search box fills what they leave.
+-- On Me: the three view buttons. Empty on the others.
 local function drawToolbar()
 	local Browse, tab, browsing = ns.Browse, state.tab, state.owner ~= nil
 	local searching = activeSearch() ~= nil
