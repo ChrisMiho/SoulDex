@@ -268,22 +268,36 @@ Groups start closed each session.
 | Soul | First claim | Claiming it again |
 |------|-------------|-------------------|
 | Normal mob | 1 | mastery stars |
-| Elite | 5 | mastery stars (double points) |
-| Rare, rare elite | 10 | 2, at most once a day per rare |
+| Elite | 5 | mastery stars (x5 points) |
+| Rare, rare elite | 10 | +10 on a new day; mastery stars (x5 points) |
+| Dungeon boss | 15 | +10 on a new day; mastery stars (x5 points) |
 | Boss (world boss, or raid boss in the data) | 25 | 25 every claim (lockouts limit it) |
-| Player | 10 | 3, at most once a day per player |
+| Player | 10 | +3 on a new day, per player |
 
 - Raid trash scores by its classification. A boss claimed in a TBD raid scores by its
   classification until the raid is listed.
-- **Mastery:** claims of the same mob (all zones together) earn stars at 10, 25, 50,
-  100, 250, 500, 750 and 1,000 claims, then one every 500 with no end. The first eight
-  pay 1, 1, 2, 3, 5, 8, 8 and 10 points; each later star 5; an elite earns double. A
-  star-earning claim shows the popup ("MASTERY: N STARS") and prints "Mastery: <name>
-  reached N stars (+N pts)."
+- **Mastery:** claims of the same mob (all zones together) earn stars at 5, 10, 25, 50,
+  100, 150, 200, 300, 400, 500, 750 and 1,000 claims, then one every 250 with no end. The
+  first twelve pay 2, 3, 8, 12, 25, 25, 25, 50, 50, 50, 125 and 125 points; each later
+  star 125. Elites, rares and dungeon bosses earn five times as much (a rare or elite's
+  first star pays 10). Raid and world bosses earn no stars. A star-earning claim shows
+  the popup ("MASTERY: N STARS") and prints "Mastery: <name> reached N stars (+N pts)."
+- **Dungeon boss:** a soul is a dungeon boss when its name is exactly a boss of the
+  dungeon its claims are saved under (case and spacing do not matter). The same name
+  claimed in the open world is an ordinary soul. Its first claim pays 15 and shows
+  "DUNGEON BOSS SOUL CLAIMED"; a repeat claim stays silent unless it earns a star. A
+  dungeon boss never scores less than 15, even if it was first claimed with no
+  classification.
+- When rules overlap, the higher worth wins; a soul's worth never goes down.
 - "A day" is a UTC calendar day compared with the soul's previous claim; a second claim
-  the same day (or with a clock that went backwards) pays nothing.
+  the same day (or with a clock that went backwards) pays nothing. Rares and dungeon
+  bosses pay +10 on a new day, players +3.
 - Stars and boss repeats are worked out from saved claim counts, so old claims count.
 - A friend's dex is scored at face value as they sent it.
+- **Rescore line:** the first login after the scoring changed, if the dex holds claims,
+  prints once "Points reworked: mastery stars pay more and dungeon bosses count. Your
+  hunt is now worth N pts (<rank>)." A new, empty dex does not see it. The greeting
+  setting does not hide it.
 
 ## Ranks
 

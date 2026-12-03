@@ -85,11 +85,12 @@ function methods:recordMob(info, ctx)
 	local entry = db.mobs[info.name]
 	local isNew = entry == nil
 	local points, stars = 0, nil
+	local dungeonBoss = ns.Dungeons ~= nil and ns.Dungeons.bossIn(ctx.zone, info.name) or false
 	local before = entry and ns.Points.count(entry) or 0
 	local worthBefore = entry and self:worth(entry) or 0
 	local prevLast = entry and entry.last
 	if isNew then
-		points = ns.Points.forMob(info.classification)
+		points = ns.Points.forMob(info.classification, false, dungeonBoss)
 		entry = {
 			name = info.name,
 			minLevel = info.level,
@@ -109,7 +110,7 @@ function methods:recordMob(info, ctx)
 				local worth, had = self:worth(entry), entry.points
 				entry[field] = info[field]
 				if field == "classification" then
-					entry.points = math.max(entry.points or 0, ns.Points.forMob(info.classification))
+					entry.points = math.max(entry.points or 0, ns.Points.forMob(info.classification, false, dungeonBoss))
 					if self:worth(entry) < worth then
 						entry.classification, entry.points = nil, had
 					end
@@ -132,6 +133,7 @@ function methods:recordMob(info, ctx)
 	return {
 		isNew = isNew, points = points, total = self:uniqueSouls(), kind = "mob",
 		stars = stars, count = before + 1, gained = self:worth(entry) - worthBefore,
+		dungeonBoss = dungeonBoss or nil,
 	}
 end
 
@@ -323,12 +325,20 @@ end
 
 function methods:stars(entry)
 	local flat = self.db.flat
-	if (flat and entry.instanceID) or ns.Points.rule(entry, flat) ~= "mastery" then
+	if (flat and entry.instanceID) or ns.Points.rule(entry, flat) == "boss" then
 		return nil
 	end
 	local count = ns.Points.count(entry)
 	local from, to = ns.Points.starSpan(count)
 	return ns.Points.stars(count), count, from, to
+end
+
+function methods:takeRescoreNotice()
+	local db = self.db
+	local holds = next(db.mobs) ~= nil or next(db.raids) ~= nil or next(db.players) ~= nil
+	local due = holds and db.scoring ~= ns.Points.SCORING
+	db.scoring = ns.Points.SCORING
+	return due
 end
 
 function methods:masteryStars()

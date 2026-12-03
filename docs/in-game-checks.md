@@ -232,3 +232,12 @@ Two players on a packaged build, same realm.
   popup, listed under that raid, row `1 / ?`, still there after `/reload`. For each boss
   and a few trash mobs note the name and the GUID's sixth field, and the boss achievement
   names: these fill `src/ForeverData.lua`.
+
+## Scoring
+
+- First login with a dex that holds claims: one chat line "Points reworked: ..." with the
+  new score and rank; `/reload` does not print it again. A brand-new character does not
+  see it.
+- Claim a dungeon boss inside its dungeon (for example Lord Roccor in Blackrock Depths):
+  popup "DUNGEON BOSS SOUL CLAIMED", +15. Claiming the same name outside the dungeon is
+  an ordinary soul.

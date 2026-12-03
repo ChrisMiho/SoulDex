@@ -5,6 +5,11 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Mastery stars come sooner (the first at 5 claims) and pay far more. Elites, rares and dungeon bosses earn five times as much. Your past claims count straight away.
+- Dungeon bosses are their own tier: 15 for the first claim, then +10 when you claim them again on a new day.
+- Rares pay +10 when claimed again on a new day (was +2), and now earn stars.
+- The first time you log in after this change, one chat line tells you your new score and rank.
+
 ## [1.8.2] - 2026-12-02
 
 - Friends tab: if a friend's dex stops arriving part-way (they pulled a boss, for one), pressing Browse dex again once it should have arrived asks for it again, and the sender is free to send it again straight away.

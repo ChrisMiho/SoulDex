@@ -194,6 +194,15 @@ frame:SetScript("OnEvent", function(_, event, loaded)
 		if not (settings and settings.greeting == false) then
 			Print(ns.Greeting())
 		end
+		if ns.dex and ns.Ranks then
+			pcall(function()
+				if ns.dex:takeRescoreNotice() then
+					local score = ns.dex:score()
+					Print("Points reworked: mastery stars pay more and dungeon bosses count. Your hunt is now worth |cff9dff3a"
+						.. score .. " pts|r (" .. ns.Ranks.of(score).name .. ").")
+				end
+			end)
+		end
 		return
 	end
 	if loaded ~= addonName then
