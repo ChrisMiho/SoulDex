@@ -1,15 +1,15 @@
-## 💜 SoulDex 1.9.0-alpha.2: A Star Every Hundred
+## 💜 SoulDex 1.9.0-alpha.3: Ready for the Raids
 
-*An alpha test build: nothing new in it has been seen in game yet. The grind has no ceiling now. Keep draining.*
+*An alpha test build: nothing new in it has been seen in game yet. The raid doors open soon. Sharpen your shards.*
 
-**What's new since alpha.1**
+**What's new since alpha.2**
 
-- **A star every 100 claims.** Seven stars by 200 claims, then one more every 100, with no end. Each of those pays 50 points, or 250 for elites, rares and dungeon bosses.
-- **A proper options cog.** The cog in the title bar is a clean cog in your theme's colour.
-- **Rows stay readable.** A row in the window no longer goes blank while the pointer is over it.
+- **Forever's raids file correctly.** Souls claimed in The Barrow Deeps and Hyjal Summit go under their raid on the Raids tab, even before the raids' creature lists are known.
+- **Friends waits out boss fights.** When the game locks chat, SoulDex holds your score update and sends it as soon as the lock lifts.
+- **A tidier trophy card.** The "to next star" text sits under the progress bar, so it no longer runs into a full row of stars.
 
-Everything from alpha.1 is in here too: dungeon bosses as their own tier, rares that pay again on a new day, and the one line at login with your new score and rank.
+Everything from alpha.1 and alpha.2 is in here too: a mastery star every 100 claims, dungeon bosses as their own tier, the clean options cog, and rows that stay readable under the pointer.
 
-**Install:** download `SoulDex-v1.9.0-alpha.2-forever.zip` below and unzip it into `Interface\AddOns`, replacing your old `SoulDex` folder. This build adds a new art file, so quit the game fully and start it again; a `/reload` is not enough.
+**Install:** download `SoulDex-v1.9.0-alpha.3-forever.zip` below and unzip it into `Interface\AddOns`, replacing your old `SoulDex` folder. Coming from 1.8.2 or alpha.1, quit the game fully and start it again (there is a new art file); from alpha.2 a `/reload` is enough.
 
-*A hundred more. Then a hundred more.*
+*The deeps are waiting. So are their souls.*
