@@ -383,7 +383,7 @@ in-game problems: after the player reloads, read `SoulDex.lua` in the character'
 
 `Themes` holds the palettes. `UIFormat.COLORS` is the one colour table every file reads;
 `UIFormat.applyTheme(id)` refills it in place and rebuilds the accent-tinted star. The
-painting helpers in `UIList` (`textColor`, `fill`, `gradient`, `backdrop`) take a slot
+painting helpers in `UIList` (`textColor`, `fill`, `tint`, `gradient`, `backdrop`) take a slot
 name or a hex colour: a slot is remembered (weak-keyed) and `UIList.repaint()` paints it
 again; a hex paint forgets it. So a control painted by slot name follows theme changes
 by itself; one painted with a literal hex does not. `UI.setTheme(id)` saves, refills,
@@ -454,6 +454,11 @@ repaints and redraws. Rarity, class, browse-blue and amber are hex on purpose.
 `scripts/art/emblem.html` (`?theme=<id>` recolours it) by `scripts/art/render.sh`
 (Chrome and Python 3 with Pillow). `spec/Art_spec.lua` checks every rank has a 64 × 64
 32-bit TGA in every theme. A new rank needs its emblems.
+
+`art/gear.tga`, the options cog in the title bar, is rendered by the same script from
+`scripts/art/gear.html`: white on transparent, so `UIList.tint` colours it with the
+theme (`HEADER`, `WHITE` under the pointer). The game font has no cog glyph and the
+game's own gear item icon blurs into a grey blob at 12 px.
 
 ## Build and release
 

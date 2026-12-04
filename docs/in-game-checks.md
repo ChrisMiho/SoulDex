@@ -82,7 +82,9 @@ restart; `/reload` is enough otherwise). With the diagnostic log on, the log aft
 ## Window
 
 - `/souldex` opens the window with the rank emblem, title, rank chip, totals, gear and ×,
-  and the six tabs; `/souldex`, Escape or × closes it. Drag it, `/reload`, reopen: same
+  and the six tabs; `/souldex`, Escape or × closes it. The gear is a flat cog in the
+  theme's muted header colour (not a grey metal icon), reads as a cog at window size 60%
+  and 160%, and turns white under the pointer. Drag it, `/reload`, reopen: same
   place and tab.
 - Mobs: "All zones" first, then headers and places with counts; elites gold with a star,
   rares silver, bosses orange with a skull. The wheel scrolls; clicking a place keeps the

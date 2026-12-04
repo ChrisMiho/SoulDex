@@ -49,6 +49,25 @@ describe("Art", function()
 		end
 	end)
 
+	it("has a 64x64 32-bit cog for the options button, white so the theme can tint it", function()
+		local data = bytes("art/gear.tga")
+		assert.is_truthy(data, "art/gear.tga is missing")
+		assert.equal(2, data:byte(3))
+		assert.equal(64, data:byte(13) + data:byte(14) * 256)
+		assert.equal(64, data:byte(15) + data:byte(16) * 256)
+		assert.equal(32, data:byte(17))
+		assert.equal(0, data:byte(18 + 4), "first pixel's alpha")
+		local drawn = 0
+		for pixel = 0, 64 * 64 - 1 do
+			local at = 18 + pixel * 4
+			if data:byte(at + 4) == 255 then
+				drawn = drawn + 1
+				assert.same({ 255, 255, 255 }, { data:byte(at + 1, at + 3) })
+			end
+		end
+		assert.is_true(drawn > 500)
+	end)
+
 	it("names the game's Soul Shard icon nowhere in the addon", function()
 		for line in io.lines("SoulDex.toc") do
 			local path = line:match("^(src\\.+%.lua)%s*$")

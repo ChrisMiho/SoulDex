@@ -5,6 +5,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- The options cog in the window's title bar is a clean cog in the theme's colour.
 - Mastery stars come sooner (the first at 5 claims) and pay far more. Elites, rares and dungeon bosses earn five times as much. Your past claims count straight away.
 - Dungeon bosses are their own tier: 15 for the first claim, then +10 when you claim them again on a new day.
 - Every boss of the 19 Classic dungeons counts, including each of The Seven, the Ring of Law fighters and bosses summoned inside the dungeon (English game client).

@@ -3,7 +3,7 @@ describe("UI", function()
 		"CreateFrame", "UIParent", "UISpecialFrames", "GameFontNormal", "GameFontHighlightSmall",
 		"RAID_CLASS_COLORS", "SoulDexFrame", "SoulDexOptionsFrame", "date", "UnitName", "time", "LibStub",
 		"Settings", "SoulDexSettingsPanel",
-		"StaticPopupDialogs", "StaticPopup_Show", "IsInGuild", "GetCursorPosition",
+		"StaticPopupDialogs", "StaticPopup_Show", "IsInGuild", "GetCursorPosition", "GameTooltip",
 	}
 	local saved, created, ns
 
@@ -633,6 +633,26 @@ describe("UI", function()
 		assert.is_nil(db.window.scale)
 		assert.equal("100%", shownSize(1))
 		assert.is_false(button("Reset").shown)
+	end)
+
+	it("the options gear is the addon's own cog, tinted by the theme and brighter under the pointer", function()
+		loadDb()
+		local tints = {}
+		methods.SetVertexColor = function(self, r, g, b) tints[self] = { r, g, b } end
+		methods.SetTexture = function(self, path) self.texture = path end
+		ns.UI.toggle()
+		local cog = find("Button", function(b) return rawget(b, "icon") ~= nil end)
+		local gear = cog.icon
+		assert.equal("Interface\\AddOns\\SoulDex\\art\\gear.tga", gear.texture)
+		assert.same({ ns.UIFormat.hexRGB("8a72b8") }, tints[gear])
+		ns.UI.setTheme("fel")
+		assert.same({ ns.UIFormat.hexRGB("76a050") }, tints[gear])
+		_G.GameTooltip = stub("GameTooltip")
+		cog.scripts.OnEnter(cog)
+		assert.same({ ns.UIFormat.hexRGB("ffffff") }, tints[gear])
+		cog.scripts.OnLeave(cog)
+		assert.same({ ns.UIFormat.hexRGB("76a050") }, tints[gear])
+		methods.SetVertexColor, methods.SetTexture = nil, nil
 	end)
 
 	it("the theme steps, is saved and repaints what is already drawn", function()

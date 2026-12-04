@@ -1,4 +1,4 @@
-local _, ns = ...
+local addonName, ns = ...
 
 local UI = {}
 ns.UI = UI
@@ -661,24 +661,23 @@ local function buildTitle()
 	local gear = CreateFrame("Button", nil, bar)
 	gear:SetSize(12, 12)
 	gear:SetPoint("RIGHT", close, "LEFT", -3, 0)
-	local icon = gear:CreateTexture(nil, "ARTWORK")
-	icon:SetAllPoints()
-	icon:SetTexture("Interface\\Icons\\INV_Misc_Gear_01")
-	icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-	local glow = gear:CreateTexture(nil, "HIGHLIGHT")
-	glow:SetAllPoints()
-	UI.fill(glow, "WHITE", 0.2)
+	gear.icon = gear:CreateTexture(nil, "ARTWORK")
+	gear.icon:SetAllPoints()
+	gear.icon:SetTexture("Interface\\AddOns\\" .. addonName .. "\\art\\gear.tga")
+	L.tint(gear.icon, "HEADER")
 	gear:SetScript("OnClick", function()
 		if ns.Options then
 			ns.Options.toggle()
 		end
 	end)
 	gear:SetScript("OnEnter", function(self)
+		L.tint(self.icon, "WHITE")
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 		GameTooltip:SetText("Options")
 		GameTooltip:Show()
 	end)
-	gear:SetScript("OnLeave", function()
+	gear:SetScript("OnLeave", function(self)
+		L.tint(self.icon, "HEADER")
 		GameTooltip:Hide()
 	end)
 

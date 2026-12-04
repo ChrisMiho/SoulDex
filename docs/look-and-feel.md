@@ -62,7 +62,8 @@ a fel-green edge.
 - **Top to bottom:**
   1. Title bar (20 px): the rank emblem of the dex on screen (14 px), "SoulDex · <tab>",
      the rank chip (rank name in the accent, in a small dark box), the tab's total and
-     the score, the gear and ×.
+     the score, the gear and ×. The gear is a flat 12 px cog in `HEADER`, white under
+     the pointer.
   2. A 2 px rank progress line in place of a rule: dark track, accent fill.
   3. The toolbar strip (20 px): search box, Sort, Show or Group; on Me the All / Mobs /
      PvP buttons.

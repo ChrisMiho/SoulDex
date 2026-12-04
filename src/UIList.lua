@@ -40,6 +40,12 @@ function L.fill(texture, color, alpha)
 	texture:SetColorTexture(r, g, b, alpha or 1)
 end
 
+function L.tint(texture, color)
+	remember(texture, "tint", color)
+	local r, g, b = F.hexRGB(hex(color))
+	texture:SetVertexColor(r, g, b, 1)
+end
+
 function L.gradient(texture, orientation, from, fromAlpha, to, toAlpha)
 	remember(texture, "gradient", orientation, fromAlpha, from, to, toAlpha)
 	local r1, g1, b1 = F.hexRGB(hex(from))
@@ -79,6 +85,8 @@ function L.repaint()
 			L.textColor(obj, a)
 		elseif kind == "fill" then
 			L.fill(obj, a, b)
+		elseif kind == "tint" then
+			L.tint(obj, a)
 		elseif kind == "gradient" then
 			L.gradient(obj, a, c, b, d, e)
 		else
