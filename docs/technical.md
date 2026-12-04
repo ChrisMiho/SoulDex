@@ -391,6 +391,8 @@ repaints and redraws. Rarity, class, browse-blue and amber are hex on purpose.
 
 ## Window internals
 
+- A row's hover fill sits on the `HIGHLIGHT` layer, which the game draws above the row's
+  text, so it is blended with `ADD`: an opaque fill there blanks the hovered row.
 - Point offsets are in the window's own scaled units; resizing converts them so the
   dragged corner stays put on screen.
 - The game font lacks ★ ☠ ✓, so markers are textures (`UIFormat.MARKS`). A typed `|`

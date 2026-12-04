@@ -635,6 +635,16 @@ describe("UI", function()
 		assert.is_false(button("Reset").shown)
 	end)
 
+	it("a hovered row keeps its text: the hover fill is added to the row, not laid over it", function()
+		loadDb()
+		methods.SetBlendMode = function(self, mode) self.blend = mode end
+		ns.UI.toggle()
+		local row = find("Button", function(b) return rawget(b, "hover") ~= nil end)
+		assert.is_truthy(row)
+		assert.equal("ADD", row.hover.blend)
+		methods.SetBlendMode = nil
+	end)
+
 	it("the options gear is the addon's own cog, tinted by the theme and brighter under the pointer", function()
 		loadDb()
 		local tints = {}

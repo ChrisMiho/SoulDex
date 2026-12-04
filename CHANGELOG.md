@@ -5,6 +5,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- A row in the window no longer goes blank while the pointer is over it.
 - The options cog in the window's title bar is a clean cog in the theme's colour.
 - Mastery stars come sooner (the first at 5 claims) and pay far more. Elites, rares and dungeon bosses earn five times as much. Your past claims count straight away.
 - Dungeon bosses are their own tier: 15 for the first claim, then +10 when you claim them again on a new day.

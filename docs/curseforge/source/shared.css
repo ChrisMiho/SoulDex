@@ -194,7 +194,7 @@ iframe.emb{border:0;display:block;background:transparent!important;overflow:hidd
 .card{position:absolute;inset:0 0 0 0;background:var(--PANE);border-left:1px solid var(--HEADER);overflow:hidden}
 .card .band{height:44px;padding:6px 7px;display:flex;gap:7px;background:linear-gradient(180deg,color-mix(in srgb,var(--r) 30%,transparent),transparent)}
 .port{width:30px;height:30px;border:1px solid var(--r);position:relative;flex-shrink:0;box-shadow:0 0 8px color-mix(in srgb,var(--r) 50%,transparent)}
-.card .t1{font-size:12.5px;font-weight:bold;color:var(--r)}
+.card .t1{font-size:12.5px;color:var(--r)}
 .card .t2{color:var(--MUTED);font-size:9.5px}
 .badge{margin-left:auto;align-self:flex-start;border:1px solid var(--CHIP_EDGE);background:var(--CHIP_BG);color:var(--GOOD);border-radius:2px;padding:0 5px;font-size:10px;line-height:14px}
 .back{position:absolute;right:5px;bottom:5px;background:var(--TAB_BG);border:1px solid var(--BTN_EDGE);color:var(--TITLE);border-radius:2px;padding:0 6px;font-size:9px;line-height:13px}

@@ -43,8 +43,13 @@ and corrected to match:
   gives for that claim count (12 claims: 2 stars; 31: 3; 100: the 5th star, +25).
 - Friends: the add box reads "Add...", and the detail has a "Dex saved" row.
 
-Not yet compared with a screenshot: the trophy card (image 1), claimed raid rows
-(image 2), the popups and tooltips (image 3).
+- The trophy card's name is not bold. Its portrait is the rank emblem only when the
+  soul's creature type is unknown; a known type shows the game's own icon for it, which
+  the mockup cannot draw, so image 1's Hogger has no type on its second line.
+
+Not yet compared with a screenshot: claimed raid rows (image 2, raids open on
+9 Dec 2026), the mastery and rank-up popups and both tooltips (image 3). The new-soul
+popup matches.
 
 ## Real or mockup
 
