@@ -47,11 +47,11 @@ and guild join your leaderboard on their own; add anyone else with `/souldex add
 
 ### ◆ The score: bigger prey, bigger points
 - **Points** for each first claim: 1 for a normal mob, 5 for an elite, 10 for a rare
-  or a player, 25 for a boss.
-- **Mastery stars** for the mobs you farm: 10, 25, 50, 100, 250, 500, 750 and 1,000
-  claims, then a star every 500 more. Elites earn double.
-- **Bosses score every time.** Players and rares pay a little again, once a day each,
-  so nobody farms a friend.
+  or a player, 15 for a dungeon boss, 25 for a raid boss.
+- **Mastery stars** for the mobs you farm: 12 of them by 1,000 claims, then one every
+  250 more. Elites, rares and dungeon bosses earn stars five times over.
+- **Raid bosses score every time.** Rares and dungeon bosses pay 10 again on a new day,
+  players 3, so nobody farms a friend.
 
 ![How points are scored](SCORE_IMAGE_URL)
 

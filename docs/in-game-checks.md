@@ -44,11 +44,6 @@ restart; `/reload` is enough otherwise). With the diagnostic log on, the log aft
 - A raid creature: it fills its slot in the Raids tab, not under Mobs; its card shows its
   rarity and "Lv 60 Humanoid" if the game gave a level. A PvP kill appears under the
   player's class with class, race and guild.
-- Mastery: the 10th claim of an ordinary mob shows "MASTERY: 1 STAR" with "+1" (+2 for an
-  elite) and a chat line; its row reads "1★ ×10" with a small accent-coloured star on the
-  text line.
-- A boss you already have: +25 again, no popup. A player claimed again on a later day: +3
-  once; the same day: nothing. A rare: +2 the same way.
 
 ## Hidden names (dungeons and raids)
 
@@ -243,7 +238,7 @@ Two players on a packaged build, same realm.
 - Claim a hand-listed boss (one of The Seven in Blackrock Depths, or Hamhock in The
   Stockade): popup "DUNGEON BOSS SOUL CLAIMED", +15.
 
-## Scoring
+## Points
 
 - First login with a dex that holds claims: one chat line "Points reworked: ..." with the
   new score and rank; `/reload` does not print it again. A brand-new character does not
@@ -251,6 +246,11 @@ Two players on a packaged build, same realm.
 - Claim a dungeon boss inside its dungeon (for example Lord Roccor in Blackrock Depths):
   popup "DUNGEON BOSS SOUL CLAIMED", +15. Claiming the same name outside the dungeon is
   an ordinary soul.
+- The next UTC day, claim that dungeon boss again: no popup, and the score rises by 10. A
+  second claim the same day adds nothing to the score but counts towards stars. A
+  player claimed again on a new day: +3; a rare: +10; a raid boss: +25 every claim.
+- The 5th claim of a new normal mob shows "MASTERY: 1 STAR" and "+2", with a chat line;
+  its row reads "1★ ×5" with a small accent-coloured star on the text line.
 - The trophy card of a mob with 12 or more stars fits 12 stars (and "+N" past them) at
   popup-and-window size 60% and 160%. A star that pays 25 or more plays the usual sound,
   not the boss one; a new raid or world boss plays the boss sound.

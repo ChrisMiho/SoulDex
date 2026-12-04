@@ -8,7 +8,7 @@
 	.cols, .row { display: grid; grid-template-columns: 1fr 112px 196px; align-items: center; }
 	.cols { font-family: "Cinzel", serif; font-weight: 700; font-size: 11px; letter-spacing: 3px; text-transform: uppercase; color: #8a72b8; padding: 0 0 8px 18px; border-bottom: 1px solid #3d2d5c; }
 	.cols span:nth-child(2) { text-align: right; padding-right: 22px; }
-	.row { position: relative; padding: 9px 0 9px 18px; border-bottom: 1px solid #1d1629; }
+	.row { position: relative; padding: 7px 0 7px 18px; border-bottom: 1px solid #1d1629; }
 	.row::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 4px; background: var(--c); box-shadow: 0 0 10px var(--c); }
 	.row.pl::before { background: linear-gradient(180deg, #c79c6e, #fff569 25%, #69ccf0 50%, #abd473 75%, #f58cba); box-shadow: 0 0 10px #69ccf088; }
 	.kind { font-family: "Cinzel", serif; font-weight: 700; font-size: 18px; letter-spacing: 2px; text-transform: uppercase; color: #ece4f7; }
@@ -23,11 +23,11 @@
 	.ladder { margin-top: 16px; }
 	.ladder .lt { display: flex; justify-content: space-between; align-items: baseline; font-family: "Cinzel", serif; font-weight: 700; font-size: 11px; letter-spacing: 3px; text-transform: uppercase; color: #8a72b8; margin-bottom: 8px; }
 	.ladder .lt em { font-style: normal; font-family: "Palatino Linotype", Palatino, Georgia, serif; font-weight: normal; letter-spacing: 0; text-transform: none; font-size: 14px; color: #8a7fa3; }
-	.steps { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; }
+	.steps { display: grid; grid-template-columns: repeat(13, 1fr); gap: 4px; }
 	.steps div { text-align: center; background: #151020; border: 1px solid #231a35; padding: 5px 0 6px; }
-	.steps .st { color: #9dff3a; font-size: 18px; line-height: 1; text-shadow: 0 0 8px #9dff3a; }
-	.steps .n { display: block; color: #ece4f7; font-size: 14px; margin-top: 3px; }
-	.steps .p { display: block; color: #7dff6a; font-size: 13px; }
+	.steps .st { color: #9dff3a; font-size: 16px; line-height: 1; text-shadow: 0 0 8px #9dff3a; }
+	.steps .n { display: block; color: #ece4f7; font-size: 12px; margin-top: 3px; }
+	.steps .p { display: block; color: #7dff6a; font-size: 12px; }
 	.steps .more { border-style: dashed; border-color: #3d2d5c; }
 	.steps .more .n, .steps .more .p { color: #a79bc0; }
 </style></head>
@@ -37,31 +37,36 @@
 	<div class="copy">
 		<div class="kicker"><img src="shard.svg" alt=""><b>05</b><i></i>The score</div>
 		<h1>Bigger prey. <em>Bigger points.</em></h1>
-		<p>Every first claim scores by what you took. After that, bosses pay every time, rares and players once a day, and everything else earns mastery stars.</p>
+		<p>Every first claim scores by what you took. After that, raid bosses pay every time, rares and dungeon bosses on a new day, and everything else earns mastery stars.</p>
 		<ul>
-			<li>Stars up to <b>1,000 claims</b> and beyond</li>
-			<li>No farming friends: players pay <b>once a day</b></li>
+			<li><b>12 stars</b> by 1,000 claims, then one every 250</li>
+			<li>Elites, rares and dungeon bosses earn stars <b>&times;5</b></li>
 		</ul>
 	</div>
 	<div class="sheet">
 		<div class="cols"><span>Soul</span><span>First</span><span>Again</span></div>
 		<div class="row" style="--c:#8a72b8"><div class="kind">Mob<small>Young Wolf</small></div><div class="pts"><sup>+</sup>1</div><div class="again"><b>★</b> Mastery stars</div></div>
-		<div class="row" style="--c:#ffd25a"><div class="kind">Elite<small>Hogger</small></div><div class="pts"><sup>+</sup>5</div><div class="again"><b>★</b> Mastery stars<small>double points</small></div></div>
-		<div class="row" style="--c:#c0c0c0"><div class="kind">Rare<small>Mor'Ladim</small></div><div class="pts"><sup>+</sup>10</div><div class="again">+2<small>once a day</small></div></div>
-		<div class="row pl"><div class="kind">Player<small>Stabbyface</small></div><div class="pts"><sup>+</sup>10</div><div class="again">+3<small>once a day</small></div></div>
-		<div class="row" style="--c:#ff9a5a"><div class="kind">Boss<small>Ragnaros</small></div><div class="pts"><sup>+</sup>25</div><div class="again">+25<small>every single claim</small></div></div>
+		<div class="row" style="--c:#ffd25a"><div class="kind">Elite<small>Hogger</small></div><div class="pts"><sup>+</sup>5</div><div class="again"><b>★</b> Stars &times;5</div></div>
+		<div class="row" style="--c:#c0c0c0"><div class="kind">Rare<small>Mor'Ladim</small></div><div class="pts"><sup>+</sup>10</div><div class="again">+10<small>on a new day, plus stars</small></div></div>
+		<div class="row" style="--c:#5ad1ff"><div class="kind">Dungeon boss<small>Emperor Thaurissan</small></div><div class="pts"><sup>+</sup>15</div><div class="again">+10<small>on a new day, plus stars</small></div></div>
+		<div class="row" style="--c:#ff9a5a"><div class="kind">Raid boss<small>Ragnaros</small></div><div class="pts"><sup>+</sup>25</div><div class="again">+25<small>every single claim</small></div></div>
+		<div class="row pl"><div class="kind">Player<small>Stabbyface</small></div><div class="pts"><sup>+</sup>10</div><div class="again">+3<small>on a new day</small></div></div>
 		<div class="ladder">
-			<div class="lt"><span>Mastery stars</span><em>claims of one mob · points for the star</em></div>
+			<div class="lt"><span>Mastery stars</span><em>claims of one mob · points for the star (&times;1)</em></div>
 			<div class="steps">
-				<div><span class="st">★</span><span class="n">10</span><span class="p">+1</span></div>
-				<div><span class="st">★</span><span class="n">25</span><span class="p">+1</span></div>
-				<div><span class="st">★</span><span class="n">50</span><span class="p">+2</span></div>
-				<div><span class="st">★</span><span class="n">100</span><span class="p">+3</span></div>
-				<div><span class="st">★</span><span class="n">250</span><span class="p">+5</span></div>
-				<div><span class="st">★</span><span class="n">500</span><span class="p">+8</span></div>
-				<div><span class="st">★</span><span class="n">750</span><span class="p">+8</span></div>
-				<div><span class="st">★</span><span class="n">1,000</span><span class="p">+10</span></div>
-				<div class="more"><span class="st">★</span><span class="n">+500</span><span class="p">+5 each</span></div>
+				<div><span class="st">★</span><span class="n">5</span><span class="p">+2</span></div>
+				<div><span class="st">★</span><span class="n">10</span><span class="p">+3</span></div>
+				<div><span class="st">★</span><span class="n">25</span><span class="p">+8</span></div>
+				<div><span class="st">★</span><span class="n">50</span><span class="p">+12</span></div>
+				<div><span class="st">★</span><span class="n">100</span><span class="p">+25</span></div>
+				<div><span class="st">★</span><span class="n">150</span><span class="p">+25</span></div>
+				<div><span class="st">★</span><span class="n">200</span><span class="p">+25</span></div>
+				<div><span class="st">★</span><span class="n">300</span><span class="p">+50</span></div>
+				<div><span class="st">★</span><span class="n">400</span><span class="p">+50</span></div>
+				<div><span class="st">★</span><span class="n">500</span><span class="p">+50</span></div>
+				<div><span class="st">★</span><span class="n">750</span><span class="p">+125</span></div>
+				<div><span class="st">★</span><span class="n">1,000</span><span class="p">+125</span></div>
+				<div class="more"><span class="st">★</span><span class="n">+250</span><span class="p">+125</span></div>
 			</div>
 		</div>
 	</div>

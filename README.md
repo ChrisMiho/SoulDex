@@ -61,9 +61,10 @@ their dex read-only; what you lack is highlighted.
 
 ### ◆ The score: bigger prey, bigger points
 
-First claims score most (1 normal, 5 elite, 10 rare or player, 25 boss). The mobs
-you farm earn **mastery stars** at 10 to 1,000 claims and beyond (elites double),
-bosses score on every claim, and players and rares pay a little again once a day.
+First claims score most (1 normal, 5 elite, 10 rare or player, 15 dungeon boss, 25 raid
+boss). The mobs you farm earn **12 mastery stars** by 1,000 claims, then one every 250
+(elites, rares and dungeon bosses earn them five times over). Raid bosses score on every
+claim; rares and dungeon bosses pay 10 again on a new day, players 3.
 
 ![How points are scored](docs/curseforge/images/feature-5-points.png)
 
