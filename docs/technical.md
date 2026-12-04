@@ -127,7 +127,7 @@ are deleted. Nothing in the dex is ever corrected downwards: points only go up.
   clears the caches.
 - The rescore can't fire a rank-up popup or a guild announcement: `rankGained` works from
   one entry's gain from one claim, and the rescore is no claim.
-- The boss sound needs `isNew`: a ×5 star can pay up to 625, so the points alone would
+- The boss sound needs `isNew`: a ×5 star pays up to 250, so the points alone would
   play it for a star.
 - Raising `Points.SCORING` shows the rescore line again on every dex that holds claims;
   its wording ("mastery stars pay more and dungeon bosses count") is tied to this

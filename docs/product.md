@@ -277,11 +277,11 @@ Groups start closed each session.
 - Raid trash scores by its classification. A boss claimed in a TBD raid scores by its
   classification until the raid is listed.
 - **Mastery:** claims of the same mob (all zones together) earn stars at 5, 10, 25, 50,
-  100, 150, 200, 300, 400, 500, 750 and 1,000 claims, then one every 250 with no end. The
-  first twelve pay 2, 3, 8, 12, 25, 25, 25, 50, 50, 50, 125 and 125 points; each later
-  star 125. Elites, rares and dungeon bosses earn five times as much (a rare or elite's
-  first star pays 10). Raid and world bosses earn no stars. A star-earning claim shows
-  the popup ("MASTERY: N STARS") and prints "Mastery: <name> reached N stars (+N pts)."
+  100, 150 and 200 claims, then one every 100 with no end. The first seven pay 2, 3, 8,
+  12, 25, 25 and 25 points; each later star 50. Elites, rares and dungeon bosses earn
+  five times as much (a rare or elite's first star pays 10). Raid and world bosses earn
+  no stars. A star-earning claim shows the popup ("MASTERY: N STARS") and
+  prints "Mastery: <name> reached N stars (+N pts)."
 - **Dungeon boss:** a soul is a dungeon boss when its name is exactly a boss of the
   dungeon its claims are saved under (case and spacing do not matter). The same name
   claimed in the open world is an ordinary soul. Its first claim pays 15 and shows
