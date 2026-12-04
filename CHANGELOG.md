@@ -7,7 +7,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 - A row in the window no longer goes blank while the pointer is over it.
 - The options cog in the window's title bar is a clean cog in the theme's colour.
-- Mastery stars come sooner (the first at 5 claims) and pay far more. Elites, rares and dungeon bosses earn five times as much. Your past claims count straight away.
+- Mastery stars come sooner (the first at 5 claims), keep coming every 100 claims after 200, and pay far more. Elites, rares and dungeon bosses earn five times as much. Your past claims count straight away.
 - Dungeon bosses are their own tier: 15 for the first claim, then +10 when you claim them again on a new day.
 - Every boss of the 19 Classic dungeons counts, including each of The Seven, the Ring of Law fighters and bosses summoned inside the dungeon (English game client).
 - A dungeon boss's first claim pops up as "DUNGEON BOSS SOUL CLAIMED". The trophy card shows up to 12 stars. A big star payout no longer plays the boss sound. Skull bosses in dungeons, such as General Drakkisath, score as dungeon bosses too.
