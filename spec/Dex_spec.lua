@@ -356,14 +356,21 @@ describe("Dex", function()
 			assert.equal(0, dex:recordMob(roccor, at(DAY * 9, "Blackrock Depths")).points)
 		end)
 
-		it("keeps a dungeon creature the game marks as a world boss a world boss", function()
+		it("scores a dungeon boss the game marks as a world boss as a dungeon boss", function()
 			local boss = mob("Lord Roccor", { classification = "worldboss" })
 			local first = dex:recordMob(boss, at(DAY * 10, "Blackrock Depths"))
-			assert.equal(25, first.points)
-			assert.is_falsy(first.dungeonBoss)
-			local again = dex:recordMob(boss, at(DAY * 10 + 60, "Blackrock Depths"))
-			assert.equal(25, again.points)
-			assert.is_falsy(again.dungeonBoss)
+			assert.equal(15, first.points)
+			assert.is_true(first.dungeonBoss)
+			assert.equal(0, dex:recordMob(boss, at(DAY * 10 + 60, "Blackrock Depths")).points)
+			assert.equal(10, dex:recordMob(boss, at(DAY * 11, "Blackrock Depths")).points)
+		end)
+
+		it("rescores an old world-boss dungeon boss saved at 25", function()
+			db.mobs["Lord Roccor"] = {
+				name = "Lord Roccor", classification = "worldboss", points = 25,
+				places = { ["Blackrock Depths"] = { count = 3 } },
+			}
+			assert.equal(15, dex:score())
 		end)
 
 		it("keeps an old rare's two earned bonuses", function()

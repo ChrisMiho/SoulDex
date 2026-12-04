@@ -22,11 +22,10 @@ function Points.forMob(classification, isRaidBoss, isDungeonBoss)
 	if isRaidBoss then
 		return RAID_BOSS
 	end
-	local points = BY_CLASSIFICATION[classification] or 1
-	if isDungeonBoss and points < DUNGEON_BOSS then
+	if isDungeonBoss then
 		return DUNGEON_BOSS
 	end
-	return points
+	return BY_CLASSIFICATION[classification] or 1
 end
 
 Points.BOSS = RAID_BOSS
@@ -52,18 +51,20 @@ local function dungeonFlag(entry, known)
 end
 
 function Points.base(entry, flat, dungeon)
-	local points = entry.points or 0
-	if not flat and points < DUNGEON_BOSS and dungeonFlag(entry, dungeon) then
+	if not flat and dungeonFlag(entry, dungeon) then
 		return DUNGEON_BOSS
 	end
-	return points
+	return entry.points or 0
 end
 
 function Points.rule(entry, flat, dungeon)
+	if not flat and dungeonFlag(entry, dungeon) then
+		return "daily"
+	end
 	local c = entry.classification
 	if c == "worldboss" or (not flat and (entry.points or 0) >= RAID_BOSS) then
 		return "boss"
-	elseif c == "rare" or c == "rareelite" or dungeonFlag(entry, dungeon) then
+	elseif c == "rare" or c == "rareelite" then
 		return "daily"
 	end
 	return "mastery"

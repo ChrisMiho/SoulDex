@@ -238,8 +238,8 @@ Two players on a packaged build, same realm.
 - Claim a hand-listed boss (one of The Seven in Blackrock Depths, or Hamhock in The
   Stockade): popup "DUNGEON BOSS SOUL CLAIMED", +15.
 - On General Drakkisath in Upper Blackrock Spire, `/dump UnitClassification("target")`
-  shows `worldboss`, and his claim popup is the world boss one with +25, not "DUNGEON
-  BOSS".
+  shows `worldboss`, yet his claim popup is "DUNGEON BOSS SOUL CLAIMED" with +15, and a
+  second claim the same day adds nothing.
 
 ## Points
 

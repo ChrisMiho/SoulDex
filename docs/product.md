@@ -290,11 +290,13 @@ Groups start closed each session.
   classification. The boss list covers the 19 vanilla dungeons: every creature of a
   multi-creature fight (The Seven, the Ring of Law, Sergeant Bly's crew) and bosses
   summoned inside the dungeon (Tier 0.5 summons, Lord Hel'nurath) count; rare spawns,
-  friendly NPCs and holiday bosses do not. Names match in English only. A dungeon
-  boss the game marks as a world boss (a skull, such as General Drakkisath in Upper
-  Blackrock Spire) scores as a world boss: 25 on every claim, no stars, and the world
-  boss popup.
-- When rules overlap, the higher worth wins; a soul's worth never goes down.
+  friendly NPCs and holiday bosses do not. Names match in English only. A listed boss
+  the game marks as a world boss (a skull, such as General Drakkisath in Upper
+  Blackrock Spire) still scores as a dungeon boss, so a dungeon that can be reset
+  can't pay 25 on every kill.
+- When rules overlap, the higher worth wins; a soul's worth never goes down. The one
+  exception is a listed dungeon boss with a skull: it scores 15 and +10 on a new day,
+  even if it was claimed for 25 a time before.
 - "A day" is a UTC calendar day compared with the soul's previous claim; a second claim
   the same day (or with a clock that went backwards) pays nothing. Rares and dungeon
   bosses pay +10 on a new day, players +3.

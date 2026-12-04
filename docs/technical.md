@@ -127,13 +127,16 @@ are deleted. Nothing in the dex is ever corrected downwards: points only go up.
   clears the caches.
 - The rescore can't fire a rank-up popup or a guild announcement: `rankGained` works from
   one entry's gain from one claim, and the rescore is no claim.
-- The boss sound needs `isNew`: a x5 star can pay up to 625, so the points alone would
+- The boss sound needs `isNew`: a ×5 star can pay up to 625, so the points alone would
   play it for a star.
 - Raising `Points.SCORING` shows the rescore line again on every dex that holds claims;
   its wording ("mastery stars pay more and dungeon bosses count") is tied to this
   rework and has to change with the number.
-- A dungeon creature the game classifies as `worldboss` stays a world boss;
-  `result.dungeonBoss` is set only when the soul scores as a dungeon boss.
+- A listed dungeon boss scores as a dungeon boss whatever the game classifies it as,
+  `worldboss` included: Upper Blackrock Spire's skull bosses would otherwise pay 25 on
+  every kill of a dungeon that resets at will. `Points.base` and `Points.rule` check
+  the list before the saved points or the classification, so one saved at 25 before
+  this rule scores 15 now. A friend's dex (`flat`) is still face value.
 
 ## Client restrictions
 
