@@ -5,6 +5,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- The trophy card's "to next star" text sits under the progress bar, so it no longer runs into a full row of stars.
 - Friends: during a boss fight or Mythic+ (when the game locks chat), SoulDex no longer sends into the lock. Your score update, and any answer a friend asked for, wait and go out as soon as the fight ends.
 - The Barrow Deeps and Hyjal Summit: souls claimed inside are filed under their raid on the Raids tab, not under Mobs, even before the raids' creature lists are known. They move into their proper places once the lists arrive.
 - A row in the window no longer goes blank while the pointer is over it.

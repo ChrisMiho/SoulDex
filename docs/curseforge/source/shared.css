@@ -201,7 +201,7 @@ iframe.emb{border:0;display:block;background:transparent!important;overflow:hidd
 .quote{color:var(--FLAVOUR);padding:1px 8px 4px 12px;line-height:13.5px;border-left:2px solid var(--QUOTE_BAR);margin:0 7px 5px}
 .stars{display:flex;align-items:center;gap:2px;padding:0 8px;font-size:12px}
 .stars s{text-decoration:none;color:var(--TRACK)}.stars s.on{color:var(--ACCENT);text-shadow:0 0 5px var(--ACCENT)}
-.stars em{font-style:normal;margin-left:auto;color:var(--MUTED);font-size:9.5px}
+.snote{text-align:right;color:var(--MUTED);font-size:9.5px;line-height:11px;padding:0 8px;margin:-3px 0 5px}
 .mbar{height:3px;background:var(--TRACK);margin:2px 8px 6px;position:relative}.mbar::after{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--p,13%);background:var(--ACCENT)}
 .gridkv{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:0 8px}
 .gridkv div{background:var(--TILE_BG);border:1px solid var(--TILE_EDGE);padding:2px 5px}

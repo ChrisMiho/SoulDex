@@ -266,7 +266,9 @@ Two players on a packaged build, same realm.
 - The 5th claim of a new normal mob shows "MASTERY: 1 STAR" and "+2", with a chat line;
   its row reads "1★ ×5" with a small accent-coloured star on the text line.
 - The trophy card of a mob with 12 or more stars fits 12 stars (and "+N" past them) at
-  popup-and-window size 60% and 160%. A star that pays 25 or more plays the usual sound,
+  popup-and-window size 60% and 160%. "N / M to next star" sits under the progress bar,
+  right-aligned, clear of the stars and of the four cells below it, also on a card whose
+  flavour line runs to three lines. A star that pays 25 or more plays the usual sound,
   not the boss one; a new raid or world boss plays the boss sound.
 - The trophy card of a mob with 200 or more claims reads "N / M to next star" with M the
   next multiple of 100 (a mob at 650 claims: 11 stars, "650 / 700 to next star"); the
