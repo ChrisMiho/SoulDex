@@ -77,7 +77,7 @@ a fel-green edge.
   along the bottom of the row over a dark track.
 - **Markers are textures,** because the game font lacks ★ ☠ ✓ ◀ ✕: the elite star, the
   boss skull, the done tick. Back and close are plain "«" and "×".
-- **Mastery stars** in rows read "3★ ×212", the star tinted in the accent so it is never
+- **Mastery stars** in rows read "7★ ×212", the star tinted in the accent so it is never
   mistaken for the elite's gold star.
 - **Browsing a friend** turns the window's edge, the tabs and the chosen tab's underline
   **blue** (`5fb4ff`, tabs not chosen `2f5a80`, the same in every theme), adds a blue

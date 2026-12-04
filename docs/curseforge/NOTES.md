@@ -28,6 +28,24 @@ could replace them. Upload steps are in `SUBMISSION.md`.
   images are uploaded.
 - `source/render.sh` renders images 5 and 7 and waits for the emblem frames to load.
 
+## Checked against the game
+
+The window mockups were compared with in-game screenshots (Fel theme, window at 130%)
+and corrected to match:
+
+- The title is one run of text in one size and colour ("SoulDex · Mobs"). Browsing a
+  friend it reads "<first name> · saved <date>" after "« Friends", with no emblem.
+- The options cog is the addon's own flat cog in the theme's header colour.
+- List headers (zone groups, RECORDS, milestone groups) are row-sized; a milestone
+  group's count reads "4 of 6".
+- The Me crest's score reads "1,264 pts" in one size.
+- Star marks are the game's four-point mark. Every star count shown is one the ladder
+  gives for that claim count (12 claims: 2 stars; 31: 3; 100: the 5th star, +25).
+- Friends: the add box reads "Add...", and the detail has a "Dex saved" row.
+
+Not yet compared with a screenshot: the trophy card (image 1), claimed raid rows
+(image 2), the popups and tooltips (image 3).
+
 ## Real or mockup
 
 No image is an in-game screenshot. Feature images 1–4, 6 and 7 are **mockups**, drawn in
