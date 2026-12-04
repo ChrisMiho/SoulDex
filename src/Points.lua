@@ -34,10 +34,10 @@ Points.DAILY = 10
 Points.DAILY_PLAYER = 3
 Points.SCORING = 2
 
-Points.STAR_STEPS = { 5, 10, 25, 50, 100, 150, 200, 300, 400, 500, 750, 1000 }
-Points.STAR_EVERY = 250
-local STAR_POINTS = { 2, 3, 8, 12, 25, 25, 25, 50, 50, 50, 125, 125 }
-local STAR_POINTS_AFTER = 125
+Points.STAR_STEPS = { 5, 10, 25, 50, 100, 150, 200 }
+Points.STAR_EVERY = 100
+local STAR_POINTS = { 2, 3, 8, 12, 25, 25, 25 }
+local STAR_POINTS_AFTER = 50
 
 function Points.isDungeonBoss(entry)
 	return ns.Dungeons ~= nil and ns.Dungeons.isBoss(entry) == true

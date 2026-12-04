@@ -63,10 +63,10 @@ describe("Points", function()
 	end)
 
 	describe("repeat claims", function()
-		it("counts stars at the twelve steps, then one every 250", function()
+		it("counts stars at the seven steps, then one every 100", function()
 			local want = { [0] = 0, [4] = 0, [5] = 1, [9] = 1, [10] = 2, [25] = 3, [50] = 4, [100] = 5, [150] = 6,
-				[200] = 7, [300] = 8, [400] = 9, [500] = 10, [750] = 11, [999] = 11, [1000] = 12, [1249] = 12,
-				[1250] = 13, [1500] = 14, [3000] = 20 }
+				[200] = 7, [299] = 7, [300] = 8, [400] = 9, [500] = 10, [599] = 10, [600] = 11, [700] = 12,
+				[750] = 12, [1000] = 15, [2999] = 34, [3000] = 35 }
 			for count, stars in pairs(want) do
 				assert.equal(stars, Points.stars(count), count)
 			end
@@ -75,19 +75,22 @@ describe("Points", function()
 		it("knows where the current star began and the next comes", function()
 			assert.same({ 0, 5 }, { Points.starSpan(0) })
 			assert.same({ 5, 10 }, { Points.starSpan(7) })
-			assert.same({ 750, 1000 }, { Points.starSpan(999) })
-			assert.same({ 1000, 1250 }, { Points.starSpan(1000) })
-			assert.same({ 1250, 1500 }, { Points.starSpan(1499) })
+			assert.same({ 150, 200 }, { Points.starSpan(199) })
+			assert.same({ 200, 300 }, { Points.starSpan(200) })
+			assert.same({ 500, 600 }, { Points.starSpan(599) })
+			assert.same({ 900, 1000 }, { Points.starSpan(999) })
+			assert.same({ 1000, 1100 }, { Points.starSpan(1000) })
 		end)
 
 		it("adds up star points, times the weight", function()
-			local want = { [0] = 0, [1] = 2, [2] = 5, [3] = 13, [4] = 25, [5] = 50, [8] = 150, [10] = 250,
-				[12] = 500, [14] = 750 }
+			local want = { [0] = 0, [1] = 2, [2] = 5, [3] = 13, [4] = 25, [5] = 50, [7] = 100, [8] = 150,
+				[10] = 250, [12] = 350, [15] = 500 }
 			for stars, points in pairs(want) do
 				assert.equal(points, Points.starPoints(stars), stars)
 			end
 			assert.equal(10, Points.starPoints(1, 5))
-			assert.equal(2500, Points.starPoints(12, 5))
+			assert.equal(1750, Points.starPoints(12, 5))
+			assert.equal(250, Points.starPoints(9, 5) - Points.starPoints(8, 5))
 		end)
 
 		it("weighs stars by the kind of soul", function()

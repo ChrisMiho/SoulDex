@@ -443,8 +443,34 @@ describe("UIFormat", function()
 			assert.truthy(cells(card)[1]:find("3", 1, true))
 		end)
 
+		it("draws the card's stars from the ladder of one per 100 claims", function()
+			local ns = { RaidData = {} }
+			for _, file in ipairs({ "Themes", "Rarity", "Raids", "Points", "Dex", "Flavour", "Milestones", "View", "Browse",
+				"UIFormat" }) do
+				LoadAddonFile("src/" .. file .. ".lua", ns)
+			end
+			local dex = ns.Dex.new({})
+			local function claimTimes(n)
+				for i = 1, n do
+					dex:recordMob({ name = "Wolf", classification = "normal" },
+						{ time = 1000 + i, myLevel = 20, zone = "Westfall", group = "Eastern Kingdoms", x = 10, y = 20 })
+				end
+			end
+			claimTimes(650)
+			local card = ns.UIFormat.mobCard(ns.View.mobDetail(dex, "Wolf", nil, true), os.date)
+			assert.equal(11, card.stars.lit)
+			assert.is_nil(card.stars.extra)
+			assert.equal("650 / 700 to next star", card.stars.text)
+			assert.equal(0.5, card.stars.bar)
+			claimTimes(350)
+			card = ns.UIFormat.mobCard(ns.View.mobDetail(dex, "Wolf", nil, true), os.date)
+			assert.equal(12, card.stars.lit)
+			assert.equal(3, card.stars.extra)
+			assert.equal("1000 / 1100 to next star", card.stars.text)
+		end)
+
 		it("shows stars past the row of twelve as +N", function()
-			local card = F.mobCard({ name = "Boar", mastery = { stars = 14, count = 2600, from = 2500, to = 3000 } })
+			local card = F.mobCard({ name = "Boar", mastery = { stars = 14, count = 950, from = 900, to = 1000 } })
 			assert.equal(12, card.stars.lit)
 			assert.equal(2, card.stars.extra)
 			assert.truthy(F.starText(card.stars):find(" +2", 1, true))

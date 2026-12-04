@@ -280,7 +280,7 @@ describe("Dex", function()
 				name = "Boar", classification = "normal", points = 1,
 				places = { A = { count = 600 }, B = { count = 450 } },
 			}
-			assert.equal(12, (dex:stars(db.mobs.Boar)))
+			assert.equal(15, (dex:stars(db.mobs.Boar)))
 			assert.equal(1 + 500, dex:score())
 			db.raids[12118] = { name = "Lucifron", instanceID = 409, count = 4, points = 25 }
 			assert.equal(501 + 100, dex:score())
@@ -329,7 +329,7 @@ describe("Dex", function()
 				players = { ["Bob-R"] = { name = "Bob", count = 9, points = 14 } },
 			})
 			assert.equal(31 + 75 + 14, theirs:score())
-			assert.equal(12, (theirs:stars(theirs.db.mobs.Wolf)))
+			assert.equal(15, (theirs:stars(theirs.db.mobs.Wolf)))
 			assert.is_nil(theirs:stars(theirs.db.raids[5]))
 		end)
 
