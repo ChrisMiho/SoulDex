@@ -5,8 +5,8 @@
 -- Source: Questie tag v11.38.0, Database/Classic/classicNpcDB.lua (GPL-3).
 -- Only NPC ids, names, raid membership and a boss flag are taken from it.
 --
--- The source file is untrusted code. It is never executed: it is read as
--- text, each NPC record line is loaded on its own with an empty environment.
+-- The source file is untrusted code: scripts/npcdb.lua reads it as text and
+-- never executes it.
 --
 -- Record field order (confirmed against the file's npcKeys table):
 --   1 name, 4 minLevel, 5 maxLevel, 6 rank (3 = boss),
@@ -65,29 +65,7 @@ local EXCLUDED = {
 	[16449] = "Spirit of Naxxramas: ambient spirit",
 }
 
-local function readAll(path)
-	local f = assert(io.open(path, "rb"))
-	local s = f:read("*a")
-	f:close()
-	return s
-end
-
--- Parse the `npcData = [[return { ... }]]` long string line by line.
--- (LuaJIT refuses to load the whole table: too many constants in one chunk.)
-local function loadNpcs(path)
-	local src = readAll(path)
-	local body = src:match("QuestieDB%.npcData = %[%[return {\n(.-)\n}%]%]")
-	assert(body, "could not find npcData in " .. path)
-	local npcs = {}
-	for line in body:gmatch("[^\n]+") do
-		local id, rest = line:match("^%[(%d+)%] = (.*),$")
-		assert(id, "unexpected line: " .. line:sub(1, 80))
-		local chunk = assert(loadstring("return " .. rest))
-		setfenv(chunk, {})
-		npcs[tonumber(id)] = chunk()
-	end
-	return npcs
-end
+local npcdb = dofile("scripts/npcdb.lua")
 
 local function q(s)
 	return string.format("%q", s)
@@ -95,7 +73,7 @@ end
 
 local path = arg[1]
 assert(path, "usage: luajit scripts/gen_raids.lua <path-to-classicNpcDB.lua>")
-local npcs = loadNpcs(path)
+local npcs = npcdb.loadNpcs(path)
 
 -- Field order check: Lucifron is a level 63 rank-3 NPC with a raid spawn.
 local sample = npcs[12118]

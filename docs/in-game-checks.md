@@ -233,6 +233,16 @@ Two players on a packaged build, same realm.
   and a few trash mobs note the name and the GUID's sixth field, and the boss achievement
   names: these fill `src/ForeverData.lua`.
 
+## Dungeon data
+
+- Inside The Deadmines, The Stockade and the Sunken Temple, `/run print(GetRealZoneText())`
+  must print exactly "The Deadmines", "The Stockade" and "The Temple of Atal'Hakkar", the
+  `zone` values in `src/DungeonData.lua`. If one differs, that dungeon's bosses score as
+  elites: report the printed text so the generator's zone can be fixed. Any other dungeon
+  you visit can be checked the same way against its `zone`.
+- Claim a hand-listed boss (one of The Seven in Blackrock Depths, or Hamhock in The
+  Stockade): popup "DUNGEON BOSS SOUL CLAIMED", +15.
+
 ## Scoring
 
 - First login with a dex that holds claims: one chat line "Points reworked: ..." with the

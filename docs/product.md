@@ -287,7 +287,10 @@ Groups start closed each session.
   claimed in the open world is an ordinary soul. Its first claim pays 15 and shows
   "DUNGEON BOSS SOUL CLAIMED"; a repeat claim stays silent unless it earns a star. A
   dungeon boss never scores less than 15, even if it was first claimed with no
-  classification.
+  classification. The boss list covers the 19 vanilla dungeons: every creature of a
+  multi-creature fight (The Seven, the Ring of Law, Sergeant Bly's crew) and bosses
+  summoned inside the dungeon (Tier 0.5 summons, Lord Hel'nurath) count; rare spawns,
+  friendly NPCs and holiday bosses do not. Names match in English only.
 - When rules overlap, the higher worth wins; a soul's worth never goes down.
 - "A day" is a UTC calendar day compared with the soul's previous claim; a second claim
   the same day (or with a clock that went backwards) pays nothing. Rares and dungeon

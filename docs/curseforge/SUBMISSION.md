@@ -120,7 +120,7 @@ bars, the coloured popup). Release that version first, then:
 ## Licence
 
 SoulDex is GPLv3, in the repo (`LICENSE`) and on CurseForge. It has to be: the zip ships
-`src/RaidData.lua`, which is derived from Questie (GPL-3).
+`src/RaidData.lua` and `src/DungeonData.lua`, which are derived from Questie (GPL-3).
 
 ## Trademarks
 

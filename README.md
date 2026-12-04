@@ -185,6 +185,13 @@ generated from [Questie](https://github.com/Questie/Questie) v11.38.0
 `scripts/gen_raids.lua` and the header of `src/RaidData.lua`. Data is based on
 Classic Era and may differ from WoW: Forever.
 
+The dungeon boss lists (NPC IDs and names) come from the same Questie file; see
+`scripts/gen_dungeons.lua` and the header of `src/DungeonData.lua`. Which creatures
+count as bosses was checked against
+[AtlasLootClassic](https://github.com/Hoizame/AtlasLootClassic) (GPL-2) and
+[Atlas Classic WoW](https://www.curseforge.com/wow/addons/atlas-classicwow) (Arith Hsu
+and the Atlas Team, GPL-2 or later). No data is copied from either.
+
 The names and boss counts of WoW: Forever's own raids come from Blizzard's
 "World of Warcraft: Forever Raid Overview" and are hand-kept in
 `src/ForeverData.lua`.
@@ -192,4 +199,5 @@ The names and boss counts of WoW: Forever's own raids come from Blizzard's
 ## Licence
 
 Copyright (C) 2026 ChrisMiho. GNU General Public License v3.0; see `LICENSE`.
-The raid data in `src/RaidData.lua` comes from Questie, also GPL-3; see Data above.
+The raid and dungeon data in `src/RaidData.lua` and `src/DungeonData.lua` come from
+Questie, also GPL-3; see Data above.

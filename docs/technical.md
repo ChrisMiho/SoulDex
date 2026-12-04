@@ -36,6 +36,8 @@ this page in the same change when the "why" changes.
 | `RaidData` | Generated raid rosters (never hand-edit; see Raid data) |
 | `ForeverData` | Hand-kept WoW: Forever raids |
 | `Raids` | Raid lookups: by instance, by NPC ID, by name, TBD raids learning their instance ID |
+| `DungeonData` | Generated dungeon boss lists (never hand-edit; see Dungeon data) |
+| `Dungeons` | Dungeon boss lookups: is this name a boss of the dungeon whose zone it was claimed in |
 | `Points` | First-claim values, repeat rules, mastery stars, day numbers, an entry's worth |
 | `Rarity` | Rarity colours and labels, class colours as hex |
 | `Ranks` | The eight ranks, a score's rank, rank-ups, emblem paths |
@@ -387,6 +389,40 @@ repaints and redraws. Rarity, class, browse-blue and amber are hex on purpose.
   Warcraft: Forever Raid Overview", news 24303009). When the data is known an entry gets
   `instanceID` and `mobs` and loses `tbd`. Forever dungeons, when planned, go here too.
 - NPC ID is field 6 of `Creature-0-serverID-instanceID-zoneUID-npcID-spawnUID`.
+
+## Dungeon data
+
+- `src/DungeonData.lua` is generated from the same Questie file:
+  `luajit scripts/gen_dungeons.lua <path to classicNpcDB.lua>`. Never hand-edit it. Both
+  generators load Questie through `scripts/npcdb.lua`, which reads the file as text and
+  never runs it. Only NPC IDs and names are taken. Each of the 19 vanilla dungeons has a
+  key, a name, its zone text, its instance ID and its bosses (ID and name, sorted by ID).
+  Lower and Upper Blackrock Spire are one entry, as are the four Scarlet Monastery wings
+  and the three Dire Maul wings.
+- Which creatures are bosses was checked against two boss sources:
+  AtlasLootClassic (`AtlasLootClassic_DungeonsAndRaids/data.lua`, commit 8e99341, GPL-2)
+  and Atlas Classic WoW v1.55.00 (its Era and Forever map keys, GPL-2 or later). Nothing
+  is copied from them, and both are credited in the generator, the file header and the
+  README.
+- The generator's `BOSSES` list is hand-kept, and its `atlasloot` / `atlas` flags record
+  which source lists each creature. A creature both sources list is a boss. An entry
+  needs a one-line `reason` when only one source lists it (journal bosses only Atlas
+  maps, The Seven, Bly's crew, the balcony trolls), or when Questie has no spawn for it
+  in the dungeon's area (summoned and scripted bosses, Tier 0.5 summons, Lord Hel'nurath).
+  Without a reason, the generator fails when an entry has one source or no spawn. Every
+  creature a source lists that is left off is in `EXCLUDED`, also with a reason:
+  friendly NPCs, rare spawns, trash, event bosses, creatures outside the instance. The
+  generator prints the hand-kept and excluded entries on every run. Each creature of a
+  multi-creature encounter (The Seven, the Ring of Law) is its own entry. Rare spawns
+  stay off: their classification already scores them.
+- Matching (`Dungeons.bossIn`) goes by the zone a soul's claims are saved under, which is
+  `GetRealZoneText()` inside the instance. So each `zone` must be that exact text: "The
+  Deadmines", "The Stockade" and "The Temple of Atal'Hakkar" are Questie's area names and
+  wait on the in-game check. The name matches case and spaces aside, and only if it
+  appears once in that dungeon's list. Questie files Blackrock Depths spawns under area
+  1585, not 1584.
+- Names are English only: on a client in another language, no dungeon boss matches, so
+  those souls score by their classification.
 
 ## Art
 
