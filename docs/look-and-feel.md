@@ -125,7 +125,8 @@ them. Everything fits without scrolling.
   "Rank 4 of 8 · next: Reaper at 2,500", the score on the right, the new rank's emblem.
 - Both stay the same distance from the top of the screen at every popup size.
 - **Sounds:** the usual loot chime for a claim, the heavier legendary chime for a boss
-  (a new creature soul worth 25 points or more; a star never plays it), the level-up fanfare for a rank-up.
+  (a new creature soul worth 25 points or more; a star never plays it), the level-up
+  fanfare for a rank-up.
 
 ## Colours
 

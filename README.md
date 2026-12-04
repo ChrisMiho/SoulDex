@@ -63,8 +63,8 @@ their dex read-only; what you lack is highlighted.
 
 First claims score most (1 normal, 5 elite, 10 rare or player, 15 dungeon boss, 25 raid
 boss). The mobs you farm earn **12 mastery stars** by 1,000 claims, then one every 250
-(elites, rares and dungeon bosses earn them five times over). Raid bosses score on every
-claim; rares and dungeon bosses pay 10 again on a new day, players 3.
+(elites, rares and dungeon bosses earn them five times over). Raid and world bosses
+score on every claim; rares and dungeon bosses pay 10 again on a new day, players 3.
 
 ![How points are scored](docs/curseforge/images/feature-5-points.png)
 
@@ -191,7 +191,8 @@ The dungeon boss lists (NPC IDs and names) come from the same Questie file; see
 count as bosses was checked against
 [AtlasLootClassic](https://github.com/Hoizame/AtlasLootClassic) (GPL-2) and
 [Atlas Classic WoW](https://www.curseforge.com/wow/addons/atlas-classicwow) (Arith Hsu
-and the Atlas Team, GPL-2 or later). No data is copied from either.
+and the Atlas Team, GPL-2 or later). They were used only to decide which creatures count; names and IDs
+come from Questie.
 
 The names and boss counts of WoW: Forever's own raids come from Blizzard's
 "World of Warcraft: Forever Raid Overview" and are hand-kept in

@@ -90,6 +90,8 @@ frame is drawn → shards still held from the last session become Unknown souls 
 `Capture.start`, so no whisper of this session can be confused with them) → names saved
 with raid markers are repaired → `ns.onLoaded` hooks → event wiring. One second after
 `PLAYER_ENTERING_WORLD` the login bag scan records every shard in the bags as soulless.
+At `PLAYER_LOGIN` the one-time rescore line prints if `takeRescoreNotice` says the saved
+`scoring` is older than `Points.SCORING` and the dex holds claims.
 
 ## Saved data (`SoulDexDB`)
 
@@ -108,11 +110,30 @@ with raid markers are repaired → `ns.onLoaded` hooks → event wiring. One sec
 | `friends[key]` | `{ summary, seen, added, version, dex, dexAt, dexSummary }` |
 | `settings` | `Settings.DEFAULTS`: `popup`, `sound`, `announce`, `greeting`, `unitTooltip`, `popupScale`, `theme`, `noCastMacros` |
 | `window` | position, `scale`, last tab, `split`, sort choices, `meView` |
+| `scoring` | the scoring version the dex was last scored under (`Points.SCORING`), written by `takeRescoreNotice` |
 | `minimap` | LibDBIcon's own table: `hide`, `minimapPos` |
 
 Every load normalises what it reads: damaged entries are dropped or reset, unknown
 setting values fall back to the default, and old keys (`shardSlots`, removed settings)
 are deleted. Nothing in the dex is ever corrected downwards: points only go up.
+
+## Scoring
+
+- "Dungeon boss" is worked out whenever scores are summed (`Points.base`, `rule` and
+  `starWeight` ask `Dungeons.isBoss`), never saved. Old claims are rescored with no
+  migration and no new saved data. `mobWorth` and `again` ask once per call and pass the
+  answer on, and `Dungeons` caches each normalised zone and name string, because summing
+  thousands of entries otherwise rebuilt strings for every check. `Dungeons.reset()`
+  clears the caches.
+- The rescore can't fire a rank-up popup or a guild announcement: `rankGained` works from
+  one entry's gain from one claim, and the rescore is no claim.
+- The boss sound needs `isNew`: a x5 star can pay up to 625, so the points alone would
+  play it for a star.
+- Raising `Points.SCORING` shows the rescore line again on every dex that holds claims;
+  its wording ("mastery stars pay more and dungeon bosses count") is tied to this
+  rework and has to change with the number.
+- A dungeon creature the game classifies as `worldboss` stays a world boss;
+  `result.dungeonBoss` is set only when the soul scores as a dungeon boss.
 
 ## Client restrictions
 
@@ -401,8 +422,8 @@ repaints and redraws. Rarity, class, browse-blue and amber are hex on purpose.
   and the three Dire Maul wings.
 - Which creatures are bosses was checked against two boss sources:
   AtlasLootClassic (`AtlasLootClassic_DungeonsAndRaids/data.lua`, commit 8e99341, GPL-2)
-  and Atlas Classic WoW v1.55.00 (its Era and Forever map keys, GPL-2 or later). Nothing
-  is copied from them, and both are credited in the generator, the file header and the
+  and Atlas Classic WoW v1.55.00 (its Era and Forever map keys, GPL-2 or later). They were used only to decide
+  which creatures count; names and IDs come from Questie. Both are credited in the generator, the file header and the
   README.
 - The generator's `BOSSES` list is hand-kept, and its `atlasloot` / `atlas` flags record
   which source lists each creature. A creature both sources list is a boss. An entry

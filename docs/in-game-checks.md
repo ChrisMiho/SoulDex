@@ -237,6 +237,9 @@ Two players on a packaged build, same realm.
   you visit can be checked the same way against its `zone`.
 - Claim a hand-listed boss (one of The Seven in Blackrock Depths, or Hamhock in The
   Stockade): popup "DUNGEON BOSS SOUL CLAIMED", +15.
+- On General Drakkisath in Upper Blackrock Spire, `/dump UnitClassification("target")`
+  shows `worldboss`, and his claim popup is the world boss one with +25, not "DUNGEON
+  BOSS".
 
 ## Points
 

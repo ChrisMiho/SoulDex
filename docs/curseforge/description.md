@@ -50,7 +50,7 @@ and guild join your leaderboard on their own; add anyone else with `/souldex add
   or a player, 15 for a dungeon boss, 25 for a raid boss.
 - **Mastery stars** for the mobs you farm: 12 of them by 1,000 claims, then one every
   250 more. Elites, rares and dungeon bosses earn stars five times over.
-- **Raid bosses score every time.** Rares and dungeon bosses pay 10 again on a new day,
+- **Raid and world bosses score every time.** Rares and dungeon bosses pay 10 again on a new day,
   players 3, so nobody farms a friend.
 
 ![How points are scored](SCORE_IMAGE_URL)

@@ -64,6 +64,19 @@ describe("DungeonData", function()
 		assert.is_true(Dungeons.bossIn("The Stockade", "Hamhock"))
 	end)
 
+	it("leaves out the non-boss entries and adds the missing bosses", function()
+		for _, dungeon in ipairs(ns.DungeonData) do
+			for _, boss in ipairs(dungeon.bosses) do
+				assert.is_not.equal("Atiesh", boss.name)
+				assert.is_not.equal("Knot Thimblejack", boss.name)
+			end
+		end
+		assert.is_table(find("Dire Maul", "Lord Hel'nurath"))
+		assert.is_table(find("Blackrock Depths", "Malgen Longspear"))
+		assert.is_true(Dungeons.bossIn("Dire Maul", "Lord Hel'nurath"))
+		assert.is_true(Dungeons.bossIn("Blackrock Depths", "Malgen Longspear"))
+	end)
+
 	it("leaves out the excluded creatures", function()
 		assert.is_false(Dungeons.bossIn("Blackrock Depths", "Lokhtos Darkbargainer"))
 		assert.is_nil(find("Blackrock Depths", "Lokhtos Darkbargainer"))

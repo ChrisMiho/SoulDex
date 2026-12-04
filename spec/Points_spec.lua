@@ -134,6 +134,17 @@ describe("Points", function()
 			assert.equal(30, Points.mobWorth(roccor({ places = { ["Searing Gorge"] = { count = 10 } } })))
 		end)
 
+		it("takes the dungeon answer as an argument", function()
+			local e = roccor()
+			assert.equal(15, Points.base(e, nil, true))
+			assert.equal(5, Points.base(e, nil, false))
+			assert.equal("daily", Points.rule(e, nil, true))
+			assert.equal("mastery", Points.rule(e, nil, false))
+			assert.equal(5, Points.starWeight(e, true))
+			assert.equal(5, Points.starWeight({ classification = "normal" }, true))
+			assert.equal(1, Points.starWeight({ classification = "normal" }, false))
+		end)
+
 		it("pays a daily bonus on a later day", function()
 			local e = { classification = "rare", points = 10, count = 3 }
 			assert.equal(10, Points.again(e, 2, 10 * 86400, 11 * 86400))

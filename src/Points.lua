@@ -44,27 +44,34 @@ function Points.isDungeonBoss(entry)
 	return ns.Dungeons ~= nil and ns.Dungeons.isBoss(entry) == true
 end
 
-function Points.base(entry, flat)
+local function dungeonFlag(entry, known)
+	if known ~= nil then
+		return known
+	end
+	return Points.isDungeonBoss(entry)
+end
+
+function Points.base(entry, flat, dungeon)
 	local points = entry.points or 0
-	if not flat and points < DUNGEON_BOSS and Points.isDungeonBoss(entry) then
+	if not flat and points < DUNGEON_BOSS and dungeonFlag(entry, dungeon) then
 		return DUNGEON_BOSS
 	end
 	return points
 end
 
-function Points.rule(entry, flat)
+function Points.rule(entry, flat, dungeon)
 	local c = entry.classification
 	if c == "worldboss" or (not flat and (entry.points or 0) >= RAID_BOSS) then
 		return "boss"
-	elseif c == "rare" or c == "rareelite" or Points.isDungeonBoss(entry) then
+	elseif c == "rare" or c == "rareelite" or dungeonFlag(entry, dungeon) then
 		return "daily"
 	end
 	return "mastery"
 end
 
-function Points.starWeight(entry)
+function Points.starWeight(entry, dungeon)
 	local c = entry.classification
-	if c == "elite" or c == "rare" or c == "rareelite" or Points.isDungeonBoss(entry) then
+	if c == "elite" or c == "rare" or c == "rareelite" or dungeonFlag(entry, dungeon) then
 		return 5
 	end
 	return 1
@@ -124,12 +131,13 @@ function Points.count(entry)
 end
 
 function Points.mobWorth(entry)
-	local base = Points.base(entry)
-	local rule = Points.rule(entry)
+	local dungeon = Points.isDungeonBoss(entry)
+	local base = Points.base(entry, nil, dungeon)
+	local rule = Points.rule(entry, nil, dungeon)
 	if rule == "boss" then
 		return base * math.max(1, Points.count(entry))
 	end
-	local stars = Points.starPoints(Points.stars(Points.count(entry)), Points.starWeight(entry))
+	local stars = Points.starPoints(Points.stars(Points.count(entry)), Points.starWeight(entry, dungeon))
 	if rule == "daily" then
 		return base + (entry.bonus or 0) + stars
 	end
@@ -141,9 +149,13 @@ function Points.playerWorth(entry)
 end
 
 function Points.again(entry, before, prevLast, now, isPlayer)
-	local rule = isPlayer and "daily" or Points.rule(entry)
+	local dungeon = false
+	if not isPlayer then
+		dungeon = Points.isDungeonBoss(entry)
+	end
+	local rule = isPlayer and "daily" or Points.rule(entry, nil, dungeon)
 	if rule == "boss" then
-		return Points.base(entry)
+		return Points.base(entry, nil, dungeon)
 	end
 	local gain = 0
 	if rule == "daily" and prevLast and now and Points.day(now) > Points.day(prevLast) then
@@ -155,7 +167,7 @@ function Points.again(entry, before, prevLast, now, isPlayer)
 	end
 	local was, is = Points.stars(before), Points.stars(Points.count(entry))
 	if is > was then
-		local weight = Points.starWeight(entry)
+		local weight = Points.starWeight(entry, dungeon)
 		return gain + Points.starPoints(is, weight) - Points.starPoints(was, weight), is
 	end
 	return gain

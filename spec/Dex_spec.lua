@@ -356,6 +356,26 @@ describe("Dex", function()
 			assert.equal(0, dex:recordMob(roccor, at(DAY * 9, "Blackrock Depths")).points)
 		end)
 
+		it("keeps a dungeon creature the game marks as a world boss a world boss", function()
+			local boss = mob("Lord Roccor", { classification = "worldboss" })
+			local first = dex:recordMob(boss, at(DAY * 10, "Blackrock Depths"))
+			assert.equal(25, first.points)
+			assert.is_falsy(first.dungeonBoss)
+			local again = dex:recordMob(boss, at(DAY * 10 + 60, "Blackrock Depths"))
+			assert.equal(25, again.points)
+			assert.is_falsy(again.dungeonBoss)
+		end)
+
+		it("keeps an old rare's two earned bonuses", function()
+			db.mobs.Hawk = {
+				name = "Hawk", classification = "rare", points = 10, bonus = 4,
+				places = { Elwynn = { count = 1 } },
+			}
+			assert.equal(10 + 4 + 0, ns.Points.mobWorth(db.mobs.Hawk))
+			db.mobs.Hawk.places.Elwynn.count = 5
+			assert.equal(10 + 4 + ns.Points.starPoints(1, 5), ns.Points.mobWorth(db.mobs.Hawk))
+		end)
+
 		it("scores the same name outside its dungeon as a plain elite", function()
 			local r = dex:recordMob(mob("Lord Roccor", { classification = "elite" }), at(1000, "Searing Gorge"))
 			assert.equal(5, r.points)

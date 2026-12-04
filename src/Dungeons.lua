@@ -4,9 +4,15 @@ local Dungeons = {}
 ns.Dungeons = Dungeons
 
 local index
+local normals = {}
 
 local function normal(name)
-	return name:lower():match("^%s*(.-)%s*$")
+	local n = normals[name]
+	if n == nil then
+		n = name:lower():match("^%s*(.-)%s*$")
+		normals[name] = n
+	end
+	return n
 end
 
 local function build()
@@ -28,6 +34,7 @@ end
 
 function Dungeons.reset()
 	index = nil
+	normals = {}
 end
 
 function Dungeons.bossIn(zone, name)

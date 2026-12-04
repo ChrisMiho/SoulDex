@@ -86,6 +86,7 @@ function methods:recordMob(info, ctx)
 	local isNew = entry == nil
 	local points, stars = 0, nil
 	local dungeonBoss = ns.Dungeons ~= nil and ns.Dungeons.bossIn(ctx.zone, info.name) or false
+	local scoresAsDungeonBoss = dungeonBoss and info.classification ~= "worldboss"
 	local before = entry and ns.Points.count(entry) or 0
 	local worthBefore = entry and self:worth(entry) or 0
 	local prevLast = entry and entry.last
@@ -133,7 +134,7 @@ function methods:recordMob(info, ctx)
 	return {
 		isNew = isNew, points = points, total = self:uniqueSouls(), kind = "mob",
 		stars = stars, count = before + 1, gained = self:worth(entry) - worthBefore,
-		dungeonBoss = dungeonBoss or nil,
+		dungeonBoss = scoresAsDungeonBoss or nil,
 	}
 end
 

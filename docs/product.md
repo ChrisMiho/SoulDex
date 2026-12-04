@@ -290,7 +290,10 @@ Groups start closed each session.
   classification. The boss list covers the 19 vanilla dungeons: every creature of a
   multi-creature fight (The Seven, the Ring of Law, Sergeant Bly's crew) and bosses
   summoned inside the dungeon (Tier 0.5 summons, Lord Hel'nurath) count; rare spawns,
-  friendly NPCs and holiday bosses do not. Names match in English only.
+  friendly NPCs and holiday bosses do not. Names match in English only. A dungeon
+  boss the game marks as a world boss (a skull, such as General Drakkisath in Upper
+  Blackrock Spire) scores as a world boss: 25 on every claim, no stars, and the world
+  boss popup.
 - When rules overlap, the higher worth wins; a soul's worth never goes down.
 - "A day" is a UTC calendar day compared with the soul's previous claim; a second claim
   the same day (or with a clock that went backwards) pays nothing. Rares and dungeon
@@ -317,7 +320,8 @@ rank-up popup, and from Reaper (rank 5, 2,500 points) on is announced to the gui
   this claim; left out when a new raid slot adds no new name), and the points. A short
   sound plays. A dungeon boss's first claim is titled "DUNGEON BOSS SOUL CLAIMED". The
   legendary sound plays for a new soul worth 25 or more (a raid or world boss); a star
-  uses the usual sound however much it pays, and a claim in a new place of a soul you have is silent and scores nothing.
+  uses the usual sound however much it pays. A repeat claim, in a new place too, is
+  silent unless it earns a star; it can still pay +10 on a new day.
 - A mastery star shows "MASTERY: N STARS" instead, also for a dungeon boss. The trophy
   card's star row holds twelve stars; more show as "+N".
 - A soul named after a delay gets its popup when the name arrives.

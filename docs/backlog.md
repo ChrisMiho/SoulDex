@@ -20,8 +20,8 @@ The Mobs tab's zone list is already long enough to scroll.
 
 - Raids tab: group raids under 10-player, 20-player and 40-player headers, styled like
   the Mobs tab's continent headers. Upper Blackrock Spire joins as a 10-player raid,
-  with its own progress bar and "Drained" milestone. Its bosses keep scoring as dungeon
-  bosses (15, then +10 on a new day), because UBRS can be reset like a dungeon. First
+  with its own progress bar and "Drained" milestone. Its skull bosses (the game marks
+  them as world bosses) score as world bosses, 25 on every claim. First
   check whether Forever gives it a lockout. LBRS and UBRS share instance 229, so Upper
   Spire creatures have to be told apart by name.
 - Mobs and Raids tabs: a click on a header opens or closes its group, like the Milestones
