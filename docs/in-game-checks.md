@@ -257,3 +257,6 @@ Two players on a packaged build, same realm.
 - The trophy card of a mob with 12 or more stars fits 12 stars (and "+N" past them) at
   popup-and-window size 60% and 160%. A star that pays 25 or more plays the usual sound,
   not the boss one; a new raid or world boss plays the boss sound.
+- The trophy card of a mob with 200 or more claims reads "N / M to next star" with M the
+  next multiple of 100 (a mob at 650 claims: 11 stars, "650 / 700 to next star"); the
+  star that lands there pays +50, or +250 for an elite, rare or dungeon boss.
