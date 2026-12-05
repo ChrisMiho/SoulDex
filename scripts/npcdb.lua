@@ -15,21 +15,25 @@ function npcdb.readAll(path)
 	return s
 end
 
--- Parse the `npcData = [[return { ... }]]` long string line by line.
+-- Parse a `<field> = [[return { ... }]]` long string line by line.
 -- (LuaJIT refuses to load the whole table: too many constants in one chunk.)
-function npcdb.loadNpcs(path)
+function npcdb.loadTable(path, field)
 	local src = npcdb.readAll(path)
-	local body = src:match("QuestieDB%.npcData = %[%[return {\n(.-)\n}%]%]")
-	assert(body, "could not find npcData in " .. path)
-	local npcs = {}
+	local body = src:match("QuestieDB%." .. field .. " = %[%[return {\n(.-)\n}%]%]")
+	assert(body, "could not find " .. field .. " in " .. path)
+	local rows = {}
 	for line in body:gmatch("[^\n]+") do
 		local id, rest = line:match("^%[(%d+)%] = (.*),$")
 		assert(id, "unexpected line: " .. line:sub(1, 80))
 		local chunk = assert(loadstring("return " .. rest))
 		setfenv(chunk, {})
-		npcs[tonumber(id)] = chunk()
+		rows[tonumber(id)] = chunk()
 	end
-	return npcs
+	return rows
+end
+
+function npcdb.loadNpcs(path)
+	return npcdb.loadTable(path, "npcData")
 end
 
 return npcdb

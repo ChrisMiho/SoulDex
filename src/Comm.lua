@@ -180,11 +180,13 @@ local function decodeMob(f, db)
 	if not name or not (minLevel and maxLevel and points and count) then
 		return false
 	end
-	local entry = db.mobs[name]
+	local classification = text(f[3])
+	local key = ns.Dex.mobKey(db.mobs, name, classification)
+	local entry = db.mobs[key]
 	if not entry then
 		entry = {
 			name = name,
-			classification = text(f[3]),
+			classification = classification,
 			creatureType = text(f[4]),
 			family = text(f[5]),
 			minLevel = minLevel ~= 0 and minLevel or nil,
@@ -192,7 +194,7 @@ local function decodeMob(f, db)
 			points = points,
 			places = {},
 		}
-		db.mobs[name] = entry
+		db.mobs[key] = entry
 	end
 	local zone = text(f[9])
 	if zone then

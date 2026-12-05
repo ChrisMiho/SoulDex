@@ -222,7 +222,8 @@ local function caughtCount(unit)
 		local full = ns.Friends.fullName(name, C.plainString(second) and second or nil)
 		count = dex:playerCaught(full, C.plainString(realm) and realm or nil)
 	else
-		count = dex:mobCaught(name, C.npcIdFromGuid(guid))
+		local kind = C.call(UnitClassification, unit)
+		count = dex:mobCaught(name, C.npcIdFromGuid(guid), C.plainString(kind) and kind or nil)
 	end
 	log("unit:" .. name, "tip", "unit tooltip", {
 		unit = unit, name = name, second = second, player = isPlayer, guid = guid and short(guid),

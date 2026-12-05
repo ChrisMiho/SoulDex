@@ -109,15 +109,32 @@ describe("UIFormat", function()
 	end)
 
 	describe("list rows", function()
+		it("hides a folded continent's zones and marks its header", function()
+			local rows = F.placeRows({
+				{ header = "Eastern Kingdoms" },
+				{ place = "Elwynn Forest", count = 2 },
+				{ header = "Kalimdor" },
+				{ place = "Durotar", count = 1 },
+			}, "Durotar", 3, function(group) return group == "Kalimdor" end)
+			assert.same({ "All zones | 3", "- EASTERN KINGDOMS", "Elwynn Forest | 2", "+ KALIMDOR" }, texts(rows))
+		end)
+
+		it("lists the Show menu with counts and the current choice", function()
+			local rows = F.showMenuRows({ "all", "named", "elite" }, "named", { all = 9, named = 2, elite = 0 })
+			assert.same({ "All | 9", "Named | 2", "Elites | 0" }, texts(rows))
+			assert.is_true(rows[2].selected)
+			assert.equal("elite", rows[3].value)
+		end)
+
 		it("draws places with headers and the selection", function()
 			local rows = F.placeRows({
 				{ header = "Eastern Kingdoms" },
 				{ place = "Elwynn Forest", count = 2 },
 				{ place = "Westfall", count = 1 },
 			}, "Westfall", 3)
-			assert.same({ "All zones | 3", "EASTERN KINGDOMS", "Elwynn Forest | 2", "Westfall | 1" }, texts(rows))
+			assert.same({ "All zones | 3", "- EASTERN KINGDOMS", "Elwynn Forest | 2", "Westfall | 1" }, texts(rows))
 			assert.is_true(rows[2].header)
-			assert.is_nil(rows[2].value)
+			assert.same({ fold = "Eastern Kingdoms" }, rows[2].value)
 			assert.is_false(rows[3].selected)
 			assert.is_true(rows[4].selected)
 			assert.equal("Westfall", rows[4].value)
@@ -219,6 +236,17 @@ describe("UIFormat", function()
 			assert.equal("Rogue " .. F.countText(1), rows[2].right)
 			assert.same({ kind = "player", id = "Stab-R" }, rows[2].value)
 			assert.equal("player " .. F.countText(2), rows[3].right)
+		end)
+
+		it("colours a mob result by its kind, so two kinds of a name tell apart", function()
+			local rows = F.findRows({
+				{ kind = "mob", value = "Defias Pillager", name = "Defias Pillager", classification = "normal", count = 3 },
+				{ kind = "mob", value = "Defias Pillager#elite", name = "Defias Pillager", classification = "elite",
+					count = 1 },
+			})
+			assert.is_nil(rows[1].color)
+			assert.equal(nsBase.Rarity.color("elite"), rows[2].color)
+			assert.equal("Defias Pillager#elite", rows[2].value.id)
 		end)
 
 		it("gives the compare filter's chips with their counts and colours", function()

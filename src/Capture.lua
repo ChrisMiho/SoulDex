@@ -188,7 +188,13 @@ function Capture.recordCatch(dex, cand, ctx, instanceType, instanceID)
 			return dex:recordRaid(info, ctx, instanceID, dex:raidSlot(raid, npcID, info.name)), "raid"
 		end
 	end
-	return dex:recordMob(info, ctx), "mob"
+	local result = dex:recordMob(info, ctx)
+	if result and result.newKind then
+		log("rec", "known name, new kind: its own soul", {
+			name = info.name, classification = info.classification, key = result.key,
+		})
+	end
+	return result, "mob"
 end
 
 function Capture.protect(handler, fn, ...)

@@ -1,5 +1,6 @@
 describe("Source", function()
-	local GENERATED = { ["src/RaidData.lua"] = true, ["src/DungeonData.lua"] = true }
+	local GENERATED = { ["src/RaidData.lua"] = true, ["src/DungeonData.lua"] = true,
+		["src/NamedData.lua"] = true }
 
 	local function read(path)
 		local file = assert(io.open(path, "rb"))

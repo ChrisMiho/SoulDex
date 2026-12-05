@@ -79,11 +79,12 @@ local starCount = View.starCount
 
 function View.mobsAt(dex, place)
 	local rows = {}
-	for name, mob in pairs(dex.db.mobs) do
+	for key, mob in pairs(dex.db.mobs) do
 		local record = mob.places and mob.places[place]
 		if record then
 			rows[#rows + 1] = {
-				name = name,
+				name = mob.name or key,
+				key = key,
 				count = record.count,
 				classification = mob.classification,
 				stars = starCount(dex, mob),
@@ -91,7 +92,10 @@ function View.mobsAt(dex, place)
 		end
 	end
 	table.sort(rows, function(a, b)
-		return a.name < b.name
+		if a.name ~= b.name then
+			return a.name < b.name
+		end
+		return a.key < b.key
 	end)
 	local unknown = dex.db.unknown and dex.db.unknown[place]
 	if unknown then
@@ -485,7 +489,8 @@ function View.me(dex, friendsStore, me, now)
 			bump(zone, record.count)
 		end
 		if total > 0 then
-			mobCounts[name] = total
+			local shown = mob.name or name
+			mobCounts[shown] = (mobCounts[shown] or 0) + total
 		end
 		souls = souls + total
 	end
@@ -819,10 +824,12 @@ function View.find(dex, text)
 	local function matches(name)
 		return type(name) == "string" and lower(name):find(needle, 1, true) ~= nil
 	end
-	for name, mob in pairs(db.mobs) do
+	for key, mob in pairs(db.mobs) do
+		local name = mob.name or key
 		if matches(name) then
 			local _, where, total = mostClaimed(mob)
-			out[#out + 1] = { name = name, kind = "mob", count = total, where = where, value = name }
+			out[#out + 1] = { name = name, kind = "mob", count = total, where = where, value = key,
+				classification = mob.classification }
 		end
 	end
 	for key, entry in pairs(db.players) do

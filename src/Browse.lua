@@ -10,9 +10,9 @@ local SORTS = {
 	Players = { "count", "name", "recent" },
 }
 local COLLECTIONS = { Mobs = true, Players = true, Raids = true }
-local OWN_MOB_FILTERS = { "all", "rare", "mastered", "unmastered" }
+local OWN_MOB_FILTERS = { "all", "named", "rare", "rareelite", "elite", "boss", "mastered", "unmastered" }
 local BROWSING_FILTERS = { "all", "missing", "mine", "shared" }
-local RARE = { elite = true, rare = true, rareelite = true, worldboss = true }
+local SPECIAL = { rare = true, rareelite = true, worldboss = true }
 local RARITY = { worldboss = 3, rare = 2, rareelite = 2, elite = 1 }
 
 local LABELS = {
@@ -21,7 +21,11 @@ local LABELS = {
 	recent = "Newest",
 	rarity = "Rarest",
 	all = "All",
-	rare = "Rare and elite",
+	named = "Named",
+	rare = "Rares",
+	rareelite = "Rare elites",
+	elite = "Elites",
+	boss = "Bosses",
 	mastered = "Mastered",
 	unmastered = "Not mastered",
 	missing = "Missing",
@@ -124,16 +128,31 @@ local function hasPlace(mob, place)
 	return mob.places ~= nil and mob.places[place] ~= nil
 end
 
+local function soulId(key, mob)
+	return (mob.name or key) .. "\n" .. (mob.classification or "")
+end
+
+local function soulIndex(mobs)
+	local index = {}
+	for key, mob in pairs(mobs) do
+		index[soulId(key, mob)] = key
+	end
+	return index
+end
+Browse.soulIndex = soulIndex
+Browse.soulId = soulId
+
 function Browse.mobs(dex, place, other)
 	local rows = {}
 	local mobs = dex.db.mobs
 	local unknownRow
 	if place == Browse.ALL then
-		for name, mob in pairs(mobs) do
+		for key, mob in pairs(mobs) do
 			if next(mob.places or {}) ~= nil then
 				local count, last = claims(mob, place)
 				rows[#rows + 1] = {
-					name = name,
+					name = mob.name or key,
+					key = key,
 					count = count,
 					classification = mob.classification,
 					stars = ns.View.starCount(dex, mob),
@@ -146,24 +165,31 @@ function Browse.mobs(dex, place, other)
 			if row.unknown then
 				unknownRow = { name = row.name, count = row.count, unknown = true }
 			else
-				row.last = mobs[row.name].places[place].last
+				row.last = mobs[row.key].places[place].last
 				rows[#rows + 1] = row
 			end
 		end
 	end
+	for _, row in ipairs(rows) do
+		row.mob = mobs[row.key]
+	end
 	if other then
+		local theirs = soulIndex(other.db.mobs)
+		local ours = soulIndex(mobs)
 		for _, row in ipairs(rows) do
-			row.side = other.db.mobs[row.name] and "shared" or "missing"
+			row.side = theirs[soulId(row.key, mobs[row.key])] and "shared" or "missing"
 		end
-		for name, mob in pairs(other.db.mobs) do
-			if not mobs[name] and hasPlace(mob, place) then
+		for key, mob in pairs(other.db.mobs) do
+			if not ours[soulId(key, mob)] and hasPlace(mob, place) then
 				local count, last = claims(mob, place)
 				rows[#rows + 1] = {
-					name = name,
+					name = mob.name or key,
+					key = key,
 					count = count,
 					classification = mob.classification,
 					last = last,
 					side = "mine",
+					mob = mob,
 				}
 			end
 		end
@@ -226,12 +252,30 @@ function Browse.guildPlayers(dex, guild)
 	return rows
 end
 
+function Browse.boss(row)
+	if row.classification == "worldboss" then
+		return true
+	end
+	return row.mob ~= nil and ns.Dungeons ~= nil and ns.Dungeons.isBoss(row.mob)
+end
+
+function Browse.named(row)
+	if SPECIAL[row.classification] or Browse.boss(row) then
+		return true
+	end
+	return ns.Named ~= nil and ns.Named.listed(row.name)
+end
+
 local function keeps(row, filter)
 	if row.unknown then
 		return filter == "all"
 	end
-	if filter == "rare" then
-		return RARE[row.classification] == true
+	if filter == "named" then
+		return Browse.named(row)
+	elseif filter == "rare" or filter == "rareelite" or filter == "elite" then
+		return row.classification == filter
+	elseif filter == "boss" then
+		return Browse.boss(row)
 	elseif filter == "mastered" then
 		return (row.stars or 0) >= 1
 	elseif filter == "unmastered" then
@@ -279,6 +323,38 @@ local function before(sort, a, b)
 	return byName(a, b)
 end
 
+local FOLD_STEPS = { closed = "open", open = false }
+
+function Browse.nextFoldView(current)
+	if current == nil or current == false then
+		return "closed"
+	end
+	return FOLD_STEPS[current] or false
+end
+
+function Browse.folded(view, saved, group)
+	if view == "closed" then
+		return true
+	elseif view == "open" then
+		return false
+	end
+	return type(saved) == "table" and saved[group] == true
+end
+
+function Browse.filterCounts(rows, filters)
+	local counts = {}
+	for _, id in ipairs(filters) do
+		local n = 0
+		for _, row in ipairs(rows) do
+			if not row.unknown and keeps(row, id) then
+				n = n + 1
+			end
+		end
+		counts[id] = n
+	end
+	return counts
+end
+
 function Browse.apply(rows, filter, sort)
 	local out = {}
 	for _, row in ipairs(rows) do
@@ -310,6 +386,18 @@ function Browse.size(dex, tab)
 	return n
 end
 
+local function holder(field, collection)
+	if field ~= "mobs" then
+		return function(key)
+			return collection[key] ~= nil
+		end
+	end
+	local index = soulIndex(collection)
+	return function(key, entry)
+		return index[soulId(key, entry)] ~= nil
+	end
+end
+
 function Browse.subset(dex, other, tab, filter)
 	local field = tab == "Mobs" and "mobs" or tab == "Players" and "players"
 	if not other or not field or (filter ~= "missing" and filter ~= "mine" and filter ~= "shared") then
@@ -320,8 +408,9 @@ function Browse.subset(dex, other, tab, filter)
 		from, against = other.db, dex.db
 	end
 	local keep = {}
+	local has = holder(field, against[field])
 	for key, entry in pairs(from[field]) do
-		if (against[field][key] ~= nil) == (filter == "shared") then
+		if has(key, entry) == (filter == "shared") then
 			keep[key] = entry
 		end
 	end
@@ -337,12 +426,13 @@ function Browse.counts(dex, other, tab)
 		return result
 	end
 	local theirs, mine = dex.db[field], other.db[field]
-	for key in pairs(theirs) do
-		local side = mine[key] and "shared" or "missing"
+	local inMine, inTheirs = holder(field, mine), holder(field, theirs)
+	for key, entry in pairs(theirs) do
+		local side = inMine(key, entry) and "shared" or "missing"
 		result[side] = result[side] + 1
 	end
-	for key in pairs(mine) do
-		if not theirs[key] then
+	for key, entry in pairs(mine) do
+		if not inTheirs(key, entry) then
 			result.mine = result.mine + 1
 		end
 	end

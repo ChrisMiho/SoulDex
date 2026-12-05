@@ -194,6 +194,10 @@ count as bosses was checked against
 and the Atlas Team, GPL-2 or later). They were used only to decide which creatures count; names and IDs
 come from Questie.
 
+The Named filter's list of uniquely named creatures (names only) is generated from
+Questie's NPC, quest and item databases (`Database/Classic/`, same version, GPL-3); see
+`scripts/gen_named.lua` and the header of `src/NamedData.lua`.
+
 The names and boss counts of WoW: Forever's own raids come from Blizzard's
 "World of Warcraft: Forever Raid Overview" and are hand-kept in
 `src/ForeverData.lua`.
