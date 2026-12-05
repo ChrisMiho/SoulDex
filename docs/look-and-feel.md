@@ -66,7 +66,9 @@ a fel-green edge.
      the pointer.
   2. A 2 px rank progress line in place of a rule: dark track, accent fill.
   3. The toolbar strip (20 px): search box, Sort, Show or Group; on Me the All / Mobs /
-     PvP buttons.
+     PvP buttons. Show opens a menu under it (16 px rows, the choice on the left, its
+     count muted on the right, the current one marked like a selected row) in the
+     button's colours, on top of the lists.
   4. The body: a compact **left list** (124 px wide, draggable to 200 px) and a **right
      list** of names with `×count`. Friends uses 164 px on the left.
   5. Tabs along the bottom (18 px): **Me · Mobs · Players · Raids · Milestones · Friends**.
@@ -76,7 +78,8 @@ a fel-green edge.
   (dull purple for ordinary mobs). Unfinished goals carry a 2 px accent progress line
   along the bottom of the row over a dark track.
 - **Markers are textures,** because the game font lacks ★ ☠ ✓ ◀ ✕: the elite star, the
-  boss skull, the done tick. Back and close are plain "«" and "×".
+  boss skull, the done tick. Back and close are plain "«" and "×". A Mobs continent
+  header starts "- " when open and "+ " when folded, for the same reason.
 - **Mastery stars** in rows read "7★ ×212", the star tinted in the accent so it is never
   mistaken for the elite's gold star.
 - **Browsing a friend** turns the window's edge, the tabs and the chosen tab's underline

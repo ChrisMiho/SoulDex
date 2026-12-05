@@ -28,6 +28,7 @@ UI.FRIENDS_LEFT_W, UI.FRIENDS_RIGHT_W, UI.FRIENDS_H = FRIENDS_LEFT_W, BODY_W - F
 local TILE_H, TILE_GAP = 30, 3
 
 local SORT_W, SHOW_W, TOOL_GAP = 98, 104, 3
+local MENU_ROW_H = 16
 local BANNER_H = 14
 local CHIP_H = 18
 local BODY_Y = PAD + TITLE_H + 6 + TOOLBAR_H
@@ -53,10 +54,12 @@ local state = {
 	search = "",
 	filter = nil,
 	group = nil,
+	foldView = false,
+	filterCounts = nil,
 }
 
 local frame, titleLeft, titleRight, divider, myDexButton, banner, bodyFrame, chipBar
-local searchBox, searchHint, sortButton, showButton, groupButton
+local searchBox, searchHint, sortButton, showButton, groupButton, showMenu
 local splitHandle, splitDrag
 local appliedSplit = LEFT_W
 local chip, rankFill, emblem
@@ -216,7 +219,56 @@ local function groupNow()
 	return Browse.valid(Browse.groups(state.tab, state.owner ~= nil), state.group)
 end
 
+local function log(msg, fields)
+	if ns.log then
+		ns.log("ui", msg, fields)
+	end
+end
+
+local function savedFolds()
+	local w = ns.db and ns.db.window
+	if not w then
+		return {}
+	end
+	if type(w.folds) ~= "table" then
+		w.folds = {}
+	end
+	return w.folds
+end
+
+local function isFolded(group)
+	return ns.Browse.folded(state.foldView, savedFolds(), group)
+end
+
+local function toggleFold(group)
+	local folds = savedFolds()
+	if state.foldView then
+		for _, row in ipairs(ns.View.places(dexNow())) do
+			if row.header then
+				folds[row.header] = state.foldView == "closed" or nil
+			end
+		end
+		state.foldView = false
+	end
+	folds[group] = not folds[group] or nil
+	log("fold", { group = group, folded = folds[group] == true })
+	draw("refresh")
+end
+
 local function selectLeft(value)
+	if type(value) == "table" then
+		if value.fold then
+			toggleFold(value.fold)
+		end
+		return
+	end
+	if state.tab == "Mobs" and value == ns.Browse.ALL and state.sel.Mobs == ns.Browse.ALL
+		and activeSearch() == nil then
+		state.foldView = ns.Browse.nextFoldView(state.foldView)
+		log("all zones step", { view = state.foldView or "yours" })
+		draw("refresh")
+		return
+	end
 	local key = state.tab
 	if key == "Players" and groupNow() == "guild" then
 		key = "PlayersGuild"
@@ -307,11 +359,15 @@ local function drawLists(dex, keepLeft, keepRight)
 		local places = View.places(shown)
 		local place = pickOrAll(places, "place", state.sel.Mobs)
 		state.sel.Mobs = place
-		leftRows = F.placeRows(places, place, Browse.size(shown, "Mobs"))
+		leftRows = F.placeRows(places, place, Browse.size(shown, "Mobs"), isFolded)
 		if not place then
 			rightRows = { comparing and F.compareEmpty(filter) or F.note("No souls claimed yet. Go drain something.") }
 		elseif not search then
-			rightRows = filtered(F.mobRows(Browse.apply(Browse.mobs(dex, place, them), filter, sort)))
+			local rows = Browse.mobs(dex, place, them)
+			if not browsing then
+				state.filterCounts = Browse.filterCounts(rows, Browse.filters(tab, browsing))
+			end
+			rightRows = filtered(F.mobRows(Browse.apply(rows, filter, sort)))
 		end
 	elseif tab == "Players" and groupNow() == "guild" then
 		local guilds = View.guilds(dex)
@@ -433,6 +489,9 @@ local function drawToolbar()
 	setShown(searchHint, state.search == "")
 	setShown(sortButton, showSort)
 	setShown(showButton, showFilter)
+	if not showFilter and showMenu then
+		showMenu:Hide()
+	end
 	local groups = Browse.groups(tab, browsing)
 	local showGroup = #groups > 0 and not searching
 	setShown(groupButton, showGroup)
@@ -741,15 +800,50 @@ local function stepSort(back)
 	draw("select")
 end
 
+local function pickFilter(id)
+	state.filter = id
+	if showMenu then
+		showMenu:Hide()
+	end
+	closeDetail(true)
+	draw("select")
+	log("show", { filter = id, place = state.sel.Mobs, counts = state.filterCounts })
+end
+
 local function stepFilter(back)
 	unfocusSearch()
 	local list = ns.Browse.filters(state.tab, state.owner ~= nil)
 	if #list == 0 then
 		return
 	end
-	state.filter = ns.Browse.step(list, state.filter, back)
-	closeDetail(true)
-	draw("select")
+	pickFilter(ns.Browse.step(list, state.filter, back))
+end
+
+local function toggleShowMenu()
+	unfocusSearch()
+	local list = ns.Browse.filters(state.tab, state.owner ~= nil)
+	if #list == 0 then
+		return
+	end
+	if not showMenu then
+		showMenu = CreateFrame("Frame", nil, frame, "BackdropTemplate")
+		showMenu:SetSize(SHOW_W + 26, MENU_ROW_H + 4)
+		showMenu:SetPoint("TOPRIGHT", showButton, "BOTTOMRIGHT", 0, -2)
+		showMenu:SetFrameStrata("DIALOG")
+		UI.backdrop(showMenu, "TAB_BG", "BUTTON_EDGE")
+		showMenu.list = UI.newList(showMenu, SHOW_W + 22, MENU_ROW_H, MENU_ROW_H, false)
+		showMenu.list.frame:SetPoint("TOPLEFT", 2, -2)
+	elseif showMenu:IsShown() then
+		showMenu:Hide()
+		return
+	end
+	local current = ns.Browse.valid(list, state.filter)
+	local rows = F.showMenuRows(list, current, state.filterCounts)
+	showMenu:SetHeight(#rows * MENU_ROW_H + 4)
+	showMenu.list.frame:SetHeight(#rows * MENU_ROW_H)
+	showMenu.list.height = #rows * MENU_ROW_H
+	showMenu.list:set(rows, pickFilter)
+	showMenu:Show()
 end
 
 local function stepGroup(back)
@@ -796,7 +890,11 @@ local function buildToolbar()
 	end)
 
 	showButton = UI.button(bar, "Show:", SHOW_W, 16, function(_, button)
-		stepFilter(button == "RightButton")
+		if button == "RightButton" then
+			stepFilter(true)
+		else
+			toggleShowMenu()
+		end
 	end)
 	showButton:SetPoint("RIGHT", 0, 0)
 	groupButton = UI.button(bar, "Group:", SHOW_W, 16, function(_, button)
@@ -1037,7 +1135,10 @@ local function build()
 	frame:SetScript("OnHide", function()
 		closeDetail(true)
 		clearSearch()
-		state.filter, state.group = nil, nil
+		state.filter, state.group, state.foldView = nil, nil, false
+		if showMenu then
+			showMenu:Hide()
+		end
 		state.dex, state.owner, state.compare, state.savedAt = nil, nil, nil, nil
 	end)
 	frame:Hide()

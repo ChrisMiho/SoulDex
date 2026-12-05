@@ -91,6 +91,22 @@ restart; `/reload` is enough otherwise). With the diagnostic log on, the log aft
 - Mobs: "All zones" first, then headers and places with counts; elites gold with a star,
   rares silver, bosses orange with a skull. The wheel scrolls; clicking a place keeps the
   left scroll and resets the right; a new claim moves neither.
+- Mobs folding: click "- EASTERN KINGDOMS": its places vanish and it reads "+ EASTERN
+  KINGDOMS"; click again to open. Fold one, `/reload`, reopen: still folded. Click a
+  place, then All zones: every mob on the right, folds unchanged. All zones again: every
+  header folded; again: every header open; again: your own folds back. Neither scroll
+  jumps on a fold.
+- Show menu (own Mobs tab): click Show: a menu under it lists All, Named, Rares, Rare
+  elites, Elites, Bosses, Mastered, Not mastered with counts that match the list for the
+  place on screen. Pick Named: rares, bosses and named creatures (Bellygrub, Hogger,
+  Ruklar the Trapper if claimed) stay, generic mobs go. Click Show again: the menu
+  closes. Right-click Show: steps back without the menu. The menu sits above the lists,
+  nothing shows through, and it closes on a tab switch or when typing in search.
+- Kinds: claim a name you already have as another kind (a normal Defias Pillager in
+  Westfall, then an elite one in The Deadmines): a new-soul popup with elite points,
+  two rows in All zones, each with its own count; the elite's card says Elite. Hover a
+  normal one: "Soul collected ×N" with the normal count only. With the log on, the log
+  has `rec known name, new kind`.
 - A mob's card slides in: tinted header, icon (the rank emblem, whole, for unknown
   types), name and line, points badge, flavour line with its bar, stars with "N / M to
   next star", the four cells, "« Back" bottom right. A boss and a rare have no stars. A
@@ -109,7 +125,7 @@ restart; `/reload` is enough otherwise). With the diagnostic log on, the log aft
 - Toolbar: search with two letters lists mobs, players and raid creatures; a result
   opens its card; Escape clears the box first, then closes the window; typing never
   triggers key bindings; `|` and `%` cause no error. Sort steps (right-click back) and is
-  kept after `/reload`; Show resets to All.
+  kept after `/reload`; Show resets to All when the window closes.
 - Drag the column line: "Drag to resize columns", more room for names up to a limit,
   kept after `/reload`, restored by Reset window. On a large dex (500+ mobs) no hitch.
 - The size grip: drag it to zoom 60%–160% with the top-left corner fixed; kept after

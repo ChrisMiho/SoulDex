@@ -14,7 +14,9 @@ Made for **World of Warcraft: Forever**. Type `/souldex` (or `/dex`) to open it.
 ### ◆ The hunt: every kill a trophy
 
 Drain Soul or Shadowburn anything that moves and its soul is yours for good, filed by
-zone and dungeon. Elites, rares and bosses show in their colours. Click a soul for its
+zone and dungeon. Elites, rares and bosses show in their colours. Fold continents away,
+and show only the named creatures, rares, elites or bosses to pick out the finds worth
+bragging about. Click a soul for its
 trophy card: level and type, a one-line epitaph, its mastery stars, how often you
 claimed it, and when and where you took it first.
 

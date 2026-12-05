@@ -25,6 +25,8 @@ src\ForeverData.lua
 src\Raids.lua
 src\DungeonData.lua
 src\Dungeons.lua
+src\NamedData.lua
+src\Named.lua
 src\Points.lua
 src\Rarity.lua
 src\Ranks.lua

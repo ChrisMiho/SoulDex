@@ -5,6 +5,12 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Mobs tab: click a continent header to fold its zones away, and click it again to open them. Folds are remembered.
+- Mobs tab: "All zones" lists every mob, and clicking it again steps through closing every continent, opening every continent, then back to your own folds.
+- Mobs tab: Show is now a menu with counts: All, Named, Rares, Rare elites, Elites, Bosses, Mastered and Not mastered.
+- New Named filter: rares, bosses and about 2,800 creatures with names of their own (Bellygrub, Ruklar the Trapper, Mor'Ladim), so the interesting finds stand out from the everyday mobs.
+- A name claimed as another kind is now its own soul: an elite Defias Pillager in The Deadmines counts apart from the normal one in Westfall, with its own popup, points, count and stars. Souls you already have stay as they are.
+- "Soul collected" on a creature's tooltip counts that kind of creature only.
 - The trophy card's "to next star" text sits under the progress bar, so it no longer runs into a full row of stars.
 - Friends: during a boss fight or Mythic+ (when the game locks chat), SoulDex no longer sends into the lock. Your score update, and any answer a friend asked for, wait and go out as soon as the fight ends.
 - The Barrow Deeps and Hyjal Summit: souls claimed inside are filed under their raid on the Raids tab, not under Mobs, even before the raids' creature lists are known. They move into their proper places once the lists arrive.

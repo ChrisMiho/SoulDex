@@ -6,6 +6,21 @@ ns.Dex = Dex
 local methods = {}
 local meta = { __index = methods }
 
+Dex.KIND = "#"
+
+function Dex.mobKey(mobs, name, classification)
+	local entry = mobs[name]
+	if entry == nil or type(classification) ~= "string" or entry.classification == nil
+		or entry.classification == classification then
+		return name
+	end
+	return name .. Dex.KIND .. classification
+end
+
+function Dex.mobName(key, entry)
+	return type(entry) == "table" and entry.name or key
+end
+
 function Dex.new(db)
 	for _, key in ipairs({ "mobs", "places", "players", "raids", "milestones", "unknown", "instances" }) do
 		if type(db[key]) ~= "table" then
@@ -161,7 +176,8 @@ function methods:recordMob(info, ctx)
 	local db = self.db
 	notePlace(db, ctx)
 	noteDay(db, ctx.time)
-	local entry = db.mobs[info.name]
+	local key = Dex.mobKey(db.mobs, info.name, info.classification)
+	local entry = db.mobs[key]
 	local isNew = entry == nil
 	local points, stars = 0, nil
 	local dungeonBoss = ns.Dungeons ~= nil and ns.Dungeons.bossIn(ctx.zone, info.name) or false
@@ -181,7 +197,7 @@ function methods:recordMob(info, ctx)
 			first = ctx.time,
 			places = {},
 		}
-		db.mobs[info.name] = entry
+		db.mobs[key] = entry
 	end
 	if not isNew then
 		for _, field in ipairs({ "classification", "creatureType", "family" }) do
@@ -212,7 +228,7 @@ function methods:recordMob(info, ctx)
 	return {
 		isNew = isNew, points = points, total = self:uniqueSouls(), kind = "mob",
 		stars = stars, count = before + 1, gained = self:worth(entry) - worthBefore,
-		dungeonBoss = dungeonBoss or nil,
+		dungeonBoss = dungeonBoss or nil, key = key, newKind = (isNew and key ~= info.name) or nil,
 	}
 end
 
@@ -322,7 +338,7 @@ function methods:recordUnknown(ctx)
 	return { isNew = false, points = 0, kind = "unknown" }
 end
 
-function methods:mobCaught(name, npcID)
+function methods:mobCaught(name, npcID, classification)
 	local db = self.db
 	local raid = npcID and db.raids[npcID]
 	if raid then
@@ -331,9 +347,21 @@ function methods:mobCaught(name, npcID)
 	if type(name) ~= "string" then
 		return nil
 	end
-	local entry = db.mobs[name]
-	if entry then
-		return ns.Points.count(entry)
+	if type(classification) == "string" then
+		local entry = db.mobs[Dex.mobKey(db.mobs, name, classification)]
+		if entry and (entry.classification == nil or entry.classification == classification) then
+			return ns.Points.count(entry)
+		end
+	else
+		local total
+		for key, entry in pairs(db.mobs) do
+			if Dex.mobName(key, entry) == name then
+				total = (total or 0) + ns.Points.count(entry)
+			end
+		end
+		if total then
+			return total
+		end
 	end
 	for _, r in pairs(db.raids) do
 		if r.name == name then
@@ -353,8 +381,8 @@ end
 
 function methods:uniqueMobs()
 	local seen, n = {}, 0
-	for name in pairs(self.db.mobs) do
-		seen[name] = true
+	for key, entry in pairs(self.db.mobs) do
+		seen[Dex.mobName(key, entry)] = true
 		n = n + 1
 	end
 	for _, entry in pairs(self.db.raids) do

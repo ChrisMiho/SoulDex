@@ -38,6 +38,8 @@ this page in the same change when the "why" changes.
 | `Raids` | Raid lookups: by instance, by NPC ID, by name, TBD raids learning their instance ID |
 | `DungeonData` | Generated dungeon boss lists (never hand-edit; see Dungeon data) |
 | `Dungeons` | Dungeon boss lookups: is this name a boss of the dungeon whose zone it was claimed in |
+| `NamedData` | Generated list of uniquely named creatures (never hand-edit; see Named data) |
+| `Named` | Is this name on the named list (the Named filter) |
 | `Points` | First-claim values, repeat rules, mastery stars, day numbers, an entry's worth |
 | `Rarity` | Rarity colours and labels, class colours as hex |
 | `Ranks` | The eight ranks, a score's rank, rank-ups, emblem paths |
@@ -97,7 +99,7 @@ At `PLAYER_LOGIN` the one-time rescore line prints if `takeRescoreNotice` says t
 
 | Key | Shape |
 |-----|-------|
-| `mobs[name]` | `{ level/levels, classification, creatureType, family, points, bonus, places = { [zone] = { count, first, last, myLevel, x, y } } }` |
+| `mobs[key]` | `{ name, level/levels, classification, creatureType, family, points, bonus, places = { [zone] = { count, first, last, myLevel, x, y } } }`; key: see Mob keys below |
 | `places[zone]` | `{ group }`: "Eastern Kingdoms", "Kalimdor", "Other", "Raids" or "Dungeons" |
 | `players["Name-Realm"]` | `{ name, class, race, guild, count, first, last, firstLevel, lastLevel, points, bonus, places = { ... } }` |
 | `raids[npcID]` | `{ instanceID, name, count, first, last, myLevel, points, known, classification, ... }`; in a TBD raid the key can be `"<raidKey>:<name>"` (see Raid data) |
@@ -109,7 +111,7 @@ At `PLAYER_LOGIN` the one-time rescore line prints if `takeRescoreNotice` says t
 | `announceQueue` | guild messages held during a chat lockdown |
 | `friends[key]` | `{ summary, seen, added, version, dex, dexAt, dexSummary }` |
 | `settings` | `Settings.DEFAULTS`: `popup`, `sound`, `announce`, `greeting`, `unitTooltip`, `popupScale`, `theme`, `noCastMacros` |
-| `window` | position, `scale`, last tab, `split`, sort choices, `meView` |
+| `window` | position, `scale`, last tab, `split`, sort choices, `meView`, `folds` (`{ [continent] = true }` for folded Mobs headers) |
 | `scoring` | the scoring version the dex was last scored under (`Points.SCORING`), written by `takeRescoreNotice` |
 | `minimap` | LibDBIcon's own table: `hide`, `minimapPos` |
 
@@ -392,7 +394,9 @@ A line is `<clock> <uptime.ms> <cat> <msg> key=value ...`. Secret values are wri
 `<secret>`, never turned into text; another player's whisper text is never kept; GUIDs
 are cut to their last two parts; message contents are reduced to kind and size.
 Categories include `sess`, `cast`, `ask`, `bag`, `shard`, `rec`, `pop`, `tip`, `net`
-(`start`, `announce`, `send`, `sent`, `recv` with a `result`). Tooltip lines are
+(`start`, `announce`, `send`, `sent`, `recv` with a `result`), `ui` (`fold`, `all zones
+step`, `show` with every Show choice's count). `rec` "known name, new kind" marks a claim
+that started a second soul for a name. Tooltip lines are
 throttled to one per shard or unit every 5 s. The log is the main tool for working out
 in-game problems: after the player reloads, read `SoulDex.lua` in the character's
 `WTF/.../SavedVariables` folder.
@@ -442,6 +446,41 @@ repaints and redraws. Rarity, class, browse-blue and amber are hex on purpose.
   widest levels, highest points). Comm's `X` lines carry numeric IDs only, so friends
   don't see name-kept souls until they move.
 - NPC ID is field 6 of `Creature-0-serverID-instanceID-zoneUID-npcID-spawnUID`.
+
+## Mob keys
+
+A mob soul is a name and a kind (`classification`). `Dex.mobKey(mobs, name, kind)` picks
+the key: the bare name for the name's first soul, for a claim whose kind is unreadable,
+and for a first soul whose kind was never read (the claim fills it in, as before);
+otherwise `"<name>#<kind>"` (`Dex.KIND`). So data saved before the split needs no
+migration: each old entry is the bare-name soul, under the kind seen first, and keeps
+all its old claims, which can't be told apart. Everything that shows a soul uses
+`entry.name`, never the key (`Dex.mobName`). `uniqueMobs` counts keys, still folding in
+a raid creature by name. Compare (`Browse.soulIndex`) matches mobs by name and kind, not
+key, because two dexes can meet a name's kinds in a different order. The Friends `M`
+line already carries name and classification, so the wire format is unchanged: a new
+decoder rebuilds the keys with `mobKey`; an old one merges the kinds of a name into one
+entry. The unit tooltip passes `UnitClassification` (when readable) to `mobCaught`, which
+then counts that kind only.
+
+## Named data
+
+- `src/NamedData.lua` is generated: `luajit scripts/gen_named.lua <classicNpcDB.lua>
+  <classicQuestDB.lua> <classicItemDB.lua>` (Questie v11.38.0, `Database/Classic/`,
+  GPL-3). Never hand-edit it. Only names are kept, about 2,800, sorted, around 53 KB.
+- A candidate has a spawn, a level, a name no other NPC in the database has, at most 6
+  spawn points, is not friendly to both factions (so the other faction's named NPCs
+  count, since a warlock can drain them) and is rank 0 or 1. Rares and bosses are left
+  off: their classification already makes them Named. A candidate is named if it has a
+  subtitle, " the " or quotes in its name, a title as its first word (Lord, Foreman,
+  ...), a last word that ends at most two NPC names (with, for a name of several words, a
+  first word that starts at most two), or a quest asks for its death or for an item only
+  it (or it and one other) drops, with the same first-word rule. The first-word rule keeps
+  "Defias Convict" or "Anvilrage Officer" out. `EXCLUDED` holds generic hits by name,
+  each with a reason, and the generator fails on an entry that no longer matches.
+- `Browse.named` is true for a listed name, a rare, a rare elite, a world boss or a
+  listed dungeon boss. English names only: on another client only rares and bosses are
+  Named.
 
 ## Dungeon data
 

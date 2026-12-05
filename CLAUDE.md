@@ -35,6 +35,7 @@ needs `brew install bash`.
 | Redraw the rank emblems | `scripts/art/render.sh` (Chrome, Python 3 with Pillow) |
 | Regenerate raid data | `luajit scripts/gen_raids.lua <path to classicNpcDB.lua>` |
 | Regenerate dungeon data | `luajit scripts/gen_dungeons.lua <path to classicNpcDB.lua>` |
+| Regenerate the named list | `luajit scripts/gen_named.lua <classicNpcDB.lua> <classicQuestDB.lua> <classicItemDB.lua>` |
 
 Lint and tests must pass before work is done; the Stop hook (`.claude/hooks/check.sh`)
 runs both when Lua files changed, and CI runs them on `main`, pull requests and tags.
@@ -64,7 +65,7 @@ runs both when Lua files changed, and CI runs them on `main`, pull requests and 
   `plainString` / `plainNumber` first.
 - The packager replaces the version token `@project-version@` in every file: never
   write it in `src/`.
-- `src/RaidData.lua`, `src/DungeonData.lua` and `art/*.tga` are generated: never hand-edit them.
+- `src/RaidData.lua`, `src/DungeonData.lua`, `src/NamedData.lua` and `art/*.tga` are generated: never hand-edit them.
 - Libraries come only from `.pkgmeta` externals and `embeds.xml`; never commit `Libs/`.
   The build needs `svn` (LibDBIcon).
 - `scripts/build.sh` fails inside a git worktree ("No Git, SVN, or Hg checkout found");
