@@ -551,10 +551,11 @@ describe("View", function()
 		it("gives six tiles and the records, from what the dex holds", function()
 			local DAY = 86400
 			for i = 1, 3 do
-				dex:recordMob(mob("Wolf"), { time = DAY * 3 + i, myLevel = 9, zone = "Elwynn Forest", group = "Eastern Kingdoms" })
+				dex:recordMob(mob("Wolf"),
+					{ time = DAY * 3 + i, day = 3, myLevel = 9, zone = "Elwynn Forest", group = "Eastern Kingdoms" })
 			end
 			dex:recordMob(mob("Hogger", { classification = "elite" }),
-				{ time = DAY * 4, myLevel = 9, zone = "Elwynn Forest", group = "Eastern Kingdoms" })
+				{ time = DAY * 4, day = 4, myLevel = 9, zone = "Elwynn Forest", group = "Eastern Kingdoms" })
 			for _ = 1, 2 do
 				dex:recordPlayer({ name = "Stab", realm = "R", level = 30, class = "ROGUE" },
 					{ time = DAY * 2, myLevel = 9, zone = "Westfall", group = "Eastern Kingdoms" })

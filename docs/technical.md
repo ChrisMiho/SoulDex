@@ -106,7 +106,7 @@ At `PLAYER_LOGIN` the one-time rescore line prints if `takeRescoreNotice` says t
 | `unknown[zone]` | `{ count, first, last }` |
 | `milestones[id]` | the time it was earned |
 | `instances[raidKey]` | an instance ID learned in game for a TBD raid |
-| `today`, `best` | `{ day, count }` for the Me tab's Best day (UTC days) |
+| `today`, `best` | `{ day, count, time }` for the Me tab's Best day; `day` is the local calendar day as the number YYYYDDD (`date("%Y%j")`), taken once in `Capture.buildContext` as `ctx.day` because `Dex` is pure. An older save's `day` may be a UTC day number (about 20,000), which is always lower, so the next claim starts a fresh day and the old best stays. A claim whose ctx has no readable day counts towards no day |
 | `shardSouls[itemGUID]` | `{ soul = <soul table> or false, seen, pending = { token, ctx }? }` |
 | `announceQueue` | guild messages held during a chat lockdown |
 | `friends[key]` | `{ summary, seen, added, version, dex, dexAt, dexSummary }` |

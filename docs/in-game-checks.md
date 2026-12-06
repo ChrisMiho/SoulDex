@@ -44,6 +44,9 @@ restart; `/reload` is enough otherwise). With the diagnostic log on, the log aft
 - A raid creature: it fills its slot in the Raids tab, not under Mobs; its card shows its
   rarity and "Lv 60 Humanoid" if the game gave a level. A PvP kill appears under the
   player's class with class, race and guild.
+- Best day counts by local calendar day: claim a few souls before and after UTC midnight
+  (evening in the Americas) and the Me tab's Best day keeps them as one day; after local
+  midnight the day's count starts again. Right after updating, the old Best day stays.
 
 ## Hidden names (dungeons and raids)
 

@@ -559,17 +559,49 @@ describe("Dex", function()
 	it("keeps today's count and the best day so far", function()
 		local DAY = 86400
 		for i = 1, 3 do
-			dex:recordMob(mob("Wolf" .. i), ctx(nil, { time = DAY * 5 + i }))
+			dex:recordMob(mob("Wolf" .. i), ctx(nil, { time = DAY * 5 + i, day = 2026005 }))
 		end
-		dex:recordPlayer({ name = "Bob", realm = "R", level = 9 }, ctx(nil, { time = DAY * 5 + 50 }))
-		assert.same({ day = 5, count = 4, time = DAY * 5 + 1 }, db.today)
+		dex:recordPlayer({ name = "Bob", realm = "R", level = 9 }, ctx(nil, { time = DAY * 5 + 50, day = 2026005 }))
+		assert.same({ day = 2026005, count = 4, time = DAY * 5 + 1 }, db.today)
 		assert.equal(4, db.best.count)
-		dex:recordUnknown(ctx(nil, { time = DAY * 6 + 1 }))
+		dex:recordUnknown(ctx(nil, { time = DAY * 6 + 1, day = 2026006 }))
 		assert.equal(1, db.today.count)
-		assert.equal(6, db.today.day)
+		assert.equal(2026006, db.today.day)
 		assert.equal(4, db.best.count)
-		assert.equal(5, db.best.day)
+		assert.equal(2026005, db.best.day)
 	end)
+
+	it("counts one local day across UTC midnight", function()
+		local midnight = 86400 * 20425
+		dex:recordMob(mob("Wolf"), ctx(nil, { time = midnight - 3600, day = 2026336 }))
+		dex:recordMob(mob("Boar"), ctx(nil, { time = midnight + 3600, day = 2026336 }))
+		assert.equal(2, db.today.count)
+		assert.equal(2, db.best.count)
+	end)
+
+	it("starts a new local day at local midnight, inside one UTC day", function()
+		local base = 86400 * 20425 + 3600
+		dex:recordMob(mob("Wolf"), ctx(nil, { time = base, day = 2026336 }))
+		dex:recordMob(mob("Boar"), ctx(nil, { time = base + 7200, day = 2026337 }))
+		assert.same({ day = 2026337, count = 1, time = base + 7200 }, db.today)
+		assert.equal(1, db.best.count)
+	end)
+
+	it("carries on from a saved UTC day after the update without losing the best", function()
+		db.today = { day = 20425, count = 7, time = 1 }
+		db.best = { day = 20425, count = 7, time = 1 }
+		dex:recordMob(mob("Wolf"), ctx(nil, { time = 86400 * 20425 + 10, day = 2026336 }))
+		assert.same({ day = 2026336, count = 1, time = 86400 * 20425 + 10 }, db.today)
+		assert.same({ day = 20425, count = 7, time = 1 }, db.best)
+	end)
+
+	it("counts nothing for the day without a readable local day", function()
+		dex:recordMob(mob("Wolf"), ctx(nil, { time = 5000 }))
+		assert.is_nil(db.today)
+		assert.is_nil(db.best)
+		assert.equal(1, db.mobs.Wolf.places["Elwynn Forest"].count)
+	end)
+
 	describe("raidFor", function()
 		it("returns a listed raid by id", function()
 			assert.equal("MC", dex:raidFor(409, "anything").key)
@@ -678,13 +710,13 @@ describe("Dex", function()
 		it("a claim dated before today does not wind today's count back", function()
 			local DAY = 86400
 			for _ = 1, 5 do
-				dex:recordMob(mob("Wolf"), ctx(nil, { time = 10 * DAY + 100 }))
+				dex:recordMob(mob("Wolf"), ctx(nil, { time = 10 * DAY + 100, day = 10 }))
 			end
 			assert.equal(5, db.today.count)
-			dex:recordUnknown(ctx(nil, { time = 10 * DAY - 50 }))
+			dex:recordUnknown(ctx(nil, { time = 10 * DAY - 50, day = 9 }))
 			assert.equal(10, db.today.day)
 			assert.equal(5, db.today.count)
-			dex:recordMob(mob("Wolf"), ctx(nil, { time = 10 * DAY + 200 }))
+			dex:recordMob(mob("Wolf"), ctx(nil, { time = 10 * DAY + 200, day = 10 }))
 			assert.equal(6, db.today.count)
 		end)
 

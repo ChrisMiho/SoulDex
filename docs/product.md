@@ -228,7 +228,7 @@ On Mobs, Players and Raids:
     while browsing). Records: Most claimed, Nemesis (the player claimed most), Hunting
     ground (zone with most claims), Rarest trophy (a boss before a rare before an elite;
     the earliest of equals), Latest ("today", "yesterday" or the date, by local calendar
-    days), Best day ("41 souls · 9 Nov 26"; days before the version that added it were never counted), Zones hunted,
+    days), Best day ("41 souls · 9 Nov 26", by local calendar days; days before the version that added it were never counted), Zones hunted,
     Unknown souls (only above 0).
   - Mobs (mobs and raid creatures): tiles Unique mobs, Mastery, Raids, Mob souls, Zones,
     Rare & elite. Records: Most claimed, Top creature type ("Beast ×212"), Rarest
