@@ -1,6 +1,6 @@
-## 💜 SoulDex 1.9.0-beta.1: Ready for the Raids
+## 💜 SoulDex 1.9.0: Ready for the Raids
 
-*A test build ahead of 1.9.0. The raid doors open soon, and your old claims are worth more than they were. Sharpen your shards.*
+*The raid doors open in days, and your old claims are worth more than they were. Sharpen your shards.*
 
 **What's new**
 
@@ -10,6 +10,6 @@
 - **Friends waits out boss fights.** When the game locks chat, SoulDex holds your score update and sends it as soon as the fight ends.
 - **A tidier window.** A clean options cog in your theme's colour, rows that stay readable under the pointer, and a trophy card that fits up to 12 stars.
 
-**Install:** download `SoulDex-v1.9.0-beta.1-forever.zip` below and unzip it into `Interface\AddOns`, replacing your old `SoulDex` folder. This build adds new files, so quit the game fully and start it again; a `/reload` is not enough.
+**Install:** download `SoulDex-v1.9.0-forever.zip` below and unzip it into `Interface\AddOns`, replacing your old `SoulDex` folder. Coming from the 1.9.0 beta a `/reload` is enough; from 1.8.2 or older, quit the game fully and start it again, because this version adds new files.
 
 *The deeps are waiting. So are their souls.*

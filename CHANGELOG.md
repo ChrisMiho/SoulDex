@@ -13,17 +13,17 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - New Named filter: rares, bosses and about 2,800 creatures with names of their own (Bellygrub, Ruklar the Trapper, Mor'Ladim), so the interesting finds stand out from the everyday mobs.
 - A name claimed as another kind is now its own soul: an elite Defias Pillager in The Deadmines counts apart from the normal one in Westfall, with its own popup, points, count and stars. Souls you already have stay as they are.
 - "Soul collected" on a creature's tooltip counts that kind of creature only.
-- The trophy card's "to next star" text sits under the progress bar, so it no longer runs into a full row of stars.
-- Friends: during a boss fight or Mythic+ (when the game locks chat), SoulDex no longer sends into the lock. Your score update, and any answer a friend asked for, wait and go out as soon as the fight ends.
-- The Barrow Deeps and Hyjal Summit: souls claimed inside are filed under their raid on the Raids tab, not under Mobs, even before the raids' creature lists are known. They move into their proper places once the lists arrive.
-- A row in the window no longer goes blank while the pointer is over it.
-- The options cog in the window's title bar is a clean cog in the theme's colour.
-- Mastery stars come sooner (the first at 5 claims), keep coming every 100 claims after 200, and pay far more. Elites, rares and dungeon bosses earn five times as much. Your past claims count straight away.
-- Dungeon bosses are their own tier: 15 for the first claim, then +10 when you claim them again on a new day.
-- Every boss of the 19 Classic dungeons counts, including each of The Seven, the Ring of Law fighters and bosses summoned inside the dungeon (English game client).
-- A dungeon boss's first claim pops up as "DUNGEON BOSS SOUL CLAIMED". The trophy card shows up to 12 stars. A big star payout no longer plays the boss sound. Skull bosses in dungeons, such as General Drakkisath, score as dungeon bosses too.
+
+## [1.9.0] - 2026-12-06
+
+- Points reworked. Mastery stars come sooner (the first at 5 claims), keep coming every 100 claims after 200, and pay far more. Elites, rares and dungeon bosses earn five times as much. Your past claims count straight away, and one chat line tells you your new score and rank the first time you log in.
+- Dungeon bosses are their own tier: 15 for the first claim, then +10 when you claim them again on a new day. Every boss of the 19 Classic dungeons counts, including each of The Seven, the Ring of Law fighters and bosses summoned inside the dungeon (English game client). Skull bosses in dungeons, such as General Drakkisath, score as dungeon bosses too.
+- A dungeon boss's first claim pops up as "DUNGEON BOSS SOUL CLAIMED". A big star payout no longer plays the boss sound.
 - Rares pay +10 when claimed again on a new day (was +2), and now earn stars.
-- The first time you log in after this change, one chat line tells you your new score and rank.
+- The Barrow Deeps and Hyjal Summit: souls claimed inside are filed under their raid on the Raids tab, not under Mobs, even before the raids' creature lists are known. They move into their proper places once the lists arrive.
+- Friends: during a boss fight or Mythic+ (when the game locks chat), SoulDex no longer sends into the lock. Your score update, and any answer a friend asked for, wait and go out as soon as the fight ends.
+- The trophy card shows up to 12 stars, with its "to next star" text under the progress bar.
+- The options cog in the window's title bar is a clean cog in the theme's colour, and a row in the window no longer goes blank while the pointer is over it.
 
 ## [1.8.2] - 2026-12-02
 
