@@ -1,15 +1,16 @@
-## 💜 SoulDex 1.9.0: Ready for the Raids
+## 💜 SoulDex 1.10.0-alpha.1: Names Worth Knowing
 
-*The raid doors open in days, and your old claims are worth more than they were. Sharpen your shards.*
+*A test build, and a raw one: nothing in it has been seen in game yet. Expect rough edges, and tell us where they cut.*
 
 **What's new**
 
-- **Points reworked.** Mastery stars come sooner (the first at 5 claims), keep coming every 100 claims after 200, and pay far more; elites, rares and dungeon bosses earn five times as much. Your past claims count straight away, and one chat line tells you your new score.
-- **Dungeon bosses are their own tier.** Every boss of the 19 Classic dungeons counts, with its own "DUNGEON BOSS SOUL CLAIMED" popup and a bonus when you claim it again on a new day.
-- **Forever's raids file correctly.** Souls claimed in The Barrow Deeps and Hyjal Summit go under their raid on the Raids tab, even before the raids' creature lists are known.
-- **Friends waits out boss fights.** When the game locks chat, SoulDex holds your score update and sends it as soon as the fight ends.
-- **A tidier window.** A clean options cog in your theme's colour, rows that stay readable under the pointer, and a trophy card that fits up to 12 stars.
+- **Fold the Mobs tab.** Click a continent header to tuck its zones away; "All zones" steps through closing every continent, opening them all, and back to your own folds.
+- **A Show menu with counts.** All, Named, Rares, Rare elites, Elites, Bosses, Mastered and Not mastered, each with how many souls it holds.
+- **The Named filter.** Rares, bosses and about 2,800 creatures with names of their own, so the interesting finds stand out from the everyday mobs.
+- **Souls by kind.** A name claimed as another kind is its own soul: an elite Defias Pillager in The Deadmines counts apart from the normal one in Westfall. Souls you already have stay as they are.
+- **PvP fights.** SoulDex counts your fights, wins and losses against players whose soul you have claimed, on their card and as Rival, Most beaten and Toughest foe in the Me tab's PvP view.
+- **Best day by your own calendar.** An evening session no longer splits at UTC midnight.
 
-**Install:** download `SoulDex-v1.9.0-forever.zip` below and unzip it into `Interface\AddOns`, replacing your old `SoulDex` folder. Coming from the 1.9.0 beta a `/reload` is enough; from 1.8.2 or older, quit the game fully and start it again, because this version adds new files.
+**Install:** download `SoulDex-v1.10.0-alpha.1-forever.zip` below and unzip it into `Interface\AddOns`, replacing your old `SoulDex` folder. This build adds new files, so quit the game fully and start it again; a `/reload` is not enough.
 
-*The deeps are waiting. So are their souls.*
+*Every name has a soul behind it. Go and learn them.*
