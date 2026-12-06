@@ -1027,12 +1027,12 @@ describe("Capture glue", function()
 				fire("BAG_UPDATE_DELAYED")
 				flush()
 			end
-			assert.equal(2, #shown)
+			assert.equal(3, #shown)
 			assert.equal(1, shown[2].stars)
 			assert.is_false(shown[2].isNew)
-			assert.truthy(table.concat(printed, "\n"):find("Mastery: Hogger reached |cff9dff3a1 star|r (+2 pts).", 1, true))
-			assert.equal(7, ns.dex:score())
-			assert.equal(ns.Ranks.of(ns.dex:score()).emblem, emblems[2])
+			assert.truthy(table.concat(printed, "\n"):find("Mastery: Hogger reached |cff9dff3a1 star|r (+10 pts).", 1, true))
+			assert.equal(30, ns.dex:score())
+			assert.equal(ns.Ranks.of(ns.dex:score()).emblem, emblems[3])
 			assert.is_not_nil(db.mobs.Hogger)
 		end)
 
@@ -1041,12 +1041,15 @@ describe("Capture glue", function()
 			_G.SOUNDKIT = { UI_EPICLOOT_TOAST = 1, UI_LEGENDARY_LOOT_TOAST = 2, LEVEL_UP = 3 }
 			local S = ns.Capture.soundFor
 			assert.equal(1, S({ kind = "mob", points = 5 }))
-			assert.equal(2, S({ kind = "raid", points = 25 }))
-			assert.equal(1, S({ kind = "player", points = 25 }))
+			assert.equal(2, S({ kind = "raid", points = 25, isNew = true }))
+			assert.equal(2, S({ kind = "mob", points = 25, isNew = true }))
+			assert.equal(1, S({ kind = "mob", points = 125, stars = 5 }))
+			assert.equal(1, S({ kind = "raid", points = 25 }))
+			assert.equal(1, S({ kind = "player", points = 25, isNew = true }))
 			assert.equal(3, S({ kind = "mob", points = 1 }, { name = "Reaper" }))
 			_G.SOUNDKIT = nil
 			assert.equal(888, S({ kind = "mob", points = 1 }, { name = "Reaper" }))
-			assert.equal(8959, S({ kind = "raid", points = 25 }))
+			assert.equal(8959, S({ kind = "raid", points = 25, isNew = true }))
 		end)
 
 		describe("ranking up", function()
@@ -2591,6 +2594,60 @@ describe("Capture glue", function()
 			assert.is_nil(dex.db.mobs["Barrow Thing"])
 			assert.equal(3001, dex.db.instances.BD)
 		end)
+		it("files a TBD raid soul by name when the GUID is hidden, as the game does in instances", function()
+			local ns, dex = setup()
+			local raidCtx = { time = 100, myLevel = 60, zone = "Hyjal Summit", group = "Raids",
+				instanceName = "Hyjal Summit" }
+			local cand = { info = { name = "Abomination", classification = "elite" } }
+			local r, kind = ns.Capture.recordCatch(dex, cand, raidCtx, "raid", 3002)
+			assert.equal("raid", kind)
+			assert.is_true(r.isNew)
+			assert.equal(1, r.total)
+			local entry = dex.db.raids["Hyjal:Abomination"]
+			assert.equal("Abomination", entry.name)
+			assert.equal(3002, entry.instanceID)
+			assert.is_false(entry.known)
+			assert.is_nil(dex.db.mobs.Abomination)
+			assert.equal(3002, dex.db.instances.Hyjal)
+			r, kind = ns.Capture.recordCatch(dex, cand, raidCtx, "raid", 3002)
+			assert.equal("raid", kind)
+			assert.is_false(r.isNew)
+			assert.equal(2, dex.db.raids["Hyjal:Abomination"].count)
+			local hyjal
+			for _, row in ipairs(ns.View.raids(dex)) do
+				if row.key == "Hyjal" then
+					hyjal = row
+				end
+			end
+			assert.equal(1, hyjal.caught)
+			local mobs = ns.View.raidMobs(dex, 3002)
+			assert.equal(1, #mobs)
+			assert.equal("Abomination", mobs[1].name)
+			assert.equal(2, mobs[1].count)
+			assert.equal("Abomination", ns.View.raidDetail(dex, mobs[1].npcID).name)
+		end)
+		it("keeps one soul when a TBD raid creature is seen with and without its NPC id", function()
+			local ns, dex = setup()
+			local raidCtx = { time = 100, myLevel = 60, zone = "The Barrow Deeps", group = "Raids",
+				instanceName = "The Barrow Deeps" }
+			local hidden = { info = { name = "Barrow Thing", classification = "elite" } }
+			local seen = { guid = "Creature-0-1-3001-2-555-3", info = { name = "Barrow Thing", classification = "elite" } }
+			ns.Capture.recordCatch(dex, hidden, raidCtx, "raid", 3001)
+			ns.Capture.recordCatch(dex, seen, raidCtx, "raid", 3001)
+			assert.is_nil(dex.db.raids["BD:Barrow Thing"])
+			assert.equal(2, dex.db.raids[555].count)
+			ns.Capture.recordCatch(dex, hidden, raidCtx, "raid", 3001)
+			assert.is_nil(dex.db.raids["BD:Barrow Thing"])
+			assert.equal(3, dex.db.raids[555].count)
+		end)
+		it("still files a hidden soul in a listed raid without that name under Mobs", function()
+			local ns, dex = setup()
+			local raidCtx = { time = 100, zone = "Molten Core", group = "Raids", instanceName = "Molten Core" }
+			local cand = { info = { name = "Odd Beast", classification = "normal" } }
+			local _, kind = ns.Capture.recordCatch(dex, cand, raidCtx, "raid", 409)
+			assert.equal("mob", kind)
+			assert.same({}, dex.db.raids)
+		end)
 		it("does not learn from a party-type instance or without a name", function()
 			local ns, dex = setup()
 			local cand = { guid = "Creature-0-1-3001-2-555-3", info = { name = "Barrow Thing", classification = "elite" } }
@@ -2651,6 +2708,8 @@ describe("Capture glue", function()
 			assert.equal("RARE ELITE SOUL CLAIMED", T.title({ name = "X", classification = "rareelite" }))
 			assert.equal("BOSS SOUL CLAIMED", T.title({ name = "Ragnaros", classification = "worldboss" }))
 			assert.equal("PLAYER SOUL CLAIMED", T.title({ name = "Bob", classification = "elite", class = "ROGUE" }))
+			assert.equal("DUNGEON BOSS SOUL CLAIMED", T.title({ classification = "elite" }, nil, true))
+			assert.equal("MASTERY: 2 STARS", T.title({ classification = "elite" }, 2, true))
 			assert.equal("MASTERY: 1 STAR", T.title({ name = "Wolf" }, 1))
 			assert.equal("MASTERY: 4 STARS", T.title({ name = "Hogger", classification = "elite" }, 4))
 			assert.same({ "9dff3a", "9dff3a" }, { T.accent("ffd25a", 2) })

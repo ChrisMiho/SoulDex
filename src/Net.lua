@@ -17,6 +17,7 @@ local TRANSFER_RATE = 300
 local TRANSFER_MARGIN = 30
 local TRANSFER_MAX = 600
 local NOT_FOUND_WINDOW = 5
+local OWED_TTL = 300
 
 local GROUP_CHANNELS = { GUILD = true, PARTY = true, RAID = true }
 
@@ -290,6 +291,7 @@ local state = {
 	lastBroadcast = nil,
 	queued = false,
 	refused = false,
+	owedAnswers = {},
 	summaryReplies = {},
 	dexReplies = {},
 	lastDexSend = nil,
@@ -310,6 +312,10 @@ local function log(msg, fields)
 	if ns.log then
 		ns.log("net", msg, fields)
 	end
+end
+
+local function locked()
+	return Capture.chatLocked() == true
 end
 
 local function isTrue(v)
@@ -391,11 +397,11 @@ local function send(msg, distribution, target, prio, callback, arg)
 		return
 	end
 	local kind = msg:sub(1, 1)
-	log("send", { kind = kind, to = distribution, target = target, bytes = #msg })
+	log("send", { kind = kind, to = distribution, target = target, bytes = #msg, locked = locked() })
 	local function pieceDone(a, sent, total, result)
 		local outcome = Net.sendOutcome(sent, total, result)
 		if outcome then
-			log("sent", { kind = kind, to = distribution, target = target, result = outcome, code = result })
+			log("sent", { kind = kind, to = distribution, target = target, result = outcome, code = result, locked = locked() })
 		end
 		if callback then
 			callback(a, sent, total, result)
@@ -427,13 +433,18 @@ local function summaryMessage()
 	return Comm.encodeSummary(Friends.summaryOf(ns.dex))
 end
 
-local function summarySent(_, sent, total, result)
+local function broadcastSent(_, sent, total, result)
 	if Net.sendOutcome(sent, total, result) == "failed" then
 		state.refused = true
 	end
 end
 
 local function broadcastNow(why)
+	if locked() then
+		state.refused = true
+		log("announce held", { why = why })
+		return
+	end
 	state.lastBroadcast = GetTime()
 	state.refused = false
 	local msg = summaryMessage()
@@ -442,8 +453,8 @@ local function broadcastNow(why)
 	log("announce", { why = why, inGuild = inGuild, inRaid = inRaid, inGroup = inGroup, channels = channels })
 	local version = Comm.encodeVersion(ns.version)
 	for _, channel in ipairs(channels) do
-		send(msg, channel, nil, nil, summarySent)
-		send(version, channel)
+		send(msg, channel, nil, nil, broadcastSent)
+		send(version, channel, nil, nil, broadcastSent)
 	end
 end
 
@@ -464,12 +475,47 @@ local function requestBroadcast(why)
 end
 
 local function askForSummaries()
-	if not state.enabled then
+	if not state.enabled or locked() then
 		return
 	end
 	local request = Comm.encodeRequest("Q")
 	for _, name in ipairs(Net.dueQueries(ns.db.friends, time(), POLL_EVERY)) do
 		whisper(request, name)
+	end
+end
+
+local function owe(name, target)
+	if not state.owedAnswers[name] then
+		log("answer owed", { name = name })
+	end
+	state.owedAnswers[name] = { target = target, at = GetTime() }
+end
+
+local function answer(name, target)
+	if locked() then
+		owe(name, target)
+		return
+	end
+	state.owedAnswers[name] = nil
+	state.summaryReplies[name] = GetTime()
+	whisper(summaryMessage(), target, nil, function(_, sent, total, result)
+		if Net.sendOutcome(sent, total, result) == "failed" then
+			state.summaryReplies[name] = nil
+			owe(name, target)
+		end
+	end)
+end
+
+local function payOwed()
+	if locked() then
+		return
+	end
+	local now, owedAnswers = GetTime(), state.owedAnswers
+	state.owedAnswers = {}
+	for name, owed in pairs(owedAnswers) do
+		if now - owed.at <= OWED_TTL then
+			answer(name, owed.target)
+		end
 	end
 end
 
@@ -479,6 +525,7 @@ local function tick()
 	Net.forgetOlder(state.dexReplies, now, DEX_REPLY_GAP)
 	Net.forgetOlder(state.whispered, now, NOT_FOUND_WINDOW)
 	askForSummaries()
+	payOwed()
 	if state.enabled and Net.announceDue(state.lastBroadcast, GetTime(), state.refused) then
 		requestBroadcast(state.refused and "retry" or "heartbeat")
 	end
@@ -505,8 +552,10 @@ end
 function handlers.Q(name, target)
 	local now = GetTime()
 	if Net.allowed(state.summaryReplies[name], now, SUMMARY_REPLY_GAP) then
-		state.summaryReplies[name] = now
-		whisper(summaryMessage(), target)
+		answer(name, target)
+		if state.owedAnswers[name] then
+			return
+		end
 		if not state.versionWhispered[name] then
 			state.versionWhispered[name] = true
 			whisper(Comm.encodeVersion(ns.version), target, nil, function(_, sent, total, result)
@@ -534,6 +583,10 @@ end
 
 function handlers.R(name, target)
 	local now = GetTime()
+	if locked() then
+		log("dex held", { name = name })
+		return
+	end
 	if not Net.maySendDex(now, state.dexReplies[name], state.lastDexSend, state.dexFlight) then
 		return
 	end
@@ -1090,6 +1143,7 @@ local function start(db)
 		if event == "GUILD_ROSTER_UPDATE" then
 			refreshClasses()
 		elseif UNLOCKED[event] then
+			payOwed()
 			if state.refused then
 				requestBroadcast("retry")
 			end

@@ -4,12 +4,13 @@
 <style>
 	.copy h1 { font-size: 44px; }
 	.shot { flex-direction: column; gap: 16px; }
-	.w { --z: 1.5; }
-	.w .bd { height: 118px; }
-	.add { display: flex; gap: 3px; margin-top: 4px; }
-	.add .box { flex: 1; background: #0d0a14; border: 1px solid #3d2d5c; color: #6e6385; font-size: 9.5px; line-height: 13px; padding: 0 4px; }
-	.add .btn, .browse { background: #251b36; border: 1px solid #5a4486; color: #c9a8ff; font-size: 9px; line-height: 13px; padding: 0 5px; border-radius: 2px; }
-	.kv2 { display: flex; justify-content: space-between; line-height: 15.5px; border-bottom: 1px solid #1d1629; padding: 0 3px; }
+	.add { display: flex; gap: 4px; position: absolute; left: 0; right: 3px; bottom: 2px; }
+	.add .box { flex: 1; background: var(--TAB_BG); border: 1px solid var(--BTN_EDGE); color: var(--MUTED); font-size: 9.5px; line-height: 13px; padding: 0 4px; }
+	.add .btn, .browsebtn { background: var(--TAB_BG); border: 1px solid var(--BTN_EDGE); color: var(--TITLE); font-size: 9.5px; line-height: 14px; padding: 0 6px; text-align: center; }
+	.add .btn { width: 58px; }
+	.browsebtn { position: absolute; left: 8px; bottom: 2px; width: 76px; }
+	.kv2 { display: flex; justify-content: space-between; line-height: 15px; border-bottom: 1px solid var(--ROW_LINE); padding: 0 4px; }
+	.w.browse .tb .back2 { margin-right: 1px; }
 </style></head>
 <body>
 <div class="stage">
@@ -17,57 +18,66 @@
 	<div class="copy">
 		<div class="kicker"><img src="shard.svg" alt=""><b>04</b><i></i>The rivals</div>
 		<h1>Hunt players. <em>Outrank friends.</em></h1>
-		<p>Every player you shard is a trophy, sorted by class. Warlocks in your party, raid and guild join your leaderboard on their own.</p>
+		<p>Every player you shard is a trophy, by class or by guild. Warlocks in your party, raid and guild join your leaderboard on their own.</p>
 		<ul>
 			<li>Add anyone by name: <b>/souldex add</b></li>
-			<li>Browse a rival's collection</li>
-			<li>What they have and you don't is highlighted</li>
+			<li>Browse a rival's dex, tab by tab</li>
+			<li><b>Missing</b>: what they have and you don't</li>
 		</ul>
 	</div>
 	<div class="shot">
-		<div class="w">
-			<div class="tb"><iframe class="gem emb" src="../../../scripts/art/emblem.html?rank=4&s=14"></iframe><span class="nm">SoulDex</span><span class="tab">· Players</span><span class="sp"></span><span class="chip">Shardbinder</span><span class="pts">23 · 1,264 pts</span><span class="ic">⚙</span><span class="ic" style="color:#c9a8ff">×</span></div>
+		<div class="w" style="--z:1.36;--bh:138px">
+			<div class="tb"><iframe class="gem emb" src="../../../scripts/art/emblem.html?rank=4&s=14"></iframe><span class="nm">SoulDex</span><span class="tab">· Friends</span><span class="sp"></span><span class="chip">Shardbinder</span><span class="pts">1,264 pts</span><span class="ic">⚙</span><span class="x">×</span></div>
 			<div class="rankbar"></div>
+			<div class="bar"></div>
 			<div class="bd">
-				<div class="lf">
-					<div class="zr"><span style="color:#c79c6e">Warrior</span><span class="n">7</span></div>
-					<div class="zr sel"><span style="color:#fff569">Rogue</span><span class="n">6</span></div>
-					<div class="zr"><span style="color:#69ccf0">Mage</span><span class="n">4</span></div>
-					<div class="zr"><span style="color:#abd473">Hunter</span><span class="n">3</span></div>
-					<div class="zr"><span style="color:#ffffff">Priest</span><span class="n">2</span></div>
-					<div class="zr"><span style="color:#f58cba">Paladin</span><span class="n">1</span></div>
-				</div>
-				<div class="rt">
-					<div class="mr"><span>Stabbyface</span><span class="n">×5</span></div>
-					<div class="mr"><span>Shadowtoe</span><span class="n">×2</span></div>
-					<div class="mr"><span>Zuljinxx</span><span class="n">×1</span></div>
-					<div class="mr"><span>Kneecapper</span><span class="n">×1</span></div>
-				</div>
-			</div>
-			<div class="tabs"><span>Me</span><span>Mobs</span><span class="on">Players</span><span>Raids</span><span>Milestones</span><span>Friends</span></div>
-		</div>
-		<div class="w">
-			<div class="tb"><iframe class="gem emb" src="../../../scripts/art/emblem.html?rank=4&s=14"></iframe><span class="nm">SoulDex</span><span class="tab">· Friends</span><span class="sp"></span><span class="chip">Shardbinder</span><span class="pts">1,264 pts</span><span class="ic">⚙</span><span class="ic" style="color:#c9a8ff">×</span></div>
-			<div class="rankbar"></div>
-			<div class="bd">
-				<div class="lf">
+				<div class="lf" style="width:164px;position:relative">
 					<div class="zr sel"><span>1. Morgrath</span><span class="n">1,902</span></div>
-					<div class="zr"><span style="color:#c9a8ff">2. Velisande (you)</span><span class="n">1,264</span></div>
+					<div class="zr"><span style="color:var(--TITLE)">2. Velisande (you)</span><span class="n">1,264</span></div>
 					<div class="zr"><span>3. Ashwhisper</span><span class="n">877</span></div>
 					<div class="zr"><span class="dim">4. Grimtooth</span><span class="n dim">412</span></div>
-					<div class="add"><span class="box">Add by name…</span><span class="btn">Add</span></div>
+					<div class="add"><span class="box">Add...</span><span class="btn">Clean up</span></div>
 				</div>
 				<div class="rt">
-					<div class="kv2" style="font-size:12px;font-weight:bold;border:0"><span>Morgrath</span><span class="grn" style="font-weight:normal;font-size:10.5px">online</span></div>
+					<div class="kv2" style="font-size:12px;font-weight:bold;color:#fff"><span>Morgrath</span><span class="grn" style="font-weight:normal;font-size:10.5px">online</span></div>
 					<div class="kv2"><span class="mut">Rank</span><span class="fel">Shardbinder</span></div>
 					<div class="kv2"><span class="mut">Score</span><span class="grn">1,902 pts</span></div>
 					<div class="kv2"><span class="mut">Unique mobs</span><span>588</span></div>
 					<div class="kv2"><span class="mut">Players</span><span>41</span></div>
 					<div class="kv2"><span class="mut">Raids completed</span><span>3</span></div>
-					<div style="margin-top:4px;text-align:right"><span class="browse">Browse dex</span></div>
+					<div class="kv2"><span class="mut">Dex saved</span><span>12 Nov 26</span></div>
+					<span class="browsebtn">Browse dex</span>
 				</div>
 			</div>
 			<div class="tabs"><span>Me</span><span>Mobs</span><span>Players</span><span>Raids</span><span>Milestones</span><span class="on">Friends</span></div>
+			<span class="grip"></span>
+		</div>
+		<div class="w browse" style="--z:1.36;--bh:118px">
+			<div class="tb"><span class="back2">« Friends</span><span class="nm">Morgrath</span><span class="tab">· saved 12 Nov 26</span><span class="sp"></span><span class="chip">Shardbinder</span><span class="pts">41 · 1,902 pts</span><span class="ic">⚙</span><span class="x">×</span></div>
+			<div class="rankbar" style="--rk:60%"></div>
+			<div class="bar"><span class="srch">Search all souls</span><span class="bt sort">Sort: Most claimed</span></div>
+			<div class="chips"><span>Theirs 41</span><span class="on gd">Missing 21</span><span class="mine">Only mine 3</span><span>Shared 20</span></div>
+			<div class="bd">
+				<div class="lf">
+					<div class="zr"><span>All classes</span><span class="n">21</span></div>
+					<div class="zr sel"><span style="color:#fff569">Rogue</span><span class="n">7</span></div>
+					<div class="zr"><span style="color:#69ccf0">Mage</span><span class="n">5</span></div>
+					<div class="zr"><span style="color:#c79c6e">Warrior</span><span class="n">4</span></div>
+					<div class="zr"><span style="color:#abd473">Hunter</span><span class="n">3</span></div>
+					<div class="zr"><span style="color:#ffffff">Priest</span><span class="n">2</span></div>
+				</div>
+				<div class="rt">
+					<div class="mr"><span class="grn">Backstabbath</span><span class="n">×9</span></div>
+					<div class="mr"><span class="grn">Shivvy</span><span class="n">×4</span></div>
+					<div class="mr"><span class="grn">Gougetta</span><span class="n">×3</span></div>
+					<div class="mr"><span class="grn">Quietfoot</span><span class="n">×2</span></div>
+					<div class="mr"><span class="grn">Nightpinch</span><span class="n">×1</span></div>
+					<div class="mr"><span class="grn">Sapsalot</span><span class="n">×1</span></div>
+				</div>
+			</div>
+			<div class="banner">Browsing Morgrath's dex · pick a tab</div>
+			<div class="tabs"><span>Morgrath</span><span>Mobs</span><span class="on">Players</span><span>Raids</span><span>Milestones</span><span>Friends</span></div>
+			<span class="grip"></span>
 		</div>
 	</div>
 	<div class="foot">SoulDex <b>&#9670;</b> Their souls. Your collection.</div>

@@ -67,7 +67,7 @@ describe("Browse", function()
 		it("lists the choices per tab", function()
 			local own = Browse.filters("Mobs", false)
 			assert.equal("all", own[1])
-			assert.equal(4, #own)
+			assert.same({ "all", "named", "rare", "rareelite", "elite", "boss", "mastered", "unmastered" }, own)
 			assert.same({}, Browse.filters("Players", false))
 			assert.same({ "all", "missing", "mine", "shared" }, Browse.filters("Raids", true))
 			assert.same({}, Browse.filters("Me", true))
@@ -98,6 +98,24 @@ describe("Browse", function()
 		end)
 	end)
 
+	describe("fold view", function()
+		it("cycles closed, open, then back to the player's own folds", function()
+			assert.equal("closed", Browse.nextFoldView(false))
+			assert.equal("open", Browse.nextFoldView("closed"))
+			assert.is_false(Browse.nextFoldView("open"))
+			assert.equal("closed", Browse.nextFoldView(nil))
+		end)
+
+		it("folds by the view, else by the saved choice", function()
+			local saved = { Kalimdor = true }
+			assert.is_true(Browse.folded(false, saved, "Kalimdor"))
+			assert.is_false(Browse.folded(false, saved, "Eastern Kingdoms"))
+			assert.is_true(Browse.folded("closed", saved, "Eastern Kingdoms"))
+			assert.is_false(Browse.folded("open", saved, "Kalimdor"))
+			assert.is_false(Browse.folded(false, nil, "Kalimdor"))
+		end)
+	end)
+
 	describe("label", function()
 		it("names every choice", function()
 			assert.equal("A\226\128\147Z", Browse.label("name"))
@@ -106,7 +124,11 @@ describe("Browse", function()
 			assert.equal("Rarest", Browse.label("rarity"))
 			assert.equal("All", Browse.label("all", false))
 			assert.equal("Theirs", Browse.label("all", true))
-			assert.equal("Rare and elite", Browse.label("rare"))
+			assert.equal("Named", Browse.label("named"))
+			assert.equal("Rares", Browse.label("rare"))
+			assert.equal("Rare elites", Browse.label("rareelite"))
+			assert.equal("Elites", Browse.label("elite"))
+			assert.equal("Bosses", Browse.label("boss"))
 			assert.equal("Mastered", Browse.label("mastered"))
 			assert.equal("Not mastered", Browse.label("unmastered"))
 			assert.equal("Missing", Browse.label("missing"))
@@ -230,13 +252,49 @@ describe("Browse", function()
 			return r
 		end
 
-		it("keeps rare and elite rows only under rare", function()
+		it("keeps each kind under its own choice", function()
 			local rows = {
 				row("A", { classification = "elite" }), row("B", { classification = "rare" }),
 				row("C", { classification = "rareelite" }), row("D", { classification = "worldboss" }),
 				row("E"), row("F", { classification = "trivial" }),
 			}
-			assert.same({ "A", "B", "C", "D" }, names(Browse.apply(rows, "rare", "name")))
+			assert.same({ "B" }, names(Browse.apply(rows, "rare", "name")))
+			assert.same({ "C" }, names(Browse.apply(rows, "rareelite", "name")))
+			assert.same({ "A" }, names(Browse.apply(rows, "elite", "name")))
+			assert.same({ "D" }, names(Browse.apply(rows, "boss", "name")))
+		end)
+
+		it("keeps named souls: listed names, rares, rare elites and bosses", function()
+			ns.NamedData = { "Bellygrub", "Hogger" }
+			LoadAddonFile("src/Named.lua", ns)
+			local rows = {
+				row("Bellygrub"), row("Hogger", { classification = "elite" }), row("Defias Thug"),
+				row("Kurmokk", { classification = "rareelite" }), row("Mother Fang", { classification = "rare" }),
+				row("Azuregos", { classification = "worldboss" }), row("Murloc", { classification = "elite" }),
+			}
+			assert.same({ "Azuregos", "Bellygrub", "Hogger", "Kurmokk", "Mother Fang" },
+				names(Browse.apply(rows, "named", "name")))
+			ns.NamedData, ns.Named = nil, nil
+		end)
+
+		it("counts a dungeon boss as a boss and named", function()
+			ns.Dungeons = { isBoss = function(entry) return entry.name == "Gilnid" end }
+			local rows = {
+				row("Gilnid", { mob = { name = "Gilnid" } }), row("Defias Miner", { mob = { name = "Defias Miner" } }),
+			}
+			assert.same({ "Gilnid" }, names(Browse.apply(rows, "boss", "name")))
+			assert.same({ "Gilnid" }, names(Browse.apply(rows, "named", "name")))
+			ns.Dungeons = nil
+		end)
+
+		it("counts every choice, leaving the Unknown soul out", function()
+			local rows = {
+				row("A", { classification = "elite", stars = 1 }), row("B", { classification = "rare" }), row("C"),
+				{ name = "Unknown soul", count = 4, unknown = true },
+			}
+			local counts = Browse.filterCounts(rows, Browse.filters("Mobs", false))
+			assert.same({ all = 3, named = 1, rare = 1, rareelite = 0, elite = 1, boss = 0, mastered = 1,
+				unmastered = 2 }, counts)
 		end)
 
 		it("splits mastered and not mastered on stars", function()
@@ -328,6 +386,19 @@ describe("Browse", function()
 			claim(you, "Wolf", "Westfall", 1)
 			claim(you, "Boar", "Westfall", 1)
 			assert.same({ all = 2, missing = 1, mine = 1, shared = 1 }, Browse.counts(friend, you, "Mobs"))
+		end)
+
+		it("matches mobs by name and kind, whichever kind each dex met first", function()
+			claim(friend, "Defias Pillager", "Westfall", 1, nil, { classification = "elite" })
+			claim(friend, "Defias Pillager", "Westfall", 1, nil, { classification = "normal" })
+			claim(you, "Defias Pillager", "Westfall", 1, nil, { classification = "normal" })
+			assert.same({ all = 2, missing = 1, mine = 0, shared = 1 }, Browse.counts(friend, you, "Mobs"))
+			local rows = Browse.mobs(friend, Browse.ALL, you)
+			local sides = {}
+			for _, row in ipairs(rows) do
+				sides[row.classification] = row.side
+			end
+			assert.same({ elite = "missing", normal = "shared" }, sides)
 		end)
 
 		it("counts players by key", function()

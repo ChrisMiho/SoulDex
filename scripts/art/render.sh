@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Renders the rank emblems from emblem.html with headless Chrome (or Edge) and turns them
 # into the game's textures. Run from anywhere (Git Bash on Windows): scripts/art/render.sh
-# Output: art/rank1.tga .. art/rank8.tga, art/<theme>/rank1.tga .. rank8.tga for the other
+# Output: art/gear.tga (the options cog, from gear.html), art/rank1.tga .. art/rank8.tga, art/<theme>/rank1.tga .. rank8.tga for the other
 # colour themes, docs/curseforge/images/rank-emblems.png and .release/emblem-sheets/.
 set -euo pipefail
 
@@ -52,12 +52,12 @@ if command -v cygpath >/dev/null 2>&1; then
 	page="$(cygpath -m "$page")"
 fi
 
-# shoot <query> <width> <height> <output file>
+# shoot <query> <width> <height> <output file> [page, default emblem.html]
 shoot() {
 	rm -f "$4"
 	"$browser" --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=1 \
 		--default-background-color=00000000 --allow-file-access-from-files \
-		--window-size="$2,$3" --screenshot="$(native "$4")" "file:///${page#/}$1" >/dev/null 2>&1 || true
+		--window-size="$2,$3" --screenshot="$(native "$4")" "file:///${5:-${page#/}}$1" >/dev/null 2>&1 || true
 	if [ ! -s "$4" ]; then
 		echo "screenshot failed: $(basename "$4")" >&2
 		exit 1
@@ -87,3 +87,12 @@ for theme in soulshard fel shadow ember; do
 	shoot "?sheet&theme=$theme" 1200 420 "$sheet"
 	echo "  ${sheet#"$root/"}"
 done
+
+# The options button's cog: white on transparent, tinted in game by the theme.
+gear="$here/gear.html"
+if command -v cygpath >/dev/null 2>&1; then
+	gear="$(cygpath -m "$gear")"
+fi
+shoot "" 256 256 "$tmp/gear.png" "${gear#/}"
+"$python" "$here/to_tga.py" "$tmp/gear.png" "$root/art/gear.tga"
+echo "  art/gear.tga"

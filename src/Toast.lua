@@ -27,12 +27,15 @@ function Toast.nameLine(info)
 	return info.name
 end
 
-function Toast.title(info, stars)
+function Toast.title(info, stars, dungeonBoss)
 	if stars then
 		return "MASTERY: " .. stars .. (stars == 1 and " STAR" or " STARS")
 	end
 	if info.class then
 		return "PLAYER SOUL CLAIMED"
+	end
+	if dungeonBoss then
+		return "DUNGEON BOSS SOUL CLAIMED"
 	end
 	local label = ns.Rarity.label(info.classification)
 	if label then
@@ -206,7 +209,7 @@ function Toast.show(result, info, ctx, color, emblem)
 	local frame = frames.soul
 	frame.icon:SetTexture(emblem or ns.Ranks.emblem(1))
 	local border, title = Toast.accent(color, result.stars)
-	frame.title:SetText(Toast.title(info, result.stars))
+	frame.title:SetText(Toast.title(info, result.stars, result.dungeonBoss))
 	frame.name:SetText("|cff" .. (color or "ffffff") .. Toast.nameLine(info) .. "|r")
 	frame.sub:SetText(Toast.subtitle(result, ctx.zone))
 	frame.pts:SetText(Toast.pointsText(result))

@@ -184,11 +184,17 @@ function Capture.recordCatch(dex, cand, ctx, instanceType, instanceID)
 		if raid and not npcID then
 			npcID = ns.Raids.idByName(instanceID, info.name)
 		end
-		if raid and npcID then
-			return dex:recordRaid(info, ctx, instanceID, npcID), "raid"
+		if raid and (npcID or raid.tbd) then
+			return dex:recordRaid(info, ctx, instanceID, dex:raidSlot(raid, npcID, info.name)), "raid"
 		end
 	end
-	return dex:recordMob(info, ctx), "mob"
+	local result = dex:recordMob(info, ctx)
+	if result and result.newKind then
+		log("rec", "known name, new kind: its own soul", {
+			name = info.name, classification = info.classification, key = result.key,
+		})
+	end
+	return result, "mob"
 end
 
 function Capture.protect(handler, fn, ...)
@@ -389,6 +395,8 @@ local function chatLocked()
 	return yes(C_ChatInfo and C_ChatInfo.InChatMessagingLockdown, true) or yes(IsEncounterInProgress, true)
 end
 
+Capture.chatLocked = chatLocked
+
 local function flag(fn, ...)
 	if type(fn) ~= "function" then
 		return nil
@@ -549,7 +557,7 @@ function Capture.soundFor(result, rank)
 	if rank then
 		return SOUNDKIT and SOUNDKIT.LEVEL_UP or LEVEL_UP_SOUND
 	end
-	if result.kind ~= "player" and (result.points or 0) >= ns.Points.BOSS then
+	if result.kind ~= "player" and result.isNew and (result.points or 0) >= ns.Points.BOSS then
 		return SOUNDKIT and SOUNDKIT.UI_LEGENDARY_LOOT_TOAST or catchSound()
 	end
 	return catchSound()

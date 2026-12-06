@@ -14,7 +14,9 @@ Made for **World of Warcraft: Forever**. Type `/souldex` (or `/dex`) to open it.
 ### ◆ The hunt: every kill a trophy
 
 Drain Soul or Shadowburn anything that moves and its soul is yours for good, filed by
-zone and dungeon. Elites, rares and bosses show in their colours. Click a soul for its
+zone and dungeon. Elites, rares and bosses show in their colours. Fold continents away,
+and show only the named creatures, rares, elites or bosses to pick out the finds worth
+bragging about. Click a soul for its
 trophy card: level and type, a one-line epitaph, its mastery stars, how often you
 claimed it, and when and where you took it first.
 
@@ -45,13 +47,17 @@ and guild join your leaderboard on their own; add anyone else with `/souldex add
 
 ![Players and Friends tabs](https://media.forgecdn.net/attachments/2219/39/feature-4-players-friends-png.png)
 
-### ◆ The climb: rise through the ranks
+### ◆ The score: bigger prey, bigger points
 - **Points** for each first claim: 1 for a normal mob, 5 for an elite, 10 for a rare
-  or a player, 25 for a boss.
-- **Mastery stars** for the mobs you farm: 10, 25, 50, 100, 250, 500, 750 and 1,000
-  claims, then a star every 500 more.
-- **Bosses score every time.** Players and rares pay a little again, once a day each,
-  so nobody farms a friend.
+  or a player, 15 for a dungeon boss, 25 for a raid boss.
+- **Mastery stars** for the mobs you farm: seven by 200 claims, then one every
+  100 more. Elites, rares and dungeon bosses earn stars five times over.
+- **Raid and world bosses score every time.** Rares and dungeon bosses pay 10 again on a new day,
+  players 3, so nobody farms a friend.
+
+![How points are scored](SCORE_IMAGE_URL)
+
+### ◆ The climb: rise through the ranks
 - **8 warlock ranks**, each with its own emblem: Initiate, Acolyte, Soul Thief,
   Shardbinder, Reaper, Soul Harvester, Soul Tyrant and Lord of Souls.
 - **19 named milestones**, from First Harvest to Raid Reaper, each with a progress bar.
@@ -65,10 +71,14 @@ clears), never every soul. One tick turns it off.
 
 ### ◆ The grimoire: bend it to your will
 
-Turn the popup, the sound and the guild announcements on or off, or add a line in chat
-in your warlock's voice for every claim. **SIZE** scales the window and the popups from
-60% to 160%. The settings sit behind the gear on the window and under **Settings >
-AddOns > SoulDex**. Bind a key under **Keybindings > AddOns**.
+Pick your poison: four colour themes, **Soul Shard**, **Fel**, **Shadow** and **Ember**,
+each a whole look with its own set of rank emblems. Turn the popup, the sound and the
+guild announcements on or off. **SIZE** scales the window and the popups from 60% to
+160%. The settings sit behind the gear on the window and under **Settings > AddOns >
+SoulDex**. Open SoulDex from the minimap button, or bind a key under **Keybindings >
+AddOns**.
+
+![Four colour themes](THEMES_IMAGE_URL)
 
 ---
 

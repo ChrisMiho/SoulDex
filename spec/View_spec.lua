@@ -115,11 +115,11 @@ describe("View", function()
 			dex:recordMob(mob("Boar"), ctx("Elwynn Forest"))
 			local rows = View.mobsAt(dex, "Elwynn Forest")
 			assert.is_nil(rows[1].stars)
-			assert.equal(1, rows[2].stars)
+			assert.equal(2, rows[2].stars)
 			local d = View.mobDetail(dex, "Wolf", "Elwynn Forest")
-			assert.same({ stars = 1, count = 12, from = 10, to = 25 }, d.mastery)
-			assert.equal(2, d.points)
-			assert.equal("2", (function()
+			assert.same({ stars = 2, count = 12, from = 10, to = 25 }, d.mastery)
+			assert.equal(6, d.points)
+			assert.equal("3", (function()
 				for _, line in ipairs(View.me(dex, nil, nil, 0)) do
 					if line.label == "Mastery stars" then
 						return tostring(tonumber(line.value) + 1)
@@ -137,8 +137,8 @@ describe("View", function()
 			dex:recordMob(mob("Bear"), ctx("Westfall"))
 			local rows = View.mobsAt(dex, "Elwynn Forest")
 			assert.equal(2, #rows)
-			assert.same({ name = "Boar", count = 1, classification = "elite" }, rows[1])
-			assert.same({ name = "Wolf", count = 2, classification = "normal" }, rows[2])
+			assert.same({ name = "Boar", key = "Boar", count = 1, classification = "elite" }, rows[1])
+			assert.same({ name = "Wolf", key = "Wolf", count = 2, classification = "normal" }, rows[2])
 		end)
 
 		it("ends with one Unknown soul row for the zone", function()
@@ -551,10 +551,11 @@ describe("View", function()
 		it("gives six tiles and the records, from what the dex holds", function()
 			local DAY = 86400
 			for i = 1, 3 do
-				dex:recordMob(mob("Wolf"), { time = DAY * 3 + i, myLevel = 9, zone = "Elwynn Forest", group = "Eastern Kingdoms" })
+				dex:recordMob(mob("Wolf"),
+					{ time = DAY * 3 + i, day = 3, myLevel = 9, zone = "Elwynn Forest", group = "Eastern Kingdoms" })
 			end
 			dex:recordMob(mob("Hogger", { classification = "elite" }),
-				{ time = DAY * 4, myLevel = 9, zone = "Elwynn Forest", group = "Eastern Kingdoms" })
+				{ time = DAY * 4, day = 4, myLevel = 9, zone = "Elwynn Forest", group = "Eastern Kingdoms" })
 			for _ = 1, 2 do
 				dex:recordPlayer({ name = "Stab", realm = "R", level = 30, class = "ROGUE" },
 					{ time = DAY * 2, myLevel = 9, zone = "Westfall", group = "Eastern Kingdoms" })

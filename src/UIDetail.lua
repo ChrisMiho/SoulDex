@@ -74,7 +74,7 @@ function Pane:setCard(card, keepScroll)
 		p.stars:SetPoint("TOPLEFT", PAD, -y)
 		p.stars:SetText(F.starText(stars))
 		p.starsNote:ClearAllPoints()
-		p.starsNote:SetPoint("TOPRIGHT", -PAD, -y - 1)
+		p.starsNote:SetPoint("TOPRIGHT", -PAD, -y - 21)
 		p.starsNote:SetText(stars.text)
 		p.track:ClearAllPoints()
 		p.track:SetPoint("TOPLEFT", PAD, -y - 15)
@@ -83,7 +83,7 @@ function Pane:setCard(card, keepScroll)
 			p.fill:SetPoint("TOPLEFT", PAD, -y - 15)
 			p.fill:SetWidth(fill)
 		end
-		y = y + 24
+		y = y + 35
 	end
 
 	local cellW = (self.width - 2 * PAD - CELL_GAP) / 2

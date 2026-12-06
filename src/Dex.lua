@@ -6,6 +6,21 @@ ns.Dex = Dex
 local methods = {}
 local meta = { __index = methods }
 
+Dex.KIND = "#"
+
+function Dex.mobKey(mobs, name, classification)
+	local entry = mobs[name]
+	if entry == nil or type(classification) ~= "string" or entry.classification == nil
+		or entry.classification == classification then
+		return name
+	end
+	return name .. Dex.KIND .. classification
+end
+
+function Dex.mobName(key, entry)
+	return type(entry) == "table" and entry.name or key
+end
+
 function Dex.new(db)
 	for _, key in ipairs({ "mobs", "places", "players", "raids", "milestones", "unknown", "instances" }) do
 		if type(db[key]) ~= "table" then
@@ -38,7 +53,86 @@ function Dex.new(db)
 	for key, instanceID in pairs(db.instances) do
 		ns.Raids.learn(key, instanceID)
 	end
-	return setmetatable({ db = db }, meta)
+	local dex = setmetatable({ db = db }, meta)
+	dex:unseal()
+	return dex
+end
+
+local function mergeRaid(into, from)
+	into.count = (into.count or 0) + (from.count or 0)
+	if from.first and (not into.first or from.first < into.first) then
+		into.first, into.myLevel = from.first, from.myLevel or into.myLevel
+	end
+	if from.last and (not into.last or from.last > into.last) then
+		into.last = from.last
+	end
+	for _, field in ipairs({ "classification", "creatureType", "family" }) do
+		into[field] = into[field] or from[field]
+	end
+	for _, field in ipairs({ "minLevel", "maxLevel" }) do
+		if from[field] then
+			local pick = field == "minLevel" and math.min or math.max
+			into[field] = into[field] and pick(into[field], from[field]) or from[field]
+		end
+	end
+	into.points = math.max(into.points or 0, from.points or 0)
+end
+
+local function sealedKey(raid, name)
+	return raid.key .. ":" .. name
+end
+
+function methods:raidSlot(raid, npcID, name)
+	if not raid.tbd then
+		return npcID
+	end
+	local raids = self.db.raids
+	local key = sealedKey(raid, name)
+	if npcID then
+		local sealed = raids[key]
+		if sealed then
+			if raids[npcID] then
+				mergeRaid(raids[npcID], sealed)
+			else
+				raids[npcID] = sealed
+			end
+			raids[key] = nil
+		end
+		return npcID
+	end
+	for id, entry in pairs(raids) do
+		if type(id) == "number" and entry.instanceID == raid.instanceID and entry.name == name then
+			return id
+		end
+	end
+	return key
+end
+
+function methods:unseal()
+	local raids = self.db.raids
+	local moves = {}
+	for key, entry in pairs(raids) do
+		if type(key) == "string" then
+			local raid = ns.Raids.byInstance(entry.instanceID)
+			local npcID = raid and not raid.tbd and ns.Raids.idByName(entry.instanceID, entry.name)
+			if npcID then
+				moves[#moves + 1] = { key = key, npcID = npcID }
+			end
+		end
+	end
+	for _, move in ipairs(moves) do
+		local entry = raids[move.key]
+		local _, known = ns.Raids.find(entry.instanceID, move.npcID)
+		entry.points = math.max(entry.points or 0, ns.Points.forMob(entry.classification, known.boss == true))
+		entry.known = true
+		if raids[move.npcID] then
+			mergeRaid(raids[move.npcID], entry)
+		else
+			raids[move.npcID] = entry
+		end
+		raids[move.key] = nil
+	end
+	return #moves
 end
 
 local function notePlace(db, ctx)
@@ -82,14 +176,16 @@ function methods:recordMob(info, ctx)
 	local db = self.db
 	notePlace(db, ctx)
 	noteDay(db, ctx)
-	local entry = db.mobs[info.name]
+	local key = Dex.mobKey(db.mobs, info.name, info.classification)
+	local entry = db.mobs[key]
 	local isNew = entry == nil
 	local points, stars = 0, nil
+	local dungeonBoss = ns.Dungeons ~= nil and ns.Dungeons.bossIn(ctx.zone, info.name) or false
 	local before = entry and ns.Points.count(entry) or 0
 	local worthBefore = entry and self:worth(entry) or 0
 	local prevLast = entry and entry.last
 	if isNew then
-		points = ns.Points.forMob(info.classification)
+		points = ns.Points.forMob(info.classification, false, dungeonBoss)
 		entry = {
 			name = info.name,
 			minLevel = info.level,
@@ -101,7 +197,7 @@ function methods:recordMob(info, ctx)
 			first = ctx.time,
 			places = {},
 		}
-		db.mobs[info.name] = entry
+		db.mobs[key] = entry
 	end
 	if not isNew then
 		for _, field in ipairs({ "classification", "creatureType", "family" }) do
@@ -109,7 +205,7 @@ function methods:recordMob(info, ctx)
 				local worth, had = self:worth(entry), entry.points
 				entry[field] = info[field]
 				if field == "classification" then
-					entry.points = math.max(entry.points or 0, ns.Points.forMob(info.classification))
+					entry.points = math.max(entry.points or 0, ns.Points.forMob(info.classification, false, dungeonBoss))
 					if self:worth(entry) < worth then
 						entry.classification, entry.points = nil, had
 					end
@@ -132,6 +228,7 @@ function methods:recordMob(info, ctx)
 	return {
 		isNew = isNew, points = points, total = self:uniqueSouls(), kind = "mob",
 		stars = stars, count = before + 1, gained = self:worth(entry) - worthBefore,
+		dungeonBoss = dungeonBoss or nil, key = key, newKind = (isNew and key ~= info.name) or nil,
 	}
 end
 
@@ -241,7 +338,7 @@ function methods:recordUnknown(ctx)
 	return { isNew = false, points = 0, kind = "unknown" }
 end
 
-function methods:mobCaught(name, npcID)
+function methods:mobCaught(name, npcID, classification)
 	local db = self.db
 	local raid = npcID and db.raids[npcID]
 	if raid then
@@ -250,9 +347,21 @@ function methods:mobCaught(name, npcID)
 	if type(name) ~= "string" then
 		return nil
 	end
-	local entry = db.mobs[name]
-	if entry then
-		return ns.Points.count(entry)
+	if type(classification) == "string" then
+		local entry = db.mobs[Dex.mobKey(db.mobs, name, classification)]
+		if entry and (entry.classification == nil or entry.classification == classification) then
+			return ns.Points.count(entry)
+		end
+	else
+		local total
+		for key, entry in pairs(db.mobs) do
+			if Dex.mobName(key, entry) == name then
+				total = (total or 0) + ns.Points.count(entry)
+			end
+		end
+		if total then
+			return total
+		end
 	end
 	for _, r in pairs(db.raids) do
 		if r.name == name then
@@ -272,8 +381,8 @@ end
 
 function methods:uniqueMobs()
 	local seen, n = {}, 0
-	for name in pairs(self.db.mobs) do
-		seen[name] = true
+	for key, entry in pairs(self.db.mobs) do
+		seen[Dex.mobName(key, entry)] = true
 		n = n + 1
 	end
 	for _, entry in pairs(self.db.raids) do
@@ -323,12 +432,20 @@ end
 
 function methods:stars(entry)
 	local flat = self.db.flat
-	if (flat and entry.instanceID) or ns.Points.rule(entry, flat) ~= "mastery" then
+	if (flat and entry.instanceID) or ns.Points.rule(entry, flat) == "boss" then
 		return nil
 	end
 	local count = ns.Points.count(entry)
 	local from, to = ns.Points.starSpan(count)
 	return ns.Points.stars(count), count, from, to
+end
+
+function methods:takeRescoreNotice()
+	local db = self.db
+	local holds = next(db.mobs) ~= nil or next(db.raids) ~= nil or next(db.players) ~= nil
+	local due = holds and db.scoring ~= ns.Points.SCORING
+	db.scoring = ns.Points.SCORING
+	return due
 end
 
 function methods:masteryStars()

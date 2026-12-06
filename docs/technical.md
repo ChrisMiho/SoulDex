@@ -36,6 +36,10 @@ this page in the same change when the "why" changes.
 | `RaidData` | Generated raid rosters (never hand-edit; see Raid data) |
 | `ForeverData` | Hand-kept WoW: Forever raids |
 | `Raids` | Raid lookups: by instance, by NPC ID, by name, TBD raids learning their instance ID |
+| `DungeonData` | Generated dungeon boss lists (never hand-edit; see Dungeon data) |
+| `Dungeons` | Dungeon boss lookups: is this name a boss of the dungeon whose zone it was claimed in |
+| `NamedData` | Generated list of uniquely named creatures (never hand-edit; see Named data) |
+| `Named` | Is this name on the named list (the Named filter) |
 | `Points` | First-claim values, repeat rules, mastery stars, day numbers, an entry's worth |
 | `Rarity` | Rarity colours and labels, class colours as hex |
 | `Ranks` | The eight ranks, a score's rank, rank-ups, emblem paths |
@@ -88,15 +92,17 @@ frame is drawn → shards still held from the last session become Unknown souls 
 `Capture.start`, so no whisper of this session can be confused with them) → names saved
 with raid markers are repaired → `ns.onLoaded` hooks → event wiring. One second after
 `PLAYER_ENTERING_WORLD` the login bag scan records every shard in the bags as soulless.
+At `PLAYER_LOGIN` the one-time rescore line prints if `takeRescoreNotice` says the saved
+`scoring` is older than `Points.SCORING` and the dex holds claims.
 
 ## Saved data (`SoulDexDB`)
 
 | Key | Shape |
 |-----|-------|
-| `mobs[name]` | `{ level/levels, classification, creatureType, family, points, bonus, places = { [zone] = { count, first, last, myLevel, x, y } } }` |
+| `mobs[key]` | `{ name, level/levels, classification, creatureType, family, points, bonus, places = { [zone] = { count, first, last, myLevel, x, y } } }`; key: see Mob keys below |
 | `places[zone]` | `{ group }`: "Eastern Kingdoms", "Kalimdor", "Other", "Raids" or "Dungeons" |
 | `players["Name-Realm"]` | `{ name, class, race, guild, count, first, last, firstLevel, lastLevel, points, bonus, places = { ... } }` |
-| `raids[npcID]` | `{ raidKey, instanceID, name, count, first, last, known, classification, ... }` |
+| `raids[npcID]` | `{ instanceID, name, count, first, last, myLevel, points, known, classification, ... }`; in a TBD raid the key can be `"<raidKey>:<name>"` (see Raid data) |
 | `unknown[zone]` | `{ count, first, last }` |
 | `milestones[id]` | the time it was earned |
 | `instances[raidKey]` | an instance ID learned in game for a TBD raid |
@@ -105,12 +111,34 @@ with raid markers are repaired → `ns.onLoaded` hooks → event wiring. One sec
 | `announceQueue` | guild messages held during a chat lockdown |
 | `friends[key]` | `{ summary, seen, added, version, dex, dexAt, dexSummary }` |
 | `settings` | `Settings.DEFAULTS`: `popup`, `sound`, `announce`, `greeting`, `unitTooltip`, `popupScale`, `theme`, `noCastMacros` |
-| `window` | position, `scale`, last tab, `split`, sort choices, `meView` |
+| `window` | position, `scale`, last tab, `split`, sort choices, `meView`, `folds` (`{ [continent] = true }` for folded Mobs headers) |
+| `scoring` | the scoring version the dex was last scored under (`Points.SCORING`), written by `takeRescoreNotice` |
 | `minimap` | LibDBIcon's own table: `hide`, `minimapPos` |
 
 Every load normalises what it reads: damaged entries are dropped or reset, unknown
 setting values fall back to the default, and old keys (`shardSlots`, removed settings)
 are deleted. Nothing in the dex is ever corrected downwards: points only go up.
+
+## Scoring
+
+- "Dungeon boss" is worked out whenever scores are summed (`Points.base`, `rule` and
+  `starWeight` ask `Dungeons.isBoss`), never saved. Old claims are rescored with no
+  migration and no new saved data. `mobWorth` and `again` ask once per call and pass the
+  answer on, and `Dungeons` caches each normalised zone and name string, because summing
+  thousands of entries otherwise rebuilt strings for every check. `Dungeons.reset()`
+  clears the caches.
+- The rescore can't fire a rank-up popup or a guild announcement: `rankGained` works from
+  one entry's gain from one claim, and the rescore is no claim.
+- The boss sound needs `isNew`: a ×5 star pays up to 250, so the points alone would
+  play it for a star.
+- Raising `Points.SCORING` shows the rescore line again on every dex that holds claims;
+  its wording ("mastery stars pay more and dungeon bosses count") is tied to this
+  rework and has to change with the number.
+- A listed dungeon boss scores as a dungeon boss whatever the game classifies it as,
+  `worldboss` included: Upper Blackrock Spire's skull bosses would otherwise pay 25 on
+  every kill of a dungeon that resets at will. `Points.base` and `Points.rule` check
+  the list before the saved points or the classification, so one saved at 25 before
+  this rule scores 15 now. A friend's dex (`flat`) is still face value.
 
 ## Client restrictions
 
@@ -255,7 +283,8 @@ its own.)
   session, fails every waiting one, and prints one line.
 - **Raids by name:** with no GUID there is no NPC ID, so `Raids.idByName` finds the slot
   by exact name in the current raid's list (never a name listed twice). The ctx saved
-  with a held shard carries the instance type and ID for this.
+  with a held shard carries the instance type and ID for this. A TBD raid has no list,
+  so its souls are kept by name instead (see Raid data).
 - **Filling gaps:** creature type and family are secret in instances, so a whispered soul
   is saved without them; a later claim fills missing fields and tops up points, never
   lowering a soul's worth (`Dex` record paths).
@@ -316,10 +345,27 @@ drop it. An entry that can't be encoded (no name, a negative number) is left out
 
 AceComm's progress callback passes on the game's answer for each piece: `false` or a
 result code other than 0 means refused. The callback can fire inside
-`SendCommMessage`, so state is set before sending. A refused summary broadcast is
-**owed**: sent again on `ADDON_RESTRICTION_STATE_CHANGED`, `ENCOUNTER_END`, leaving
-combat, or the next one-minute tick, still respecting the 30 s gap. Whispered answers
-and dex transfers are not retried (the asker's own timeout covers them).
+`SendCommMessage`, so state is set before sending.
+
+The lock is checked before sending, with the same test as guild announcements
+(`Capture.chatLocked`: `InChatMessagingLockdown` or `IsEncounterInProgress`, a secret
+answer counting as locked), because the game may drop a message during a lockdown
+without reporting it. Ordinary combat outside an encounter or Mythic+ doesn't lock chat.
+While locked:
+
+- A broadcast (summary and version) is **owed** without being sent. A broadcast the game
+  refused (either message) is owed too. It goes out on `ADDON_RESTRICTION_STATE_CHANGED`,
+  `ENCOUNTER_END`, leaving combat, or the next one-minute tick, still respecting the
+  30 s gap.
+- Added friends aren't polled (`Q`).
+- A `Q` answer is owed to its asker, as is one the game refused; owed answers go out on
+  the same events and tick, and are dropped after 300 s. The version whisper that
+  follows a first answer waits for the asker's next `Q`.
+- A dex request (`R`) is ignored and not counted against the reply limits; the asker's
+  own retry covers it. A dex transfer cut off part-way isn't resumed either.
+
+Every `send` and `sent` log line carries `locked`; a held broadcast logs
+`announce held`, an owed answer `answer owed`, an ignored request `dex held`.
 
 ### Store and rules
 
@@ -348,7 +394,9 @@ A line is `<clock> <uptime.ms> <cat> <msg> key=value ...`. Secret values are wri
 `<secret>`, never turned into text; another player's whisper text is never kept; GUIDs
 are cut to their last two parts; message contents are reduced to kind and size.
 Categories include `sess`, `cast`, `ask`, `bag`, `shard`, `rec`, `pop`, `tip`, `net`
-(`start`, `announce`, `send`, `sent`, `recv` with a `result`). Tooltip lines are
+(`start`, `announce`, `send`, `sent`, `recv` with a `result`), `ui` (`fold`, `all zones
+step`, `show` with every Show choice's count). `rec` "known name, new kind" marks a claim
+that started a second soul for a name. Tooltip lines are
 throttled to one per shard or unit every 5 s. The log is the main tool for working out
 in-game problems: after the player reloads, read `SoulDex.lua` in the character's
 `WTF/.../SavedVariables` folder.
@@ -357,7 +405,7 @@ in-game problems: after the player reloads, read `SoulDex.lua` in the character'
 
 `Themes` holds the palettes. `UIFormat.COLORS` is the one colour table every file reads;
 `UIFormat.applyTheme(id)` refills it in place and rebuilds the accent-tinted star. The
-painting helpers in `UIList` (`textColor`, `fill`, `gradient`, `backdrop`) take a slot
+painting helpers in `UIList` (`textColor`, `fill`, `tint`, `gradient`, `backdrop`) take a slot
 name or a hex colour: a slot is remembered (weak-keyed) and `UIList.repaint()` paints it
 again; a hex paint forgets it. So a control painted by slot name follows theme changes
 by itself; one painted with a literal hex does not. `UI.setTheme(id)` saves, refills,
@@ -365,6 +413,8 @@ repaints and redraws. Rarity, class, browse-blue and amber are hex on purpose.
 
 ## Window internals
 
+- A row's hover fill sits on the `HIGHLIGHT` layer, which the game draws above the row's
+  text, so it is blended with `ADD`: an opaque fill there blanks the hovered row.
 - Point offsets are in the window's own scaled units; resizing converts them so the
   dragged corner stays put on screen.
 - The game font lacks ★ ☠ ✓, so markers are textures (`UIFormat.MARKS`). A typed `|`
@@ -386,7 +436,85 @@ repaints and redraws. Rarity, class, browse-blue and amber are hex on purpose.
   Summit (20, 13), marked `tbd` with no roster or instance ID (Blizzard's "World of
   Warcraft: Forever Raid Overview", news 24303009). When the data is known an entry gets
   `instanceID` and `mobs` and loses `tbd`. Forever dungeons, when planned, go here too.
+- **Souls kept by name.** Instances hide the GUID, so a TBD raid's souls have no NPC ID.
+  `Dex:raidSlot` keys them `raids["<raidKey>:<name>"]` (`known = false`); if the same
+  name is already saved under a number in that raid (a readable GUID), that slot is
+  used, and a claim with an NPC ID absorbs the name-keyed entry. `Dex:unseal` runs in
+  `Dex.new`: for each string key whose raid is no longer `tbd`, `Raids.idByName` picks
+  the slot (exact name, never one listed twice), points are topped up for a boss, and
+  the entry moves there or is merged in (counts summed, earliest first, latest last,
+  widest levels, highest points). Comm's `X` lines carry numeric IDs only, so friends
+  don't see name-kept souls until they move.
 - NPC ID is field 6 of `Creature-0-serverID-instanceID-zoneUID-npcID-spawnUID`.
+
+## Mob keys
+
+A mob soul is a name and a kind (`classification`). `Dex.mobKey(mobs, name, kind)` picks
+the key: the bare name for the name's first soul, for a claim whose kind is unreadable,
+and for a first soul whose kind was never read (the claim fills it in, as before);
+otherwise `"<name>#<kind>"` (`Dex.KIND`). So data saved before the split needs no
+migration: each old entry is the bare-name soul, under the kind seen first, and keeps
+all its old claims, which can't be told apart. Everything that shows a soul uses
+`entry.name`, never the key (`Dex.mobName`). `uniqueMobs` counts keys, still folding in
+a raid creature by name. Compare (`Browse.soulIndex`) matches mobs by name and kind, not
+key, because two dexes can meet a name's kinds in a different order. The Friends `M`
+line already carries name and classification, so the wire format is unchanged: a new
+decoder rebuilds the keys with `mobKey`; an old one merges the kinds of a name into one
+entry. The unit tooltip passes `UnitClassification` (when readable) to `mobCaught`, which
+then counts that kind only.
+
+## Named data
+
+- `src/NamedData.lua` is generated: `luajit scripts/gen_named.lua <classicNpcDB.lua>
+  <classicQuestDB.lua> <classicItemDB.lua>` (Questie v11.38.0, `Database/Classic/`,
+  GPL-3). Never hand-edit it. Only names are kept, about 2,800, sorted, around 53 KB.
+- A candidate has a spawn, a level, a name no other NPC in the database has, at most 6
+  spawn points, is not friendly to both factions (so the other faction's named NPCs
+  count, since a warlock can drain them) and is rank 0 or 1. Rares and bosses are left
+  off: their classification already makes them Named. A candidate is named if it has a
+  subtitle, " the " or quotes in its name, a title as its first word (Lord, Foreman,
+  ...), a last word that ends at most two NPC names (with, for a name of several words, a
+  first word that starts at most two), or a quest asks for its death or for an item only
+  it (or it and one other) drops, with the same first-word rule. The first-word rule keeps
+  "Defias Convict" or "Anvilrage Officer" out. `EXCLUDED` holds generic hits by name,
+  each with a reason, and the generator fails on an entry that no longer matches.
+- `Browse.named` is true for a listed name, a rare, a rare elite, a world boss or a
+  listed dungeon boss. English names only: on another client only rares and bosses are
+  Named.
+
+## Dungeon data
+
+- `src/DungeonData.lua` is generated from the same Questie file:
+  `luajit scripts/gen_dungeons.lua <path to classicNpcDB.lua>`. Never hand-edit it. Both
+  generators load Questie through `scripts/npcdb.lua`, which reads the file as text and
+  never runs it. Only NPC IDs and names are taken. Each of the 19 vanilla dungeons has a
+  key, a name, its zone text, its instance ID and its bosses (ID and name, sorted by ID).
+  Lower and Upper Blackrock Spire are one entry, as are the four Scarlet Monastery wings
+  and the three Dire Maul wings.
+- Which creatures are bosses was checked against two boss sources:
+  AtlasLootClassic (`AtlasLootClassic_DungeonsAndRaids/data.lua`, commit 8e99341, GPL-2)
+  and Atlas Classic WoW v1.55.00 (its Era and Forever map keys, GPL-2 or later). They were used only to decide
+  which creatures count; names and IDs come from Questie. Both are credited in the generator, the file header and the
+  README.
+- The generator's `BOSSES` list is hand-kept, and its `atlasloot` / `atlas` flags record
+  which source lists each creature. A creature both sources list is a boss. An entry
+  needs a one-line `reason` when only one source lists it (journal bosses only Atlas
+  maps, The Seven, Bly's crew, the balcony trolls), or when Questie has no spawn for it
+  in the dungeon's area (summoned and scripted bosses, Tier 0.5 summons, Lord Hel'nurath).
+  Without a reason, the generator fails when an entry has one source or no spawn. Every
+  creature a source lists that is left off is in `EXCLUDED`, also with a reason:
+  friendly NPCs, rare spawns, trash, event bosses, creatures outside the instance. The
+  generator prints the hand-kept and excluded entries on every run. Each creature of a
+  multi-creature encounter (The Seven, the Ring of Law) is its own entry. Rare spawns
+  stay off: their classification already scores them.
+- Matching (`Dungeons.bossIn`) goes by the zone a soul's claims are saved under, which is
+  `GetRealZoneText()` inside the instance. So each `zone` must be that exact text: "The
+  Deadmines", "The Stockade" and "The Temple of Atal'Hakkar" are Questie's area names and
+  wait on the in-game check. The name matches case and spaces aside, and only if it
+  appears once in that dungeon's list. Questie files Blackrock Depths spawns under area
+  1585, not 1584.
+- Names are English only: on a client in another language, no dungeon boss matches, so
+  those souls score by their classification.
 
 ## Art
 
@@ -394,6 +522,11 @@ repaints and redraws. Rarity, class, browse-blue and amber are hex on purpose.
 `scripts/art/emblem.html` (`?theme=<id>` recolours it) by `scripts/art/render.sh`
 (Chrome and Python 3 with Pillow). `spec/Art_spec.lua` checks every rank has a 64 × 64
 32-bit TGA in every theme. A new rank needs its emblems.
+
+`art/gear.tga`, the options cog in the title bar, is rendered by the same script from
+`scripts/art/gear.html`: white on transparent, so `UIList.tint` colours it with the
+theme (`HEADER`, `WHITE` under the pointer). The game font has no cog glyph and the
+game's own gear item icon blurs into a grey blob at 12 px.
 
 ## Build and release
 

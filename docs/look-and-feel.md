@@ -62,10 +62,13 @@ a fel-green edge.
 - **Top to bottom:**
   1. Title bar (20 px): the rank emblem of the dex on screen (14 px), "SoulDex · <tab>",
      the rank chip (rank name in the accent, in a small dark box), the tab's total and
-     the score, the gear and ×.
+     the score, the gear and ×. The gear is a flat 12 px cog in `HEADER`, white under
+     the pointer.
   2. A 2 px rank progress line in place of a rule: dark track, accent fill.
   3. The toolbar strip (20 px): search box, Sort, Show or Group; on Me the All / Mobs /
-     PvP buttons.
+     PvP buttons. Show opens a menu under it (16 px rows, the choice on the left, its
+     count muted on the right, the current one marked like a selected row) in the
+     button's colours, on top of the lists.
   4. The body: a compact **left list** (124 px wide, draggable to 200 px) and a **right
      list** of names with `×count`. Friends uses 164 px on the left.
   5. Tabs along the bottom (18 px): **Me · Mobs · Players · Raids · Milestones · Friends**.
@@ -75,8 +78,9 @@ a fel-green edge.
   (dull purple for ordinary mobs). Unfinished goals carry a 2 px accent progress line
   along the bottom of the row over a dark track.
 - **Markers are textures,** because the game font lacks ★ ☠ ✓ ◀ ✕: the elite star, the
-  boss skull, the done tick. Back and close are plain "«" and "×".
-- **Mastery stars** in rows read "3★ ×212", the star tinted in the accent so it is never
+  boss skull, the done tick. Back and close are plain "«" and "×". A Mobs continent
+  header starts "- " when open and "+ " when folded, for the same reason.
+- **Mastery stars** in rows read "7★ ×212", the star tinted in the accent so it is never
   mistaken for the elite's gold star.
 - **Browsing a friend** turns the window's edge, the tabs and the chosen tab's underline
   **blue** (`5fb4ff`, tabs not chosen `2f5a80`, the same in every theme), adds a blue
@@ -99,8 +103,8 @@ the left list stays visible. Top to bottom:
   · Gnoll" (players: "Lv 38 Orc Rogue"), and the points as a badge at the top right.
 - The flavour line, set off by a bar on its left (`QUOTE_BAR`), no quote marks, in
   `FLAVOUR`.
-- Mastery, for souls that earn stars: eight stars, lit ones in the accent, "+N" past
-  eight, "12 / 25 to next star" on the right, a 3 px bar under it.
+- Mastery, for souls that earn stars: twelve stars, lit ones in the accent, "+N" past
+  twelve, a 3 px bar under it, and "12 / 25 to next star" right-aligned under the bar.
 - Four cells in a 2 × 2 grid, small caps label over value. Mobs: Claimed, First, Where,
   Last. Players: Sharded, Guild, First, Last. A missing value is a dash.
 - Players: their places listed below the cells (scrolls).
@@ -125,7 +129,8 @@ them. Everything fits without scrolling.
   "Rank 4 of 8 · next: Reaper at 2,500", the score on the right, the new rank's emblem.
 - Both stay the same distance from the top of the screen at every popup size.
 - **Sounds:** the usual loot chime for a claim, the heavier legendary chime for a boss
-  (any creature claim worth 25 points or more), the level-up fanfare for a rank-up.
+  (a new creature soul worth 25 points or more; a star never plays it), the level-up
+  fanfare for a rank-up.
 
 ## Colours
 
