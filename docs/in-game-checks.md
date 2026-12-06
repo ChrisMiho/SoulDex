@@ -231,6 +231,26 @@ Two players on a packaged build, same realm.
   B's current score, and B's log shows the `S` whisper to A with `result="ok"`. No red
   "Interface action failed" appears for B at any point.
 
+## PvP fights
+
+With the diagnostic log on (`/souldex log on`), in the open world:
+
+- Target an enemy player and fight them (either side attacks). Log: `pvp fight starts
+  who=<Name-Realm>`. Leave combat: `pvp fight ends ... kept=pending` (never claimed) or
+  `kept=dex` (claimed before).
+- Kill a claimed player: their card shows "Fights ×1  1 won · 0 lost"; the log shows
+  `pvp enemy died` or `pvp honor kill ... how=live|late`.
+- Die to a claimed player alone: their card's lost count goes up; log `pvp you died
+  to=<Name-Realm>`. Die with two or more enemies fought: `to=nobody named`.
+- Fight someone unclaimed, `/reload`, then Drain Soul them: their new card already
+  counts the earlier fights; log `pvp pending fights kept with the soul`.
+- A duel with a guildmate, or an enemy who is not in combat and not targeting you:
+  nothing is kept (`skip:` lines in the log).
+- Me tab, PvP view: Rival, Most beaten and Toughest foe name claimed players you have
+  fought; a dash before any fight.
+- In a battleground: no fights start (`skip: name hidden`), no errors.
+- If `pvp events refused` appears in the log, report which events.
+
 ## Diagnostic log
 
 - In an alpha build `/souldex log` says on, with a line count that grows with casts and

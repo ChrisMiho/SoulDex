@@ -48,6 +48,7 @@ describe("View", function()
 		LoadAddonFile("src/Flavour.lua", ns)
 		LoadAddonFile("src/Milestones.lua", ns)
 		LoadAddonFile("src/Friends.lua", ns)
+		LoadAddonFile("src/Fights.lua", ns)
 		LoadAddonFile("src/View.lua", ns)
 		View = ns.View
 		dex = ns.Dex.new({})
@@ -210,7 +211,14 @@ describe("View", function()
 			assert.equal(2, #d.places)
 			assert.equal(1, d.places[1].count)
 			assert.equal("Elwynn Forest", d.places[1].zone)
+			assert.is_nil(d.fights)
 			assert.is_nil(View.playerDetail(dex, "Nobody-Realm"))
+		end)
+
+		it("gives a player's fights once they have been fought", function()
+			local entry = dex.db.players["Bob-Realm"]
+			entry.fights, entry.wins, entry.fought = 3, 2, 500
+			assert.same({ fights = 3, wins = 2, losses = 0, fought = 500 }, View.playerDetail(dex, "Bob-Realm").fights)
 		end)
 	end)
 
@@ -666,6 +674,29 @@ describe("View", function()
 				assert.equal("Westfall " .. View.TIMES .. "4", r["PvP ground"].text)
 				assert.equal("Bo", r["Latest player"].name)
 				assert.equal("MAGE", r["Latest player"].class)
+			end)
+
+			it("pvp: fight records come from sharded players' fights", function()
+				local r = labelled(View.meCard(dex, nil, nil, 0, "pvp").records)
+				assert.is_nil(r["Rival"].name)
+				local stab, bo
+				for _, p in pairs(dex.db.players) do
+					if p.name == "Stab" then
+						stab = p
+					elseif p.name == "Bo" then
+						bo = p
+					end
+				end
+				stab.fights, stab.wins, stab.losses = 5, 4, 1
+				bo.fights, bo.losses = 2, 2
+				r = labelled(View.meCard(dex, nil, nil, 0, "pvp").records)
+				assert.equal("Stab", r["Rival"].name)
+				assert.equal(5, r["Rival"].count)
+				assert.equal("ROGUE", r["Rival"].class)
+				assert.equal("Stab", r["Most beaten"].name)
+				assert.equal(4, r["Most beaten"].count)
+				assert.equal("Bo", r["Toughest foe"].name)
+				assert.equal(2, r["Toughest foe"].count)
 			end)
 
 			it("one class alone is no least claimed class; an empty dex is all dashes", function()

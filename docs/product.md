@@ -114,6 +114,14 @@ These were the user's own calls. Change them only when the user asks:
   every kind claimed then, under the kind seen first; only later claims split.
 - **Player:** name, class, race, guild, level at first and last claim, claims, first and
   last date, and each place with a count.
+- **Fights with a claimed player:** fights, wins (they died while you fought them),
+  losses (you died while fighting only them) and the date of the last fight. A fight
+  starts when you are in combat with an enemy player you have targeted who is fighting
+  too or targeting you, and ends when you leave combat. Fights with someone not yet
+  claimed are held for 24 hours: claim their soul in that time and those fights join the
+  new entry; otherwise they are forgotten. Nobody enters the dex from a fight alone.
+  Fights earn no points and are not shared with Friends. Names hidden in instances and
+  battlegrounds mean no fights are kept there.
 - **Raid creature:** as a mob, keyed by NPC ID, under its raid.
 - **Counting:** "unique mobs" counts every mob soul (each kind of a name) across Mobs and
   every claimed raid creature; a raid creature whose name also appears in the open world
@@ -179,7 +187,8 @@ Clicking a soul slides its card in over the right list (layout in
 [look-and-feel.md](look-and-feel.md)). Mobs: rarity, "Lv 11 Humanoid · Gnoll", the
 flavour line, mastery stars, then Claimed, First (date and your level), Where
 (coordinates) and Last. Players: class, race and level, then Sharded, Guild, First and
-Last (with their level), and each place with coordinates and a count. Raid creatures
+Last (with their level), a Fights line once fought ("×7  4 won · 2 lost"), and each place
+with coordinates and a count. Raid creatures
 show the same as mobs, Where being the raid. A card opened from "All zones" or a search
 shows the soul over every zone: its total, earliest and latest claim, and its
 most-claimed zone ("Zone +N"). Clicking a place, a tab or Back closes it.
@@ -236,7 +245,9 @@ On Mobs, Players and Raids:
     Latest mob.
   - PvP (players only): tiles Players, Player souls, Classes, Races, Guilds, PvP zones.
     Records: Nemesis, Most and Least claimed class (in class colour; Least needs two
-    classes), Most claimed race, Most claimed guild, PvP ground, Latest player.
+    classes), Most claimed race, Most claimed guild, PvP ground, Latest player, Rival
+    (most fights), Most beaten (most wins), Toughest foe (most losses), each over
+    claimed players only.
 - Ties go to the alphabetically first name. A record with nothing to show is a dash.
 
 ### Milestones
@@ -474,6 +485,9 @@ All settings are saved per character.
 - Anyone can whisper a request for your dex and get it, including the players you have
   claimed (one at a time, 10 s apart; no chat line on your side).
 - Hiding the UI (Alt-Z) resets browsing to your own dex.
+- Fights count only enemies you target; a win means they died during the fight, not that
+  you landed the killing blow. Two players with the same name on different realms share
+  honor-kill credit.
 - Shadowburn claims have not been seen in game.
 - WoW: Forever beta bug: saved variables can fail to load after a reload; relog before
   reporting an empty dex.
