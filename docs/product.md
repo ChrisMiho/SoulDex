@@ -53,8 +53,9 @@ what to try in game in [in-game-checks.md](in-game-checks.md), and open problems
 These were the user's own calls. Change them only when the user asks:
 
 - Claims count only when a shard appears; no shard, no claim.
-- One mob entry per name, filed under every place it was claimed; one player entry per
-  character; raid creatures by NPC ID, listed only under Raids.
+- One mob entry per name and kind (normal, elite, rare, rare elite, boss), filed under
+  every place it was claimed: a normal Defias Pillager and an elite one are two souls.
+  One player entry per character; raid creatures by NPC ID, listed only under Raids.
 - Only first claims made a soul "new"; repeats score as in Points below ("a kill is a
   kill" for bosses, kept even though it outpaces PvP long term).
 - Unknown souls are kept and shown, not dropped.
@@ -97,11 +98,20 @@ These were the user's own calls. Change them only when the user asks:
 - In a raid SoulDex lists, a soul named this way fills its raid slot by name. A raid
   creature the list doesn't have, and any raid creature on a non-English client, is
   filed under Mobs > Raids.
+- In a TBD raid (no roster yet) every soul is filed under that raid, kept by its name.
+  When the roster ships, each such soul moves to its creature's slot on the next login
+  (a boss topped up to boss points); a name the roster lacks, or lists twice, stays as
+  it is, still under the raid.
 
 ### What is recorded
 
 - **Mob:** name, level (or range), classification, creature type and family; per place:
-  claims, first and last date, your level and coordinates at the first claim.
+  claims, first and last date, your level and coordinates at the first claim. A name
+  claimed as another kind (an elite Defias Pillager after a normal one) starts its own
+  soul: a new-soul popup, first-claim points, its own count and stars. The list shows no
+  "(elite)": its colour and marker tell, and its card says the kind. A claim whose kind
+  can't be read goes to the name's first soul. An entry saved by an older version holds
+  every kind claimed then, under the kind seen first; only later claims split.
 - **Player:** name, class, race, guild, level at first and last claim, claims, first and
   last date, and each place with a count.
 - **Fights with a claimed player:** fights, wins (they died while you fought them),
@@ -113,8 +123,9 @@ These were the user's own calls. Change them only when the user asks:
   Fights earn no points and are not shared with Friends. Names hidden in instances and
   battlegrounds mean no fights are kept there.
 - **Raid creature:** as a mob, keyed by NPC ID, under its raid.
-- **Counting:** "unique mobs" counts every mob name across Mobs and every claimed raid
-  creature; a raid creature whose name also appears in the open world counts once.
+- **Counting:** "unique mobs" counts every mob soul (each kind of a name) across Mobs and
+  every claimed raid creature; a raid creature whose name also appears in the open world
+  counts once.
 
 ## The window
 
@@ -130,6 +141,13 @@ dex.
   **Eastern Kingdoms**, **Kalimdor**, **Other** (no continent, such as battlegrounds),
   **Raids** (raids SoulDex doesn't list), **Dungeons**. Each with its count of unique
   mobs; places with nothing are not shown.
+- **Folding:** clicking a header folds its places away ("+ KALIMDOR") or opens them
+  ("- KALIMDOR"). Folds are saved.
+- **All zones** lists every mob on the first click and leaves the folds alone. Clicked
+  again while selected it steps: close every header, open every header, then back to
+  your own folds, and round again. Close all and Open all are not saved; clicking a
+  header during one keeps what is on screen as your folds, then flips that header. Not
+  during a search (it ends the search, as before).
 - Right: the mobs claimed there with `×count` and mastery stars. Elites, rares and
   bosses in their rarity colour with their markers.
 - Unknown souls show as one muted "Unknown soul ×N" row at the end of a single zone's
@@ -189,12 +207,25 @@ On Mobs, Players and Raids:
   Most claimed, Newest, Rarest (world bosses, rares, elites, then the rest); Players
   Most claimed (default), A–Z, Newest. Ties go by name. Saved per tab. Raids keep their
   roster order.
-- **Show** (your own Mobs tab): All, Rare and elite, Mastered (1 star or more), Not
-  mastered. Not saved.
+- **Show** (your own Mobs tab): a menu under the button with each choice's count for the
+  place on screen: All, Named, Rares, Rare elites, Elites, Bosses, Mastered (1 star or
+  more), Not mastered. Click a choice to pick it; click the button again to close the
+  menu; right-click the button steps back through the choices without the menu. Not
+  saved.
+  - **Named:** every rare, rare elite and boss, plus a normal or elite creature with a
+    name of its own (Bellygrub, Ruklar the Trapper, Mor'Ladim), from a list of about
+    2,800 built from Questie's NPC and quest databases (see
+    [technical.md](technical.md)). Generic mobs (Defias Thug, Riverpaw Shaman) are not.
+    English names only. It changes no points.
+  - **Bosses:** world bosses and the dungeon bosses SoulDex lists (the loot bosses; see
+    Points).
 - Sort, Show and Group hide during a search; stepping Show or Group closes an open card.
 - **Column split:** drag the line between the lists to widen the left list from 124 px
   up to 200 px ("Drag to resize columns"). Saved; Reset window restores it.
 - A filter that leaves nothing: "Nothing here matches."
+- With the diagnostic log on, a fold, an All zones step and a Show pick each write a
+  line (the pick with every choice's count), and a claim that starts a new kind of a
+  known name writes one.
 
 ### Me
 
@@ -248,6 +279,10 @@ Groups start closed each session.
 - **Warlocks only.** A non-warlock running SoulDex sends nothing. Anyone the guild roster
   or group shows as another class is ignored and removed; adding one says "<name> isn't
   a warlock.". Someone whose class can't be read is kept.
+- **Boss fights.** While the game locks chat (a boss encounter or Mythic+), SoulDex sends
+  nothing: your score update and any answer a friend asked for wait and go out within a
+  minute of the fight ending (an answer is dropped if the wait passes 5 minutes), and a
+  request for your dex is ignored until then. Ordinary combat doesn't hold anything.
 - **Browse dex** opens their dex read-only in the same window, on their Me tab: the
   title is their name, a "« Friends" button goes back. Every tab works on their data. The
   window turns blue with a banner, and the Me tab takes their first name (see
@@ -256,7 +291,7 @@ Groups start closed each session.
   offered, and Show and Group are replaced by the compare chips.
 - **Compare chips** (Mobs, Players, Raids while browsing): "Theirs N" (default),
   "Missing N" (they have it, you don't: green), "Only mine N" (amber, not clickable),
-  "Shared N". Mobs count by name over the whole dex, players by key, raid creatures by
+  "Shared N". Mobs count by name and kind over the whole dex, players by key, raid creatures by
   NPC ID. The left list follows the chip (under Only mine it shows your own zones or
   classes); Raids keep their raid list, and a creature only you have shows its name in
   amber. Each chip's empty list says why ("You share no souls here yet." and so on). Not
@@ -279,22 +314,44 @@ Groups start closed each session.
 | Soul | First claim | Claiming it again |
 |------|-------------|-------------------|
 | Normal mob | 1 | mastery stars |
-| Elite | 5 | mastery stars (double points) |
-| Rare, rare elite | 10 | 2, at most once a day per rare |
+| Elite | 5 | mastery stars (x5 points) |
+| Rare, rare elite | 10 | +10 on a new day; mastery stars (x5 points) |
+| Dungeon boss | 15 | +10 on a new day; mastery stars (x5 points) |
 | Boss (world boss, or raid boss in the data) | 25 | 25 every claim (lockouts limit it) |
-| Player | 10 | 3, at most once a day per player |
+| Player | 10 | +3 on a new day, per player |
 
 - Raid trash scores by its classification. A boss claimed in a TBD raid scores by its
   classification until the raid is listed.
-- **Mastery:** claims of the same mob (all zones together) earn stars at 10, 25, 50,
-  100, 250, 500, 750 and 1,000 claims, then one every 500 with no end. The first eight
-  pay 1, 1, 2, 3, 5, 8, 8 and 10 points; each later star 5; an elite earns double. A
-  star-earning claim shows the popup ("MASTERY: N STARS") and prints "Mastery: <name>
-  reached N stars (+N pts)."
+- **Mastery:** claims of the same mob (all zones together) earn stars at 5, 10, 25, 50,
+  100, 150 and 200 claims, then one every 100 with no end. The first seven pay 2, 3, 8,
+  12, 25, 25 and 25 points; each later star 50. Elites, rares and dungeon bosses earn
+  five times as much (a rare or elite's first star pays 10). Raid and world bosses earn
+  no stars. A star-earning claim shows the popup ("MASTERY: N STARS") and
+  prints "Mastery: <name> reached N stars (+N pts)."
+- **Dungeon boss:** a soul is a dungeon boss when its name is exactly a boss of the
+  dungeon its claims are saved under (case and spacing do not matter). The same name
+  claimed in the open world is an ordinary soul. Its first claim pays 15 and shows
+  "DUNGEON BOSS SOUL CLAIMED"; a repeat claim stays silent unless it earns a star. A
+  dungeon boss never scores less than 15, even if it was first claimed with no
+  classification. The boss list covers the 19 vanilla dungeons: every creature of a
+  multi-creature fight (The Seven, the Ring of Law, Sergeant Bly's crew) and bosses
+  summoned inside the dungeon (Tier 0.5 summons, Lord Hel'nurath) count; rare spawns,
+  friendly NPCs and holiday bosses do not. Names match in English only. A listed boss
+  the game marks as a world boss (a skull, such as General Drakkisath in Upper
+  Blackrock Spire) still scores as a dungeon boss, so a dungeon that can be reset
+  can't pay 25 on every kill.
+- When rules overlap, the higher worth wins; a soul's worth never goes down. The one
+  exception is a listed dungeon boss with a skull: it scores 15 and +10 on a new day,
+  even if it was claimed for 25 a time before.
 - "A day" is a UTC calendar day compared with the soul's previous claim; a second claim
-  the same day (or with a clock that went backwards) pays nothing.
+  the same day (or with a clock that went backwards) pays nothing. Rares and dungeon
+  bosses pay +10 on a new day, players +3.
 - Stars and boss repeats are worked out from saved claim counts, so old claims count.
 - A friend's dex is scored at face value as they sent it.
+- **Rescore line:** the first login after the scoring changed, if the dex holds claims,
+  prints once "Points reworked: mastery stars pay more and dungeon bosses count. Your
+  hunt is now worth N pts (<rank>)." A new, empty dex does not see it. The greeting
+  setting does not hide it.
 
 ## Ranks
 
@@ -309,7 +366,12 @@ rank-up popup, and from Reaper (rank 5, 2,500 points) on is announced to the gui
 - A **first** claim (mob, player or raid entry) shows the new-soul popup: the claim
   title, the name, "<zone> · Soul #N" (how many different souls the dex holds after
   this claim; left out when a new raid slot adds no new name), and the points. A short
-  sound plays. A claim in a new place of a soul you have is silent and scores nothing.
+  sound plays. A dungeon boss's first claim is titled "DUNGEON BOSS SOUL CLAIMED". The
+  legendary sound plays for a new soul worth 25 or more (a raid or world boss); a star
+  uses the usual sound however much it pays. A repeat claim, in a new place too, is
+  silent unless it earns a star; it can still pay +10 on a new day.
+- A mastery star shows "MASTERY: N STARS" instead, also for a dungeon boss. The trophy
+  card's star row holds twelve stars; more show as "+N".
 - A soul named after a delay gets its popup when the name arrives.
 - A rank-up shows a second popup under the first.
 - The popup and the sound each have a switch; the first claim of a session never
@@ -324,7 +386,9 @@ rank-up popup, and from Reaper (rank 5, 2,500 points) on is announced to the gui
   the bank and relogs (only the 400 most recently seen shards out of the bags keep it).
   No switch.
 - **Unit:** hovering a creature or player you have claimed adds "Soul collected" (or
-  "Soul collected ×N") at the bottom, in lavender. One never claimed adds nothing. Only
+  "Soul collected ×N") at the bottom, in lavender. A creature counts its own kind only
+  (an elite Defias Pillager is not collected by a normal one), unless its kind can't be
+  read, then every kind of the name. One never claimed adds nothing. Only
   your own dex counts. Switch: "Soul collected" on tooltips (on by default).
 
 ## Guild announcements

@@ -59,17 +59,23 @@ their dex read-only; what you lack is highlighted.
 
 ![Players and Friends tabs](docs/curseforge/images/feature-4-players-friends.png)
 
+### ◆ The score: bigger prey, bigger points
+
+First claims score most (1 normal, 5 elite, 10 rare or player, 15 dungeon boss, 25 raid
+boss). The mobs you farm earn **mastery stars**: seven by 200 claims, then one every 100
+(elites, rares and dungeon bosses earn them five times over). Raid and world bosses
+score on every claim; rares and dungeon bosses pay 10 again on a new day, players 3.
+
+![How points are scored](docs/curseforge/images/feature-5-points.png)
+
 ### ◆ The climb: rise through the ranks
 
-First claims score most (1 normal, 5 elite, 10 rare or player, 25 boss). The mobs
-you farm earn **mastery stars** at 10 to 1,000 claims and beyond, bosses score on
-every claim, and players and rares pay a little again once a day. Your score earns
-one of 8 warlock ranks, each with its own emblem; 19 named milestones track the
+Your score earns one of 8 warlock ranks, each with its own emblem; 19 named milestones track the
 rest, and a **Me** tab shows your rank crest, your progress to the next rank and
 your records (most-claimed mob, nemesis, rarest trophy, best day and more). Guild announcements are
 optional and for big moments only.
 
-![Me and Milestones tabs](docs/curseforge/images/feature-5-me-milestones.png)
+![Me and Milestones tabs](docs/curseforge/images/feature-6-me-milestones.png)
 
 ### ◆ The grimoire: bend it to your will
 
@@ -79,6 +85,8 @@ themes (Soul Shard, Fel, Shadow, Ember), and scale the window and the popups (60
 AddOns, and SoulDex has a key binding, a minimap button and an entry in the addon list
 by the minimap. Search, sort and filter every list, and browse a friend's dex to see
 what you're missing and what only you have.
+
+![Four colour themes](docs/curseforge/images/feature-7-themes.png)
 
 <sub>The images are illustrations of the in-game window.</sub>
 
@@ -178,6 +186,18 @@ generated from [Questie](https://github.com/Questie/Questie) v11.38.0
 `scripts/gen_raids.lua` and the header of `src/RaidData.lua`. Data is based on
 Classic Era and may differ from WoW: Forever.
 
+The dungeon boss lists (NPC IDs and names) come from the same Questie file; see
+`scripts/gen_dungeons.lua` and the header of `src/DungeonData.lua`. Which creatures
+count as bosses was checked against
+[AtlasLootClassic](https://github.com/Hoizame/AtlasLootClassic) (GPL-2) and
+[Atlas Classic WoW](https://www.curseforge.com/wow/addons/atlas-classicwow) (Arith Hsu
+and the Atlas Team, GPL-2 or later). They were used only to decide which creatures count; names and IDs
+come from Questie.
+
+The Named filter's list of uniquely named creatures (names only) is generated from
+Questie's NPC, quest and item databases (`Database/Classic/`, same version, GPL-3); see
+`scripts/gen_named.lua` and the header of `src/NamedData.lua`.
+
 The names and boss counts of WoW: Forever's own raids come from Blizzard's
 "World of Warcraft: Forever Raid Overview" and are hand-kept in
 `src/ForeverData.lua`.
@@ -185,4 +205,5 @@ The names and boss counts of WoW: Forever's own raids come from Blizzard's
 ## Licence
 
 Copyright (C) 2026 ChrisMiho. GNU General Public License v3.0; see `LICENSE`.
-The raid data in `src/RaidData.lua` comes from Questie, also GPL-3; see Data above.
+The raid and dungeon data in `src/RaidData.lua` and `src/DungeonData.lua` come from
+Questie, also GPL-3; see Data above.

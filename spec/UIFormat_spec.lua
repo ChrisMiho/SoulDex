@@ -109,15 +109,32 @@ describe("UIFormat", function()
 	end)
 
 	describe("list rows", function()
+		it("hides a folded continent's zones and marks its header", function()
+			local rows = F.placeRows({
+				{ header = "Eastern Kingdoms" },
+				{ place = "Elwynn Forest", count = 2 },
+				{ header = "Kalimdor" },
+				{ place = "Durotar", count = 1 },
+			}, "Durotar", 3, function(group) return group == "Kalimdor" end)
+			assert.same({ "All zones | 3", "- EASTERN KINGDOMS", "Elwynn Forest | 2", "+ KALIMDOR" }, texts(rows))
+		end)
+
+		it("lists the Show menu with counts and the current choice", function()
+			local rows = F.showMenuRows({ "all", "named", "elite" }, "named", { all = 9, named = 2, elite = 0 })
+			assert.same({ "All | 9", "Named | 2", "Elites | 0" }, texts(rows))
+			assert.is_true(rows[2].selected)
+			assert.equal("elite", rows[3].value)
+		end)
+
 		it("draws places with headers and the selection", function()
 			local rows = F.placeRows({
 				{ header = "Eastern Kingdoms" },
 				{ place = "Elwynn Forest", count = 2 },
 				{ place = "Westfall", count = 1 },
 			}, "Westfall", 3)
-			assert.same({ "All zones | 3", "EASTERN KINGDOMS", "Elwynn Forest | 2", "Westfall | 1" }, texts(rows))
+			assert.same({ "All zones | 3", "- EASTERN KINGDOMS", "Elwynn Forest | 2", "Westfall | 1" }, texts(rows))
 			assert.is_true(rows[2].header)
-			assert.is_nil(rows[2].value)
+			assert.same({ fold = "Eastern Kingdoms" }, rows[2].value)
 			assert.is_false(rows[3].selected)
 			assert.is_true(rows[4].selected)
 			assert.equal("Westfall", rows[4].value)
@@ -219,6 +236,17 @@ describe("UIFormat", function()
 			assert.equal("Rogue " .. F.countText(1), rows[2].right)
 			assert.same({ kind = "player", id = "Stab-R" }, rows[2].value)
 			assert.equal("player " .. F.countText(2), rows[3].right)
+		end)
+
+		it("colours a mob result by its kind, so two kinds of a name tell apart", function()
+			local rows = F.findRows({
+				{ kind = "mob", value = "Defias Pillager", name = "Defias Pillager", classification = "normal", count = 3 },
+				{ kind = "mob", value = "Defias Pillager#elite", name = "Defias Pillager", classification = "elite",
+					count = 1 },
+			})
+			assert.is_nil(rows[1].color)
+			assert.equal(nsBase.Rarity.color("elite"), rows[2].color)
+			assert.equal("Defias Pillager#elite", rows[2].value.id)
 		end)
 
 		it("gives the compare filter's chips with their counts and colours", function()
@@ -399,7 +427,7 @@ describe("UIFormat", function()
 			assert.same({
 				"Claimed | \195\15112", "First | 3 Nov 26 \194\183 Lv 12", "Where | 26.4, 89.1", "Last | 9 Nov 26",
 			}, cells(card))
-			assert.same({ lit = 1, total = 8, text = "12 / 25 to next star", bar = 2 / 15 }, card.stars)
+			assert.same({ lit = 1, total = 12, text = "12 / 25 to next star", bar = 2 / 15 }, card.stars)
 			assert.equal(F.MARKS.ACCENT_STAR, F.starText(card.stars):sub(1, #F.MARKS.ACCENT_STAR))
 		end)
 
@@ -443,11 +471,37 @@ describe("UIFormat", function()
 			assert.truthy(cells(card)[1]:find("3", 1, true))
 		end)
 
-		it("shows stars past the row of eight as +N", function()
-			local card = F.mobCard({ name = "Boar", mastery = { stars = 11, count = 2600, from = 2500, to = 3000 } })
-			assert.equal(8, card.stars.lit)
+		it("draws the card's stars from the ladder of one per 100 claims", function()
+			local ns = { RaidData = {} }
+			for _, file in ipairs({ "Themes", "Rarity", "Raids", "Points", "Dex", "Flavour", "Milestones", "View", "Browse",
+				"UIFormat" }) do
+				LoadAddonFile("src/" .. file .. ".lua", ns)
+			end
+			local dex = ns.Dex.new({})
+			local function claimTimes(n)
+				for i = 1, n do
+					dex:recordMob({ name = "Wolf", classification = "normal" },
+						{ time = 1000 + i, myLevel = 20, zone = "Westfall", group = "Eastern Kingdoms", x = 10, y = 20 })
+				end
+			end
+			claimTimes(650)
+			local card = ns.UIFormat.mobCard(ns.View.mobDetail(dex, "Wolf", nil, true), os.date)
+			assert.equal(11, card.stars.lit)
+			assert.is_nil(card.stars.extra)
+			assert.equal("650 / 700 to next star", card.stars.text)
+			assert.equal(0.5, card.stars.bar)
+			claimTimes(350)
+			card = ns.UIFormat.mobCard(ns.View.mobDetail(dex, "Wolf", nil, true), os.date)
+			assert.equal(12, card.stars.lit)
 			assert.equal(3, card.stars.extra)
-			assert.truthy(F.starText(card.stars):find(" +3", 1, true))
+			assert.equal("1000 / 1100 to next star", card.stars.text)
+		end)
+
+		it("shows stars past the row of twelve as +N", function()
+			local card = F.mobCard({ name = "Boar", mastery = { stars = 14, count = 950, from = 900, to = 1000 } })
+			assert.equal(12, card.stars.lit)
+			assert.equal(2, card.stars.extra)
+			assert.truthy(F.starText(card.stars):find(" +2", 1, true))
 		end)
 
 		it("builds a player card with its places below", function()

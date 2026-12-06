@@ -10,8 +10,24 @@ is in progress), build it, describe the result in [product.md](product.md) and
 The Barrow Deeps and Hyjal Summit open on 2026-12-09 with no published rosters. From the
 checks in [in-game-checks.md](in-game-checks.md#raid-data): each raid's instance ID, and
 each creature's name and NPC ID. Then give the entries in `src/ForeverData.lua` their
-`instanceID` and `mobs` and drop `tbd`. Forever's 5-player dungeons could get a
+`instanceID` and `mobs` and drop `tbd`; souls already kept by name move to their slots
+on the next login. Forever's 5-player dungeons could get a
 Dungeons list the same way.
+
+## Raids by size, and headers that collapse
+
+The Raids tab lists every raid in one run, and the list grows as Forever adds raids.
+The Mobs tab's zone list is already long enough to scroll.
+
+- Raids tab: group raids under 10-player, 20-player and 40-player headers, styled like
+  the Mobs tab's continent headers. Upper Blackrock Spire joins as a 10-player raid,
+  with its own progress bar and "Drained" milestone. Its bosses, skulls included, keep
+  scoring as dungeon bosses (15, then +10 on a new day). First
+  check whether Forever gives it a lockout. LBRS and UBRS share instance 229, so Upper
+  Spire creatures have to be told apart by name.
+- Mobs and Raids tabs: a click on a header opens or closes its group, like the Milestones
+  tab's "N earned" row.
+- "Upper Blackrock Spire" doesn't fit the list's width; it needs a shorter label.
 
 ## Naming souls in instances
 
@@ -80,8 +96,8 @@ log in `SoulDexProbeLog`). Never shipped.
 - **Back-off for offline added friends:** they are asked every 60 s forever.
 - **Net structure:** about 300 lines of `Net.lua` are pure (channels, accepts, transfer
   maths, leaderboard rows); they could move into `Comm`, `Friends` and `UIFormat`. `Net`
-  and `Capture` each track chat lockdown their own way; one shared check and an "unlocked"
-  hook would let `Net` skip broadcasts it knows will be refused. The roster walks in
+  and `Capture` share one lock check but each listen for the unlock events themselves;
+  one "unlocked" hook could serve both. The roster walks in
   `rosterClasses` and `presentNames` could be one.
 - **Test-only window API:** `UI.isBrowsing`, `UI.search`, `UI.meView` and
   `UI.openDetail` are called only by `spec/UI_spec.lua`.

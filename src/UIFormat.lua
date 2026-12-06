@@ -166,15 +166,22 @@ local function sideStyle(row, color, value)
 	return color, value
 end
 
-function F.placeRows(rows, selected, total)
+function F.placeRows(rows, selected, total, folded)
 	local out = {}
 	if #rows > 0 then
 		out[1] = allRow("All zones", total, selected)
 	end
+	local hidden = false
 	for _, row in ipairs(rows) do
 		if row.header then
-			out[#out + 1] = { text = row.header:upper(), color = C.HEADER, header = true }
-		else
+			hidden = folded ~= nil and folded(row.header) == true
+			out[#out + 1] = {
+				text = (hidden and "+ " or "- ") .. row.header:upper(),
+				color = C.HEADER,
+				header = true,
+				value = { fold = row.header },
+			}
+		elseif not hidden then
 			out[#out + 1] = {
 				text = row.place,
 				right = tostring(row.count),
@@ -182,6 +189,19 @@ function F.placeRows(rows, selected, total)
 				selected = row.place == selected,
 			}
 		end
+	end
+	return out
+end
+
+function F.showMenuRows(filters, current, counts)
+	local out = {}
+	for _, id in ipairs(filters) do
+		out[#out + 1] = {
+			text = ns.Browse.label(id),
+			right = counts and counts[id] and tostring(counts[id]) or nil,
+			value = id,
+			selected = id == current,
+		}
 	end
 	return out
 end
@@ -197,7 +217,7 @@ function F.mobRows(rows)
 			if style and style.mark then
 				text = text .. " " .. style.mark
 			end
-			local color, value = sideStyle(row, (style and style.color) or C.TEXT, row.name)
+			local color, value = sideStyle(row, (style and style.color) or C.TEXT, row.key or row.name)
 			out[#out + 1] = {
 				text = text,
 				color = color,
@@ -286,8 +306,10 @@ function F.findRows(found, classNames)
 		if row.kind == "player" then
 			where = row.where and F.className(row.where, classNames) or "player"
 		end
+		local style = row.kind == "mob" and STYLES[row.classification] or nil
 		out[#out + 1] = {
-			text = row.name,
+			text = (style and style.mark) and (row.name .. " " .. style.mark) or row.name,
+			color = style and style.color or nil,
 			right = F.join({ where, F.countText(row.count) }, " ", 2),
 			value = { kind = row.kind, id = row.value },
 		}
@@ -399,7 +421,7 @@ local TYPE_ICONS = {
 	Critter = "Spell_Nature_Polymorph",
 }
 F.PLAYER_ICON = ICONS .. "Ability_DualWield"
-F.CARD_STARS = 8
+F.CARD_STARS = 12
 
 function F.typeIcon(creatureType)
 	local icon = creatureType and TYPE_ICONS[creatureType]

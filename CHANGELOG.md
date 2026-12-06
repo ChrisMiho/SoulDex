@@ -6,6 +6,23 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 - PvP fights: SoulDex now counts your fights, wins and losses against players whose soul you have claimed, shown on their card and as Rival, Most beaten and Toughest foe in the Me tab's PvP view. Fights with someone you claim within the next 24 hours count too.
+- Mobs tab: click a continent header to fold its zones away, and click it again to open them. Folds are remembered.
+- Mobs tab: "All zones" lists every mob, and clicking it again steps through closing every continent, opening every continent, then back to your own folds.
+- Mobs tab: Show is now a menu with counts: All, Named, Rares, Rare elites, Elites, Bosses, Mastered and Not mastered.
+- New Named filter: rares, bosses and about 2,800 creatures with names of their own (Bellygrub, Ruklar the Trapper, Mor'Ladim), so the interesting finds stand out from the everyday mobs.
+- A name claimed as another kind is now its own soul: an elite Defias Pillager in The Deadmines counts apart from the normal one in Westfall, with its own popup, points, count and stars. Souls you already have stay as they are.
+- "Soul collected" on a creature's tooltip counts that kind of creature only.
+- The trophy card's "to next star" text sits under the progress bar, so it no longer runs into a full row of stars.
+- Friends: during a boss fight or Mythic+ (when the game locks chat), SoulDex no longer sends into the lock. Your score update, and any answer a friend asked for, wait and go out as soon as the fight ends.
+- The Barrow Deeps and Hyjal Summit: souls claimed inside are filed under their raid on the Raids tab, not under Mobs, even before the raids' creature lists are known. They move into their proper places once the lists arrive.
+- A row in the window no longer goes blank while the pointer is over it.
+- The options cog in the window's title bar is a clean cog in the theme's colour.
+- Mastery stars come sooner (the first at 5 claims), keep coming every 100 claims after 200, and pay far more. Elites, rares and dungeon bosses earn five times as much. Your past claims count straight away.
+- Dungeon bosses are their own tier: 15 for the first claim, then +10 when you claim them again on a new day.
+- Every boss of the 19 Classic dungeons counts, including each of The Seven, the Ring of Law fighters and bosses summoned inside the dungeon (English game client).
+- A dungeon boss's first claim pops up as "DUNGEON BOSS SOUL CLAIMED". The trophy card shows up to 12 stars. A big star payout no longer plays the boss sound. Skull bosses in dungeons, such as General Drakkisath, score as dungeon bosses too.
+- Rares pay +10 when claimed again on a new day (was +2), and now earn stars.
+- The first time you log in after this change, one chat line tells you your new score and rank.
 
 ## [1.8.2] - 2026-12-02
 

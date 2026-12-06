@@ -1,0 +1,64 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>SoulDex: Points</title>
+<link rel="stylesheet" href="shared.css">
+<style>
+	.stage { gap: 34px; }
+	.copy { width: 420px; }
+	.sheet { position: relative; z-index: 2; width: 650px; background: linear-gradient(180deg, #1d1430ee, #0b0812f2); border: 1px solid #6b4fa0; box-shadow: 0 0 0 1px #000, 0 18px 50px #000d, 0 0 40px #5a22b033; padding: 18px 22px 20px; }
+	.cols, .row { display: grid; grid-template-columns: 1fr 112px 196px; align-items: center; }
+	.cols { font-family: "Cinzel", serif; font-weight: 700; font-size: 11px; letter-spacing: 3px; text-transform: uppercase; color: #8a72b8; padding: 0 0 8px 18px; border-bottom: 1px solid #3d2d5c; }
+	.cols span:nth-child(2) { text-align: right; padding-right: 22px; }
+	.row { position: relative; padding: 7px 0 7px 18px; border-bottom: 1px solid #1d1629; }
+	.row::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 4px; background: var(--c); box-shadow: 0 0 10px var(--c); }
+	.row.pl::before { background: linear-gradient(180deg, #c79c6e, #fff569 25%, #69ccf0 50%, #abd473 75%, #f58cba); box-shadow: 0 0 10px #69ccf088; }
+	.kind { font-family: "Cinzel", serif; font-weight: 700; font-size: 18px; letter-spacing: 2px; text-transform: uppercase; color: #ece4f7; }
+	.kind small { display: block; font-family: "Palatino Linotype", Palatino, Georgia, serif; font-weight: normal; font-size: 15px; letter-spacing: 0; text-transform: none; color: var(--c); margin-top: 1px; }
+	.row.pl .kind small { color: #fff569; }
+	.pts { font-family: "Cinzel", serif; font-weight: 900; font-size: 38px; line-height: 1; text-align: right; padding-right: 22px; color: var(--c); text-shadow: 0 0 16px color-mix(in srgb, var(--c) 55%, transparent); }
+	.row.pl .pts { color: #ffffff; text-shadow: 0 0 16px #ffffff55; }
+	.pts sup { font-size: 20px; vertical-align: 12px; margin-right: 1px; }
+	.again { font-size: 17px; color: #cfc4e4; line-height: 1.25; }
+	.again b { color: #9dff3a; font-weight: normal; }
+	.again small { display: block; color: #8a7fa3; font-size: 13px; }
+	.ladder { margin-top: 16px; }
+	.ladder .lt { display: flex; justify-content: space-between; align-items: baseline; font-family: "Cinzel", serif; font-weight: 700; font-size: 11px; letter-spacing: 3px; text-transform: uppercase; color: #8a72b8; margin-bottom: 8px; }
+	.ladder .lt em { font-style: normal; font-family: "Palatino Linotype", Palatino, Georgia, serif; font-weight: normal; letter-spacing: 0; text-transform: none; font-size: 14px; color: #8a7fa3; }
+	.bands { display: grid; grid-template-columns: 4fr 3fr 3fr; gap: 4px; }
+	.bands div { text-align: center; background: #151020; border: 1px solid #231a35; padding: 6px 0 7px; }
+	.bands .st { display: block; color: #9dff3a; font-size: 16px; line-height: 1; text-shadow: 0 0 8px #9dff3a; }
+	.bands .n { display: block; color: #ece4f7; font-size: 13px; margin-top: 4px; }
+	.bands .p { display: block; color: #7dff6a; font-size: 13px; }
+	.bands .more { border-style: dashed; border-color: #3d2d5c; }
+</style></head>
+<body>
+<div class="stage">
+	<div class="frame"></div><div class="embers"></div>
+	<div class="copy">
+		<div class="kicker"><img src="shard.svg" alt=""><b>05</b><i></i>The score</div>
+		<h1>Bigger prey. <em>Bigger points.</em></h1>
+		<p>Every first claim scores by what you took. After that, raid and world bosses pay every time, rares and dungeon bosses pay again on a new day, and every other claim builds mastery stars.</p>
+		<ul>
+			<li>A star every <b>100 claims</b>, with no end</li>
+			<li>Elites, rares, dungeon bosses: stars&nbsp;<b>&times;5</b></li>
+		</ul>
+	</div>
+	<div class="sheet">
+		<div class="cols"><span>Soul</span><span>First</span><span>Again</span></div>
+		<div class="row" style="--c:#8a72b8"><div class="kind">Mob<small>Young Wolf</small></div><div class="pts"><sup>+</sup>1</div><div class="again"><b>★</b> Mastery stars</div></div>
+		<div class="row" style="--c:#ffd25a"><div class="kind">Elite<small>Hogger</small></div><div class="pts"><sup>+</sup>5</div><div class="again"><b>★</b> Stars &times;5</div></div>
+		<div class="row" style="--c:#c0c0c0"><div class="kind">Rare<small>Mor'Ladim</small></div><div class="pts"><sup>+</sup>10</div><div class="again">+10<small>on a new day, plus stars</small></div></div>
+		<div class="row" style="--c:#5ad1ff"><div class="kind">Dungeon boss<small>Emperor Thaurissan</small></div><div class="pts"><sup>+</sup>15</div><div class="again">+10<small>on a new day, plus stars</small></div></div>
+		<div class="row" style="--c:#ff9a5a"><div class="kind">Raid &amp; world boss<small>Ragnaros</small></div><div class="pts"><sup>+</sup>25</div><div class="again">+25<small>every single claim</small></div></div>
+		<div class="row pl"><div class="kind">Player<small>Stabbyface</small></div><div class="pts"><sup>+</sup>10</div><div class="again">+3<small>on a new day</small></div></div>
+		<div class="ladder">
+			<div class="lt"><span>Mastery stars</span><em>claims of one mob</em></div>
+			<div class="bands">
+				<div><span class="st">★★★★</span><span class="n">5 · 10 · 25 · 50</span><span class="p">+2 · +3 · +8 · +12</span></div>
+				<div><span class="st">★★★</span><span class="n">100 · 150 · 200</span><span class="p">+25 each</span></div>
+				<div class="more"><span class="st">★ +</span><span class="n">every 100 after</span><span class="p">+50 each, no end</span></div>
+			</div>
+		</div>
+	</div>
+	<div class="foot">SoulDex <b>&#9670;</b> Their souls. Your collection.</div>
+</div>
+</body></html>

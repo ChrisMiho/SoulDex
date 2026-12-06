@@ -62,6 +62,21 @@ describe("Comm", function()
 		assert.is_nil(back.raids[0])
 	end)
 
+	it("keeps two kinds of one name as two souls", function()
+		local db = fakeDb()
+		db.mobs["Wolf#elite"] = { name = "Wolf", classification = "elite", points = 5,
+			places = { Westfall = { count = 2 } } }
+		local back = Comm.decodeDex(Comm.encodeDex(db))
+		local kinds = {}
+		for _, entry in pairs(back.mobs) do
+			if entry.name == "Wolf" then
+				kinds[entry.classification or "?"] = entry.places.Westfall and entry.places.Westfall.count
+			end
+		end
+		assert.equal(2, kinds.elite)
+		assert.is_not_nil(kinds[db.mobs.Wolf.classification or "?"])
+	end)
+
 	it("never writes a number the decoder would refuse", function()
 		local db = fakeDb()
 		db.mobs.Wolf.minLevel = -1
@@ -212,7 +227,7 @@ describe("Comm", function()
 		local mine = ns.Dex.new(db)
 		local d = Comm.decodeDex(Comm.encodeDex(db))
 		assert.is_true(d.flat)
-		assert.equal(3, d.mobs.Wolf.points)
+		assert.equal(14, d.mobs.Wolf.points)
 		assert.equal(12, d.players["Bob-R"].points)
 		assert.equal(75, d.raids[12118].points)
 		assert.equal(mine:score(), ns.Dex.new(d):score())

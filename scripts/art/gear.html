@@ -1,0 +1,35 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>SoulDex options cog</title>
+<!--
+	The options button's cog: white on transparent, so the game tints it with the theme
+	(UIList.tint). scripts/art/render.sh shoots this at 256 x 256 and turns it into
+	art/gear.tga. Eight flat teeth and a wide hole, so it still reads as a cog at 12 px.
+-->
+<style>
+	html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; }
+	svg { display: block; }
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="-128 -128 256 256">
+	<mask id="hole">
+		<rect x="-128" y="-128" width="256" height="256" fill="#fff"/>
+		<circle r="40" fill="#000"/>
+	</mask>
+	<g fill="#fff" mask="url(#hole)">
+		<circle r="86"/>
+		<g id="tooth"><path d="M-21 -120 L21 -120 L27 -78 L-27 -78 Z"/></g>
+		<use href="#tooth" transform="rotate(45)"/>
+		<use href="#tooth" transform="rotate(90)"/>
+		<use href="#tooth" transform="rotate(135)"/>
+		<use href="#tooth" transform="rotate(180)"/>
+		<use href="#tooth" transform="rotate(225)"/>
+		<use href="#tooth" transform="rotate(270)"/>
+		<use href="#tooth" transform="rotate(315)"/>
+	</g>
+</svg>
+</body>
+</html>

@@ -44,11 +44,6 @@ restart; `/reload` is enough otherwise). With the diagnostic log on, the log aft
 - A raid creature: it fills its slot in the Raids tab, not under Mobs; its card shows its
   rarity and "Lv 60 Humanoid" if the game gave a level. A PvP kill appears under the
   player's class with class, race and guild.
-- Mastery: the 10th claim of an ordinary mob shows "MASTERY: 1 STAR" with "+1" (+2 for an
-  elite) and a chat line; its row reads "1★ ×10" with a small accent-coloured star on the
-  text line.
-- A boss you already have: +25 again, no popup. A player claimed again on a later day: +3
-  once; the same day: nothing. A rare: +2 the same way.
 
 ## Hidden names (dungeons and raids)
 
@@ -87,11 +82,31 @@ restart; `/reload` is enough otherwise). With the diagnostic log on, the log aft
 ## Window
 
 - `/souldex` opens the window with the rank emblem, title, rank chip, totals, gear and ×,
-  and the six tabs; `/souldex`, Escape or × closes it. Drag it, `/reload`, reopen: same
+  and the six tabs; `/souldex`, Escape or × closes it. The gear is a flat cog in the
+  theme's muted header colour (not a grey metal icon), reads as a cog at window size 60%
+  and 160%, and turns white under the pointer.
+- Hover any row in a left or right list, a selected one too: it lightens a little and
+  its text, count and accent marker stay readable. Drag it, `/reload`, reopen: same
   place and tab.
 - Mobs: "All zones" first, then headers and places with counts; elites gold with a star,
   rares silver, bosses orange with a skull. The wheel scrolls; clicking a place keeps the
   left scroll and resets the right; a new claim moves neither.
+- Mobs folding: click "- EASTERN KINGDOMS": its places vanish and it reads "+ EASTERN
+  KINGDOMS"; click again to open. Fold one, `/reload`, reopen: still folded. Click a
+  place, then All zones: every mob on the right, folds unchanged. All zones again: every
+  header folded; again: every header open; again: your own folds back. Neither scroll
+  jumps on a fold.
+- Show menu (own Mobs tab): click Show: a menu under it lists All, Named, Rares, Rare
+  elites, Elites, Bosses, Mastered, Not mastered with counts that match the list for the
+  place on screen. Pick Named: rares, bosses and named creatures (Bellygrub, Hogger,
+  Ruklar the Trapper if claimed) stay, generic mobs go. Click Show again: the menu
+  closes. Right-click Show: steps back without the menu. The menu sits above the lists,
+  nothing shows through, and it closes on a tab switch or when typing in search.
+- Kinds: claim a name you already have as another kind (a normal Defias Pillager in
+  Westfall, then an elite one in The Deadmines): a new-soul popup with elite points,
+  two rows in All zones, each with its own count; the elite's card says Elite. Hover a
+  normal one: "Soul collected ×N" with the normal count only. With the log on, the log
+  has `rec known name, new kind`.
 - A mob's card slides in: tinted header, icon (the rank emblem, whole, for unknown
   types), name and line, points badge, flavour line with its bar, stars with "N / M to
   next star", the four cells, "« Back" bottom right. A boss and a rare have no stars. A
@@ -110,7 +125,7 @@ restart; `/reload` is enough otherwise). With the diagnostic log on, the log aft
 - Toolbar: search with two letters lists mobs, players and raid creatures; a result
   opens its card; Escape clears the box first, then closes the window; typing never
   triggers key bindings; `|` and `%` cause no error. Sort steps (right-click back) and is
-  kept after `/reload`; Show resets to All.
+  kept after `/reload`; Show resets to All when the window closes.
 - Drag the column line: "Drag to resize columns", more room for names up to a limit,
   kept after `/reload`, restored by Reset window. On a large dex (500+ mobs) no hitch.
 - The size grip: drag it to zoom 60%–160% with the top-left corner fixed; kept after
@@ -203,9 +218,15 @@ Two players on a packaged build, same realm.
 - While B browses A's dex, nothing shows in A's chat, even if B logs off mid-transfer.
 - During a lockdown, with the log on: `/console addonChatRestrictionsForced 1`,
   `/reload`, wait 15 s, `/console addonChatRestrictionsForced 0`, wait a minute,
-  `/reload`. The log shows the login `announce` with `sent ... result="failed"`, then an
-  `announce why="retry"` with `result="ok"` within a minute, and your own message back
-  (`result="own"`).
+  `/reload`. The log shows `announce held why="login"` and no `send` while locked, then
+  an `announce why="retry"` with `send ... locked=false` and `result="ok"` within a
+  minute, and your own message back (`result="own"`).
+- **New in this version:** A has added B. B runs `/console addonChatRestrictionsForced 1`
+  (or pulls a boss). With the log on, B's log shows `answer owed name="A"` within a
+  minute and no `send` lines; A's tab doesn't update. B turns it off with
+  `/console addonChatRestrictionsForced 0` (or the boss ends): within a minute A sees
+  B's current score, and B's log shows the `S` whisper to A with `result="ok"`. No red
+  "Interface action failed" appears for B at any point.
 
 ## PvP fights
 
@@ -249,6 +270,42 @@ With the diagnostic log on (`/souldex log on`), in the open world:
   creature's ID in `src/RaidData.lua`, for a boss and a trash mob.
 - In each Forever raid (open from 2026-12-09): `/dump GetInstanceInfo()` (first value the
   raid's name as listed, second `"raid"`, note the eighth, the instance ID). Claim a soul:
-  popup, listed under that raid, row `1 / ?`, still there after `/reload`. For each boss
+  popup, listed under that raid (not under Mobs > Raids), row `1 / ?`, still there after
+  `/reload`. Claim the same creature again: one row with `×2`, not two. For each boss
   and a few trash mobs note the name and the GUID's sixth field, and the boss achievement
   names: these fill `src/ForeverData.lua`.
+
+## Dungeon data
+
+- Inside The Deadmines, The Stockade and the Sunken Temple, `/run print(GetRealZoneText())`
+  must print exactly "The Deadmines", "The Stockade" and "The Temple of Atal'Hakkar", the
+  `zone` values in `src/DungeonData.lua`. If one differs, that dungeon's bosses score as
+  elites: report the printed text so the generator's zone can be fixed. Any other dungeon
+  you visit can be checked the same way against its `zone`.
+- Claim a hand-listed boss (one of The Seven in Blackrock Depths, or Hamhock in The
+  Stockade): popup "DUNGEON BOSS SOUL CLAIMED", +15.
+- On General Drakkisath in Upper Blackrock Spire, `/dump UnitClassification("target")`
+  shows `worldboss`, yet his claim popup is "DUNGEON BOSS SOUL CLAIMED" with +15, and a
+  second claim the same day adds nothing.
+
+## Points
+
+- First login with a dex that holds claims: one chat line "Points reworked: ..." with the
+  new score and rank; `/reload` does not print it again. A brand-new character does not
+  see it.
+- Claim a dungeon boss inside its dungeon (for example Lord Roccor in Blackrock Depths):
+  popup "DUNGEON BOSS SOUL CLAIMED", +15. Claiming the same name outside the dungeon is
+  an ordinary soul.
+- The next UTC day, claim that dungeon boss again: no popup, and the score rises by 10. A
+  second claim the same day adds nothing to the score but counts towards stars. A
+  player claimed again on a new day: +3; a rare: +10; a raid boss: +25 every claim.
+- The 5th claim of a new normal mob shows "MASTERY: 1 STAR" and "+2", with a chat line;
+  its row reads "1★ ×5" with a small accent-coloured star on the text line.
+- The trophy card of a mob with 12 or more stars fits 12 stars (and "+N" past them) at
+  popup-and-window size 60% and 160%. "N / M to next star" sits under the progress bar,
+  right-aligned, clear of the stars and of the four cells below it, also on a card whose
+  flavour line runs to three lines. A star that pays 25 or more plays the usual sound,
+  not the boss one; a new raid or world boss plays the boss sound.
+- The trophy card of a mob with 200 or more claims reads "N / M to next star" with M the
+  next multiple of 100 (a mob at 650 claims: 11 stars, "650 / 700 to next star"); the
+  star that lands there pays +50, or +250 for an elite, rare or dungeon boss.

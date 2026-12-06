@@ -3,7 +3,7 @@ describe("UI", function()
 		"CreateFrame", "UIParent", "UISpecialFrames", "GameFontNormal", "GameFontHighlightSmall",
 		"RAID_CLASS_COLORS", "SoulDexFrame", "SoulDexOptionsFrame", "date", "UnitName", "time", "LibStub",
 		"Settings", "SoulDexSettingsPanel",
-		"StaticPopupDialogs", "StaticPopup_Show", "IsInGuild", "GetCursorPosition",
+		"StaticPopupDialogs", "StaticPopup_Show", "IsInGuild", "GetCursorPosition", "GameTooltip",
 	}
 	local saved, created, ns
 
@@ -635,6 +635,36 @@ describe("UI", function()
 		assert.is_false(button("Reset").shown)
 	end)
 
+	it("a hovered row keeps its text: the hover fill is added to the row, not laid over it", function()
+		loadDb()
+		methods.SetBlendMode = function(self, mode) self.blend = mode end
+		ns.UI.toggle()
+		local row = find("Button", function(b) return rawget(b, "hover") ~= nil end)
+		assert.is_truthy(row)
+		assert.equal("ADD", row.hover.blend)
+		methods.SetBlendMode = nil
+	end)
+
+	it("the options gear is the addon's own cog, tinted by the theme and brighter under the pointer", function()
+		loadDb()
+		local tints = {}
+		methods.SetVertexColor = function(self, r, g, b) tints[self] = { r, g, b } end
+		methods.SetTexture = function(self, path) self.texture = path end
+		ns.UI.toggle()
+		local cog = find("Button", function(b) return rawget(b, "icon") ~= nil end)
+		local gear = cog.icon
+		assert.equal("Interface\\AddOns\\SoulDex\\art\\gear.tga", gear.texture)
+		assert.same({ ns.UIFormat.hexRGB("8a72b8") }, tints[gear])
+		ns.UI.setTheme("fel")
+		assert.same({ ns.UIFormat.hexRGB("76a050") }, tints[gear])
+		_G.GameTooltip = stub("GameTooltip")
+		cog.scripts.OnEnter(cog)
+		assert.same({ ns.UIFormat.hexRGB("ffffff") }, tints[gear])
+		cog.scripts.OnLeave(cog)
+		assert.same({ ns.UIFormat.hexRGB("76a050") }, tints[gear])
+		methods.SetVertexColor, methods.SetTexture = nil, nil
+	end)
+
 	it("the theme steps, is saved and repaints what is already drawn", function()
 		local db = loadDb()
 		local borders = {}
@@ -992,14 +1022,20 @@ describe("UI", function()
 		assert.equal("Sort: A\226\128\147Z", toolButton("Sort:").label.text)
 	end)
 
-	it("the Show button steps, and resets when the window closes", function()
+	it("the Show button opens a menu with counts, picks, steps back, and resets when the window closes", function()
 		loadDb()
 		ns.UI.toggle()
 		ns.UI.selectTab("Mobs")
 		local show = toolButton("Show:")
 		assert.equal("Show: All", show.label.text)
 		show.scripts.OnClick(show, "LeftButton")
-		assert.equal("Show: Rare and elite", show.label.text)
+		local elites = find("Button", function(f) return f.value == "elite" end)
+		assert.is_truthy(elites)
+		assert.is_truthy(shownRow("Elites"))
+		elites.scripts.OnClick(elites)
+		assert.equal("Show: Elites", show.label.text)
+		show.scripts.OnClick(show, "RightButton")
+		assert.equal("Show: Rare elites", show.label.text)
 		local frame = _G.SoulDexFrame
 		frame:Hide()
 		frame.scripts.OnHide(frame)
@@ -1134,14 +1170,77 @@ describe("UI", function()
 		assert.is_truthy(shownRow("Wolf"))
 	end)
 
+	it("folds a continent from its header and saves it", function()
+		local db = loadDb()
+		ns.dex:recordMob({ name = "Kolkar", classification = "normal" },
+			{ time = 1000, zone = "The Barrens", group = "Kalimdor" })
+		ns.UI.toggle()
+		ns.UI.selectTab("Mobs")
+		assert.is_truthy(shownRow("Elwynn Forest"))
+		local header = find("Button", function(f)
+			return type(f.value) == "table" and f.value.fold == "Eastern Kingdoms"
+		end)
+		header.scripts.OnClick(header)
+		assert.is_nil(shownRow("Elwynn Forest"))
+		assert.is_truthy(shownRow("+ EASTERN KINGDOMS"))
+		assert.is_truthy(shownRow("The Barrens"))
+		assert.is_true(db.window.folds["Eastern Kingdoms"])
+		header.scripts.OnClick(header)
+		assert.is_truthy(shownRow("Elwynn Forest"))
+		assert.is_nil(db.window.folds["Eastern Kingdoms"])
+	end)
+
+	it("All zones lists everything, then closes all, opens all, and gives back your folds", function()
+		local db = loadDb()
+		ns.dex:recordMob({ name = "Kolkar", classification = "normal" },
+			{ time = 1000, zone = "The Barrens", group = "Kalimdor" })
+		db.window.folds = { Kalimdor = true }
+		ns.UI.toggle()
+		ns.UI.selectTab("Mobs")
+		local zone = find("Button", function(f) return f.value == "Elwynn Forest" end)
+		zone.scripts.OnClick(zone)
+		local all = find("Button", function(f) return f.value == ns.Browse.ALL end)
+		all.scripts.OnClick(all)
+		assert.is_truthy(shownRow("Elwynn Forest"))
+		assert.is_nil(shownRow("The Barrens"))
+		assert.is_truthy(shownRow("Kolkar"))
+		all.scripts.OnClick(all)
+		assert.is_nil(shownRow("Elwynn Forest"))
+		assert.is_nil(shownRow("The Barrens"))
+		all.scripts.OnClick(all)
+		assert.is_truthy(shownRow("Elwynn Forest"))
+		assert.is_truthy(shownRow("The Barrens"))
+		all.scripts.OnClick(all)
+		assert.is_truthy(shownRow("Elwynn Forest"))
+		assert.is_nil(shownRow("The Barrens"))
+		assert.same({ Kalimdor = true }, db.window.folds)
+	end)
+
+	it("a header click during Close all keeps the rest closed", function()
+		local db = loadDb()
+		ns.dex:recordMob({ name = "Kolkar", classification = "normal" },
+			{ time = 1000, zone = "The Barrens", group = "Kalimdor" })
+		ns.UI.toggle()
+		ns.UI.selectTab("Mobs")
+		local all = find("Button", function(f) return f.value == ns.Browse.ALL end)
+		all.scripts.OnClick(all)
+		local header = find("Button", function(f)
+			return type(f.value) == "table" and f.value.fold == "Kalimdor"
+		end)
+		header.scripts.OnClick(header)
+		assert.is_truthy(shownRow("The Barrens"))
+		assert.is_nil(shownRow("Elwynn Forest"))
+		assert.same({ ["Eastern Kingdoms"] = true }, db.window.folds)
+	end)
+
 	it("says so when the Show choice leaves nothing", function()
 		loadDb()
 		ns.UI.toggle()
 		ns.UI.selectTab("Mobs")
 		local show = toolButton("Show:")
-		show.scripts.OnClick(show, "LeftButton")
+		show.scripts.OnClick(show, "RightButton")
 		assert.is_nil(shownRow("Nothing here matches."))
-		show.scripts.OnClick(show, "LeftButton")
+		show.scripts.OnClick(show, "RightButton")
 		assert.is_truthy(shownRow("Nothing here matches."))
 	end)
 
@@ -1376,7 +1475,7 @@ describe("UI", function()
 		local sort, show = toolButton("Sort:"), toolButton("Show:")
 		sort.scripts.OnClick(sort, "LeftButton")
 		assert.equal(2, cards.n)
-		show.scripts.OnClick(show, "LeftButton")
+		show.scripts.OnClick(show, "RightButton")
 		ns.UI.refresh()
 		assert.equal(2, cards.n)
 	end)
