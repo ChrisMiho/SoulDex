@@ -483,13 +483,20 @@ repaints and redraws. Rarity, class, browse-blue and amber are hex on purpose.
 
 ## Popup effects
 
-The new-soul popup can play the **Capture** arrival (`db.settings.arrival`) and carry
-**drifting motes** (`db.settings.motes`). `ToastFx` decides everything about them (which
-rank gets what, every timing, and at time `t` where each light, ember and mote is, how
-large and bright the glow, flare and ghost are, where the bright edge is and how strong
-the inside-edge glow is) in bar space: 330 × 54, origin top-left, y downward, the
-emblem's centre at (31, 27). `ToastDraw` only asks `ToastFx` and places textures;
-`Toast` runs the clock.
+The new-soul popup can play an arrival (`db.settings.arrival`: **Capture**, **Cast and
+reel**, **Trace and pull** or **Vortex**) and carry **drifting motes**
+(`db.settings.motes`). `ToastFx` decides everything about them (which rank gets what,
+every timing, and at time `t` where each part is, how large and how bright) in bar
+space: 330 × 54, origin top-left, y downward, the emblem's centre at (31, 27).
+`ToastDraw` only asks `ToastFx` and places textures; `Toast` runs the clock.
+
+**Plans are data.** `ToastFx.plan(arrival, rank, showing)` returns a table describing one
+arrival at one rank: the common fields (`kind`, `rank`, `emblemIn`, `open`, `openTime`,
+`done`) and only the parts that arrival has (`tile`, `linear`, `edge`, `embers`,
+`innerGlow`, `glowSize`, `sparks`, `ring`, `wash`, `tracer`, `arcs` with `turn` and
+`arcAlpha`). Each `ToastFx.…At` function answers nil for a plan without its part, so
+`ToastDraw.update` draws every part for every plan and hides a part on nil; neither
+`ToastDraw` nor `Toast` looks at `plan.kind`. `Toast.state().arrival` reports it.
 
 **Frame structure of the new-soul popup:**
 
@@ -500,29 +507,64 @@ emblem's centre at (31, 27). `ToastDraw` only asks `ToastFx` and places textures
   glow. The glow is wider than the bar is tall and passes into the rank-up bar's space,
   so it sits on its own low level; the rank-up frame is set one level above `holder`,
   which keeps the glow beneath it.
-- `holder.reveal`: clips its children. Its width is `330 × ToastFx.openAt(plan, t)`, so
-  the bar unrolls left to right. A frame or texture can't be 0 px wide, so it is hidden
-  while the bar is closed.
+- `holder.reveal`: clips its children. Its width is `ToastFx.revealAt(plan, t)`, so the
+  bar unrolls left to right. A frame or texture can't be 0 px wide, so it is hidden
+  while `revealAt` is nil (the bar closed). For a plan with a `tile` (Cast and reel,
+  Trace and pull) it is 54 px wide from `t = 0`, so the emblem's square tile shows first
+  and the bar unrolls from its right side.
 - `holder.body`: the backdrop frame with the popup's textures and text, 330 × 54,
   anchored to `holder` (not to `reveal`), so it stays put while `reveal` uncovers it.
   `holder.icon`, `.title`, `.name` and the rest point at `body`'s parts.
 - `holder.ghost`: the bare emblem at the emblem's place on `holder`, scaled in as
   `ToastFx.ghostAt` says, shown until the bar is fully open (then `body`'s own emblem is
   in the same place).
-- Lights, the glow's white core (the flare) and the ghost are textures on `holder`.
-  The bright unrolling edge is on a child frame one level above `body`, so both sides
-  of it glow over the bar instead of half of it being covered. Embers, motes and the
-  rank 7+ inside-edge glow are on `body` below its text, so they are clipped with it.
+- The glow's white core (the flare) and the ghost are textures on `holder`.
+- `front`: a child frame one level above `body`, not clipped. It holds the bright
+  unrolling edge and its core, so both sides of the edge glow over the bar instead of
+  half of it being covered, and the lights, so Capture's lights can fly in from beyond
+  the bar's right end and the soul that Cast and reel and Trace and pull pull back
+  crosses the open bar over it rather than under its opaque backdrop.
+- `holder.clip`: a child frame at the same level as `front` that clips its children to
+  the bar's 330 × 54. It holds the parts that must stay inside the bar: the ring (which
+  grows to about 260 px across around the emblem), the two sparks (one sits at the bar's
+  right end), the two tracers (whose tails start left of the tile) and the arcs.
+- Embers, motes, the rank 7+ inside-edge glow and the wash are on `body` below its text,
+  so they are clipped with it.
+
+**Parts of the newer arrivals**, each drawn from its `ToastFx` answer:
+
+- Sparks (`sparkAt(plan, 1 | 2, t)`): two untinted `glow.tga` textures on `holder.clip`,
+  centred at the given point and size.
+- Ring (`ringAt`): one tinted `ring.tga` on `holder.clip`, centred on the emblem. The
+  file's circle has radius 28 of 64, so the texture is drawn `size × 64 / 56` px across
+  and the visible circle is the `size` `ToastFx` gives.
+- Wash (`washAt`): one flat colour texture on `body` (layer `BORDER`, under the emblem and
+  the text) inside the 1 px border, `ADD`-blended. It is tinted by `SetColorTexture` with
+  the soul's colour at each start rather than by `SetVertexColor`.
+- Tracers (`tracerAt`): two tinted `light.tga` streaks plus two untinted heads a quarter
+  of the length, on `holder.clip`, 2 px tall, centred on the top border (y = 0.5) and the
+  bottom border (y = 53.5). They use the lights' row crop mirrored left to right
+  (`SetTexCoord(1, 0, …)`), so the bright end leads to the right, and each tracer's right
+  end is at the x `tracerAt` gives.
+- Arcs (`arcsAt`): four tinted `arc.tga` textures on `holder.clip`, each 50 × 50 centred
+  on the emblem (the visible circle about 44 px across, just outside the 38 px emblem).
+  Arcs 1 to `count` are shown, arc `i` turned with `SetRotation(angle + (i - 1) × 2π /
+  count)`; the rest are hidden. They keep turning through the hold and fade with the
+  popup's alpha, and are hidden when the popup hides.
 
 **Textures** are made once per popup (32 lights with 32 heads, 24 embers and 16 motes,
-the most any rank needs) and reused; each start hides them all first, and the
-per-frame drawing creates no tables. They are white files in `art/fx/` drawn with `ADD`
-blending and tinted with `SetVertexColor` in the popup's title colour (`Toast.accent`'s
-second value: the soul's colour, the theme's `TITLE` for an ordinary mob, the accent for
-a mastery star). Bright cores stay white: the flare, each light's head and the edge's
-core. `light.tga` holds the streak in rows 29 to 34 with the bright head at the left, so
-it is cropped to those rows and travels left head first without rotating; each light is
-the tinted streak plus an untinted copy a quarter of its length at the same leading end.
+the most any rank needs, plus the sparks, ring, wash, tracers and arcs) and reused; each
+start hides them all first, and the per-frame drawing creates no tables. They are white
+files in `art/fx/` drawn with `ADD` blending and tinted with `SetVertexColor` in the
+popup's title colour (`Toast.accent`'s second value: the soul's colour, the theme's
+`TITLE` for an ordinary mob, the accent for a mastery star). Bright cores stay white: the
+flare, each light's and tracer's head, the sparks and the edge's core. `light.tga` holds
+the streak in rows 29 to 34 with the bright head at the left, so it is cropped to those
+rows and travels left head first without rotating, the soul pulled back by Cast and reel
+and Trace and pull included; each light is the tinted streak plus an untinted copy a
+quarter of its length at the same leading end. `ring.tga` is a thin circle and `arc.tga`
+one arc of the same circle, about 100 degrees, centred on the top, so rotating it about
+its centre sweeps the arc round the circle.
 `edge.tga` is cropped to columns 19 to 45, a core about 5 columns wide, so the tinted bar
 is drawn 26/5 times the plan's edge width; an untinted crop of columns 30 to 38 (8/5
 times the width) lies on it as the white core. The inside-edge glow uses the same file
@@ -532,8 +574,11 @@ about half the texture.
 
 **Timeline.** Without an arrival the popup runs as it always has: 0.3 s slide and fade-in,
 the band of light, 4 s hold, 0.5 s fade. With one there is no slide and no band of
-light, the alpha is 1 from the start, and the 4 s hold starts at `ToastFx.holdStart`
-(when the bar is fully open), followed by the same fade. Motes run from the moment the
+light; until the hold starts the popup's alpha is `ToastFx.alphaAt(plan, t)` (1 from the
+start for Capture and Vortex, rising over `emblemIn` as the tile pops in for Cast and
+reel and Trace and pull), and the 4 s hold starts at `ToastFx.holdStart` (the plan's
+`done`: the bar fully open, or the pulled-back soul landing in the emblem), followed by
+the same fade. Motes run from the moment the
 popup is shown, under either timeline.
 
 **A second popup while one is on screen** (arriving, holding or fading) replaces the text,
@@ -547,16 +592,21 @@ it comes seconds after another; a sample has no name to read. `Capture` does not
 it, so real claims keep the rule above.
 
 **Edge glow and embers.** The bar opens on an ease-out, `open = 1 - (1 - f)²` with `f`
-the share of `openTime` gone. An ember at `x` is born when the edge reaches it: `ToastFx`
-inverts the same ease (`f = 1 - √(1 - x / 330)`), so embers leave the edge rather than
-trail it. The rank 7+ inside-edge glow starts at `ToastFx.holdStart` (bar fully open),
-rises to full in 0.1 s and fades out over 0.3 s; while the bar is still unrolling most of
-the inside edge is clipped, so a glow then would not be seen.
+the share of `openTime` gone (a plan marked `linear`, Trace and pull, opens at an even
+pace so its fill keeps up with the tracers). An ember at `x` is born when the edge
+reaches it: `ToastFx` inverts the same ease (`f = 1 - √(1 - x / 330)`, measured from the
+tile's right side for a plan with a `tile`), so embers leave the edge rather than trail
+it. The rank 7+ inside-edge glow starts at `ToastFx.holdStart`, rises to full in 0.1 s
+and fades out over 0.3 s; while the bar is still unrolling most of the inside edge is
+clipped, so a glow then would not be seen.
 
 **Fallback.** `ToastDraw.supported` returns false and a fixed reason when the frame has
-no `SetClipsChildren` ("no clipping"), a texture has no `SetBlendMode` ("no blending") or
-the effect textures were never made ("not attached"); when an arrival or motes were
-asked for, the popup is then plain with no effects. Every `ToastDraw` call runs under
+no `SetClipsChildren` ("no clipping"), a texture has no `SetBlendMode` ("no blending"),
+the effect textures were never made ("not attached"), or the plan has `arcs` (Vortex)
+and a texture has no `SetRotation` ("no rotation"); when an arrival or motes were asked
+for, the popup is then plain with no effects. `Toast` passes the plan to
+`ToastDraw.supported`, so only an arrival with arcs needs rotation: Capture, Cast and
+reel, Trace and pull and motes alone still play on a client that cannot rotate. Every `ToastDraw` call runs under
 `pcall` from `Toast`; a failure stops the effects and leaves the bar open on the plain
 timeline, so no error escapes `Toast.show` or `OnUpdate`. The rank-up popup has no
 effects and keeps the plain timeline.

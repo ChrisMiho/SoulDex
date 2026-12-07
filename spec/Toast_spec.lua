@@ -23,6 +23,8 @@ describe("Toast", function()
 		SetBlendMode = function(self, mode) self.blend = mode end,
 		SetVertexColor = function(self, r, g, b) self.vertex = { r, g, b } end,
 		SetTexture = function(self, file) self.file = file end,
+		SetRotation = function(self, angle) self.rotation = angle end,
+		SetColorTexture = function(self, r, g, b, a) self.color = { r, g, b, a } end,
 	}
 	Stub.__index = function(_, key)
 		if missing[key] then
@@ -32,7 +34,11 @@ describe("Toast", function()
 	end
 	local function stub(kind)
 		local s = setmetatable({ kind = kind, shown = true, scripts = {} }, Stub)
-		s.CreateTexture = function() return stub("Texture") end
+		s.CreateTexture = function(self)
+			local tex = stub("Texture")
+			tex.parent = self
+			return tex
+		end
 		s.CreateFontString = function() return stub("FontString") end
 		return s
 	end
@@ -296,6 +302,242 @@ describe("Toast", function()
 		ns.db.settings.motes = false
 		ns.Toast.show(result, info, ctx, "ffd25a", "emblem", 8)
 		assert.equal(0, ns.Toast.state().motes)
+	end)
+
+	local KINDS = { "reel", "trace", "vortex" }
+
+	local function newParts(d)
+		local all = { d.ring, d.wash }
+		for _, list in ipairs({ d.sparks, d.tracers, d.tracerHeads, d.arcs }) do
+			for _, tex in ipairs(list) do
+				all[#all + 1] = tex
+			end
+		end
+		return all
+	end
+
+	local function anyShown(list)
+		for _, tex in ipairs(list) do
+			if tex.shown then
+				return true
+			end
+		end
+		return false
+	end
+
+	for _, kind in ipairs(KINDS) do
+		it("plays " .. kind .. " at rank 8 and holds 4 s after it is done", function()
+			ns.db.settings.arrival = kind
+			ns.Toast.show(result, info, ctx, "ffd25a", "emblem", 8)
+			local s = ns.Toast.state()
+			assert.equal(kind, s.arrival)
+			near(ns.ToastFx[kind](8).done, s.holdStart)
+			run(holder(), s.holdStart + 3.9)
+			assert.is_true(ns.Toast.state().shown)
+			run(holder(), 0.8)
+			assert.is_false(ns.Toast.state().shown)
+		end)
+	end
+
+	it("plays every arrival at every rank from 2 to 8 without a fallback", function()
+		for _, kind in ipairs({ "capture", "reel", "trace", "vortex" }) do
+			ns.db.settings.arrival = kind
+			for rank = 2, 8 do
+				ns.Toast.show(result, info, ctx, "ffd25a", "emblem", rank, true)
+				local s = ns.Toast.state()
+				assert.equal(kind, s.arrival)
+				run(holder(), s.holdStart + 4.6)
+				s = ns.Toast.state()
+				assert.is_nil(s.failed, kind .. " " .. rank .. ": " .. tostring(s.failed))
+				assert.is_false(s.shown)
+				assert.is_false(anyShown(newParts(holder().draw)))
+			end
+		end
+	end)
+
+	it("starts Cast and reel as the emblem's tile, fading in", function()
+		ns.db.settings.arrival = "reel"
+		ns.Toast.show(result, info, ctx, "ffd25a", "emblem", 8)
+		assert.is_true(holder().reveal.shown)
+		assert.equal(54, holder().reveal.w)
+		assert.equal(0, holder().alpha)
+		run(holder(), 0.1)
+		assert.is_true(holder().alpha > 0 and holder().alpha < 1)
+		near(0.5, holder().alpha)
+		assert.is_false(holder().ghost.shown)
+		assert.is_true(holder().reveal.shown)
+		run(holder(), 0.2)
+		assert.equal(1, holder().alpha)
+		assert.is_true(holder().reveal.w > 54)
+	end)
+
+	it("sparks, rings and washes Cast and reel's hit in the soul's colour inside the bar", function()
+		ns.db.settings.arrival = "reel"
+		ns.Toast.show(result, info, ctx, "ffd25a", "emblem", 8)
+		run(holder(), 1.4)
+		local d, t, plan = holder().draw, holder().t, ns.ToastFx.reel(8)
+		local gold = { ns.UIFormat.hexRGB("ffd25a") }
+		local size, alpha = ns.ToastFx.ringAt(plan, t)
+		assert.is_true(d.ring.shown)
+		near(size * 64 / 56, d.ring.w)
+		near(size * 64 / 56, d.ring.h)
+		near(alpha, d.ring.alpha)
+		assert.same({ "CENTER", holder(), "TOPLEFT", 31, -27 }, d.ring.point)
+		assert.same(gold, d.ring.vertex)
+		assert.equal(holder().clip, d.ring.parent)
+		assert.is_true(holder().clip.clips)
+		assert.equal("ADD", d.ring.blend)
+		assert.is_true(d.wash.shown)
+		near(ns.ToastFx.washAt(plan, t), d.wash.alpha)
+		assert.equal(holder().body, d.wash.parent)
+		assert.same(gold, { d.wash.color[1], d.wash.color[2], d.wash.color[3] })
+		local x, y, across, bright = ns.ToastFx.sparkAt(plan, 2, t)
+		assert.is_true(d.sparks[2].shown)
+		assert.same({ "CENTER", holder(), "TOPLEFT", x, -y }, d.sparks[2].point)
+		near(across, d.sparks[2].w)
+		near(bright, d.sparks[2].alpha)
+		assert.same({ 1, 1, 1 }, d.sparks[2].vertex)
+		assert.is_false(d.sparks[1].shown)
+		assert.is_false(anyShown(d.tracers))
+		assert.is_false(anyShown(d.arcs))
+	end)
+
+	it("pulls Cast and reel's soul back over the open bar, not under it", function()
+		ns.db.settings.arrival = "reel"
+		ns.Toast.show(result, info, ctx, "ffd25a", "emblem", 8)
+		run(holder(), 0.8)
+		local soul = holder().draw.lights[1]
+		local x, y, alpha = ns.ToastFx.lightAt(holder().draw.fx.lights[1], holder().t)
+		assert.is_true(holder().reveal.shown)
+		assert.equal(330, holder().reveal.w)
+		assert.is_true(soul.shown)
+		assert.same({ "LEFT", holder(), "TOPLEFT", x, -y }, soul.point)
+		near(alpha, soul.alpha)
+		assert.is_true(soul.parent:GetFrameLevel() > holder().body:GetFrameLevel())
+	end)
+
+	it("runs Trace and pull's two tracers along the borders, bright end first", function()
+		ns.db.settings.arrival = "trace"
+		ns.Toast.show(result, info, ctx, "ffd25a", "emblem", 8)
+		run(holder(), 0.45)
+		local d, t = holder().draw, holder().t
+		local x, length, alpha = ns.ToastFx.tracerAt(ns.ToastFx.trace(8), t)
+		local gold = { ns.UIFormat.hexRGB("ffd25a") }
+		for i, row in ipairs({ 0.5, 53.5 }) do
+			local tracer, head = d.tracers[i], d.tracerHeads[i]
+			assert.is_true(tracer.shown and head.shown)
+			assert.same({ "RIGHT", holder(), "TOPLEFT", x, -row }, tracer.point)
+			assert.same({ "RIGHT", holder(), "TOPLEFT", x, -row }, head.point)
+			near(length, tracer.w)
+			near(length * 0.25, head.w)
+			assert.equal(2, tracer.h)
+			near(alpha, tracer.alpha)
+			assert.same(gold, tracer.vertex)
+			assert.same({ 1, 1, 1 }, head.vertex)
+		end
+		assert.is_false(d.ring.shown)
+		assert.is_false(d.wash.shown)
+		run(holder(), 1)
+		assert.is_false(anyShown(d.tracers))
+		assert.is_false(anyShown(d.tracerHeads))
+	end)
+
+	it("turns Vortex's arcs through the hold and hides them with the popup", function()
+		ns.db.settings.arrival = "vortex"
+		ns.Toast.show(result, info, ctx, "ffd25a", "emblem", 8)
+		run(holder(), 2)
+		local arcs = holder().draw.arcs
+		local gold = { ns.UIFormat.hexRGB("ffd25a") }
+		local before = {}
+		for i = 1, 4 do
+			assert.is_true(arcs[i].shown)
+			assert.equal(50, arcs[i].w)
+			assert.equal(50, arcs[i].h)
+			assert.same({ "CENTER", holder(), "TOPLEFT", 31, -27 }, arcs[i].point)
+			assert.same(gold, arcs[i].vertex)
+			before[i] = arcs[i].rotation
+			for j = 1, i - 1 do
+				assert.is_true(math.abs(before[i] - before[j]) > 0.1)
+			end
+		end
+		near(math.pi / 2, math.abs(before[2] - before[1]))
+		run(holder(), 0.5)
+		for i = 1, 4 do
+			assert.is_true(arcs[i].shown)
+			assert.is_true(math.abs(arcs[i].rotation - before[i]) > 0.1)
+		end
+		run(holder(), 3.6)
+		assert.is_false(ns.Toast.state().shown)
+		assert.is_false(anyShown(arcs))
+	end)
+
+	it("shows only as many arcs as the rank has", function()
+		ns.db.settings.arrival = "vortex"
+		ns.Toast.show(result, info, ctx, "ffd25a", "emblem", 5)
+		run(holder(), 1)
+		local arcs = holder().draw.arcs
+		assert.is_true(arcs[1].shown and arcs[2].shown and arcs[3].shown)
+		assert.is_false(arcs[4].shown)
+		near(2 * math.pi / 3, math.abs(arcs[2].rotation - arcs[1].rotation))
+	end)
+
+	it("is plain with a reason where textures cannot rotate, for Vortex only", function()
+		missing.SetRotation = true
+		ns.db.settings.arrival = "vortex"
+		assert.has_no.errors(function() ns.Toast.show(result, info, ctx, "ffd25a", "emblem", 8) end)
+		local s = ns.Toast.state()
+		assert.equal("plain", s.arrival)
+		assert.equal("no rotation", s.failed)
+		assert.is_true(holder().reveal.shown)
+		assert.equal(330, holder().reveal.w)
+		for _, kind in ipairs({ "capture", "reel", "trace" }) do
+			ns.db.settings.arrival = kind
+			ns.Toast.show(result, info, ctx, "ffd25a", "emblem", 8, true)
+			assert.equal(kind, ns.Toast.state().arrival)
+			assert.is_nil(ns.Toast.state().failed)
+		end
+		ns.db.settings.arrival = "plain"
+		ns.db.settings.motes = true
+		ns.Toast.show(result, info, ctx, "ffd25a", "emblem", 8, true)
+		assert.equal(16, ns.Toast.state().motes)
+		assert.is_nil(ns.Toast.state().failed)
+	end)
+
+	it("hides every arrival's effects when a real soul replaces it", function()
+		for _, kind in ipairs(KINDS) do
+			ns.db.settings.arrival = kind
+			ns.Toast.show(result, info, ctx, "ffd25a", "emblem", 8, true)
+			run(holder(), 0.6)
+			local d = holder().draw
+			assert.is_true(anyShown(newParts(d)), kind .. " showed nothing to hide")
+			ns.Toast.show(result, { name = "Wolf" }, ctx, nil, "emblem", 8)
+			assert.equal("plain", ns.Toast.state().arrival)
+			assert.is_false(anyShown(newParts(d)), kind)
+			assert.is_false(anyShown(d.lights))
+		end
+		ns.db.settings.arrival = "reel"
+		ns.Toast.show(result, info, ctx, "ffd25a", "emblem", 8, true)
+		run(holder(), 1.2)
+		local d = holder().draw
+		assert.is_true(d.ring.shown and d.wash.shown)
+		ns.Toast.show(result, { name = "Wolf" }, ctx, nil, "emblem", 8)
+		assert.is_false(d.ring.shown)
+		assert.is_false(d.wash.shown)
+		assert.equal(330, holder().reveal.w)
+	end)
+
+	it("leaves nothing of the last sample on screen when the next one starts", function()
+		ns.db.settings.arrival = "vortex"
+		ns.Toast.show(result, info, ctx, "ffd25a", "emblem", 8, true)
+		run(holder(), 1)
+		local arcs = holder().draw.arcs
+		assert.is_true(anyShown(arcs))
+		ns.db.settings.arrival = "reel"
+		ns.Toast.show(result, info, ctx, "ffd25a", "emblem", 8, true)
+		assert.equal("reel", ns.Toast.state().arrival)
+		assert.is_false(anyShown(arcs))
+		run(holder(), 0.1)
+		assert.is_false(anyShown(arcs))
 	end)
 
 	it("scales every effect with the popup", function()

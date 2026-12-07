@@ -183,6 +183,8 @@ local function tick(self, elapsed)
 			self:Hide()
 			return
 		end
+	elseif run.plan and t < hold then
+		alpha = ns.ToastFx.alphaAt(run.plan, t)
 	end
 	local s = (t - SLIDE_IN) / SHINE_TIME
 	if not run.plan and s >= 0 and s <= 1 then
@@ -311,7 +313,7 @@ local function launch(frame, emblem, rank, showing)
 	if not plan and not motesOn then
 		return false
 	end
-	local supported, refusal = Draw.supported(frame)
+	local supported, refusal = Draw.supported(frame, plan)
 	if not supported then
 		return false, refusal
 	end
@@ -342,7 +344,7 @@ local function begin(frame, emblem, rank, showing)
 		run.drawing, run.plan, run.motes = true, plan, count or 0
 		run.arrival = plan and plan.kind or "plain"
 		if plan then
-			frame:SetAlpha(1)
+			frame:SetAlpha(ns.ToastFx.alphaAt(plan, 0))
 		end
 	end
 end

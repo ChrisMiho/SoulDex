@@ -3,7 +3,7 @@ local addonName, ns = ...
 local ToastDraw = {}
 ns.ToastDraw = ToastDraw
 
-local WIDTH, HEIGHT = 330, 54
+local HEIGHT = 54
 local EMBLEM_X, EMBLEM_Y, EMBLEM_SIZE = 31, 27, 38
 local LIGHTS, EMBERS, MOTES = 32, 24, 16
 local EMBER_SIZE, SPOT_SPREAD = 4, 2
@@ -13,6 +13,10 @@ local INNER_WIDTH = 10
 local LIGHT_TOP, LIGHT_BOTTOM = 29 / 64, 35 / 64
 local EDGE_LEFT, EDGE_RIGHT, EDGE_CORE = 19 / 64, 45 / 64, 34 / 64
 local CORE_LEFT, CORE_RIGHT = 30 / 64, 38 / 64
+local SPARKS, TRACERS, ARCS = 2, 2, 4
+local ARC_SIZE, RING_SPAN = 50, 64 / 56
+local TRACER_HEIGHT = 2
+local TRACER_ROWS = { 0.5, HEIGHT - 0.5 }
 
 local function path(file)
 	return "Interface\\AddOns\\" .. addonName .. "\\art\\fx\\" .. file .. ".tga"
@@ -49,8 +53,8 @@ end
 
 local function textures(holder)
 	local d = holder.draw
-	local all = { d.glow, d.flare, d.edge, d.core, holder.ghost }
-	for _, list in ipairs({ d.lights, d.heads, d.embers, d.motes, d.inner }) do
+	local all = { d.glow, d.flare, d.edge, d.core, d.ring, d.wash, holder.ghost }
+	for _, list in ipairs({ d.lights, d.heads, d.embers, d.motes, d.inner, d.sparks, d.tracers, d.tracerHeads, d.arcs }) do
 		for _, tex in ipairs(list) do
 			all[#all + 1] = tex
 		end
@@ -82,7 +86,7 @@ local function innerEdges(body)
 	return { left, right, top, bottom }
 end
 
-function ToastDraw.supported(frame)
+function ToastDraw.supported(frame, plan)
 	if type(frame) ~= "table" or type(frame.ghost) ~= "table" then
 		return false, "not attached"
 	end
@@ -92,7 +96,46 @@ function ToastDraw.supported(frame)
 	if type(frame.ghost.SetBlendMode) ~= "function" then
 		return false, "no blending"
 	end
+	if type(plan) == "table" and plan.arcs and type(frame.ghost.SetRotation) ~= "function" then
+		return false, "no rotation"
+	end
 	return true
+end
+
+local function washTexture(body)
+	local wash = body:CreateTexture(nil, "BORDER", nil, 6)
+	wash:SetPoint("TOPLEFT", 1, -1)
+	wash:SetPoint("BOTTOMRIGHT", -1, 1)
+	wash:SetColorTexture(1, 1, 1)
+	if wash.SetBlendMode then
+		wash:SetBlendMode("ADD")
+	end
+	wash:Hide()
+	return wash
+end
+
+local function attachInside(d, holder, body)
+	local clip = CreateFrame("Frame", nil, holder)
+	clip:SetAllPoints(holder)
+	clip:SetFrameLevel(body:GetFrameLevel() + 1)
+	if clip.SetClipsChildren then
+		clip:SetClipsChildren(true)
+	end
+	holder.clip = clip
+	d.ring = effect(clip, "ring", "OVERLAY")
+	d.arcs = pool(clip, ARCS, "arc", "OVERLAY")
+	d.tracers = pool(clip, TRACERS, "light", "OVERLAY", 1)
+	d.tracerHeads = pool(clip, TRACERS, "light", "OVERLAY", 2)
+	for i = 1, TRACERS do
+		d.tracers[i]:SetTexCoord(1, 0, LIGHT_TOP, LIGHT_BOTTOM)
+		d.tracerHeads[i]:SetTexCoord(1, 0, LIGHT_TOP, LIGHT_BOTTOM)
+		d.tracerHeads[i]:SetVertexColor(1, 1, 1)
+	end
+	d.sparks = pool(clip, SPARKS, "glow", "OVERLAY", 3)
+	for _, tex in ipairs(d.sparks) do
+		tex:SetVertexColor(1, 1, 1)
+	end
+	d.wash = washTexture(body)
 end
 
 function ToastDraw.attach(holder, body)
@@ -116,8 +159,8 @@ function ToastDraw.attach(holder, body)
 	d.flare:SetVertexColor(1, 1, 1)
 	holder.ghost = holder:CreateTexture(nil, "ARTWORK")
 	holder.ghost:Hide()
-	d.lights = pool(holder, LIGHTS, "light", "OVERLAY")
-	d.heads = pool(holder, LIGHTS, "light", "OVERLAY", 1)
+	d.lights = pool(front, LIGHTS, "light", "OVERLAY", 2)
+	d.heads = pool(front, LIGHTS, "light", "OVERLAY", 3)
 	for i = 1, LIGHTS do
 		d.lights[i]:SetTexCoord(0, 1, LIGHT_TOP, LIGHT_BOTTOM)
 		d.heads[i]:SetTexCoord(0, 1, LIGHT_TOP, LIGHT_BOTTOM)
@@ -127,6 +170,7 @@ function ToastDraw.attach(holder, body)
 	d.embers = pool(body, EMBERS, "glow", "ARTWORK", 3)
 	d.motes = pool(body, MOTES, "glow", "ARTWORK", 2)
 	d.inner = innerEdges(body)
+	attachInside(d, holder, body)
 	holder.draw = d
 end
 
@@ -151,11 +195,12 @@ function ToastDraw.start(holder, plan, hex, rank, motesOn)
 		fx.motes = Fx.moteList(rank, math.random)
 	end
 	local r, g, b = ns.UIFormat.hexRGB(hex)
-	for _, list in ipairs({ { d.glow, d.edge }, d.lights, d.embers, d.motes, d.inner }) do
+	for _, list in ipairs({ { d.glow, d.edge, d.ring }, d.lights, d.embers, d.motes, d.inner, d.tracers, d.arcs }) do
 		for _, tex in ipairs(list) do
 			tex:SetVertexColor(r, g, b)
 		end
 	end
+	d.wash:SetColorTexture(r, g, b)
 	for i, tex in ipairs(d.lights) do
 		local light = fx.lights[i]
 		if light then
@@ -213,7 +258,6 @@ local function drawOpening(holder, fx, t)
 	local d = holder.draw
 	local plan = fx.plan
 	local Fx = ns.ToastFx
-	local open = Fx.openAt(plan, t)
 	local scale, alpha = Fx.ghostAt(plan, t)
 	if scale and scale > 0 then
 		place(holder.ghost, holder, "CENTER", EMBLEM_X, EMBLEM_Y, EMBLEM_SIZE * scale, EMBLEM_SIZE * scale)
@@ -221,8 +265,9 @@ local function drawOpening(holder, fx, t)
 	else
 		holder.ghost:Hide()
 	end
-	if open > 0 then
-		holder.reveal:SetWidth(WIDTH * open)
+	local wide = Fx.revealAt(plan, t)
+	if wide and wide > 0 then
+		holder.reveal:SetWidth(wide)
 		holder.reveal:Show()
 	else
 		holder.reveal:Hide()
@@ -264,17 +309,83 @@ local function drawSpots(textureList, spots, at, body, t, size)
 	end
 end
 
+local function drawSparks(holder, plan, t)
+	for i, tex in ipairs(holder.draw.sparks) do
+		local x, y, size, alpha = ns.ToastFx.sparkAt(plan, i, t)
+		if x and size > 0 and alpha > 0 then
+			place(tex, holder, "CENTER", x, y, size, size)
+			shine(tex, alpha)
+		else
+			tex:Hide()
+		end
+	end
+end
+
+local function drawHit(holder, plan, t)
+	local Fx = ns.ToastFx
+	local d = holder.draw
+	local size, alpha = Fx.ringAt(plan, t)
+	if size and alpha > 0 then
+		place(d.ring, holder, "CENTER", EMBLEM_X, EMBLEM_Y, size * RING_SPAN, size * RING_SPAN)
+		shine(d.ring, alpha)
+	else
+		d.ring:Hide()
+	end
+	local wash = Fx.washAt(plan, t)
+	if wash and wash > 0 then
+		shine(d.wash, wash)
+	else
+		d.wash:Hide()
+	end
+end
+
+local function drawTracers(holder, plan, t)
+	local d = holder.draw
+	local x, length, alpha = ns.ToastFx.tracerAt(plan, t)
+	for i, tex in ipairs(d.tracers) do
+		local head = d.tracerHeads[i]
+		if x and alpha > 0 then
+			local y = TRACER_ROWS[i]
+			place(tex, holder, "RIGHT", x, y, length, TRACER_HEIGHT)
+			shine(tex, alpha)
+			place(head, holder, "RIGHT", x, y, length * HEAD_LENGTH, TRACER_HEIGHT)
+			shine(head, alpha)
+		else
+			tex:Hide()
+			head:Hide()
+		end
+	end
+end
+
+local function drawArcs(holder, plan, t)
+	local count, angle, alpha = ns.ToastFx.arcsAt(plan, t)
+	for i, tex in ipairs(holder.draw.arcs) do
+		if count and i <= count and alpha > 0 then
+			place(tex, holder, "CENTER", EMBLEM_X, EMBLEM_Y, ARC_SIZE, ARC_SIZE)
+			tex:SetRotation(angle + (i - 1) * 2 * math.pi / count)
+			shine(tex, alpha)
+		else
+			tex:Hide()
+		end
+	end
+end
+
 function ToastDraw.update(holder, t)
 	local fx = holder.draw.fx
 	if not fx then
 		return
 	end
 	local body = holder.body
-	if fx.plan then
+	local plan = fx.plan
+	if plan then
 		drawLights(holder, fx, t)
 		drawGlow(holder, fx, t)
 		drawOpening(holder, fx, t)
 		drawSpots(holder.draw.embers, fx.embers, ns.ToastFx.emberAt, body, t, EMBER_SIZE)
+		drawSparks(holder, plan, t)
+		drawHit(holder, plan, t)
+		drawTracers(holder, plan, t)
+		drawArcs(holder, plan, t)
 	end
 	drawSpots(holder.draw.motes, fx.motes, ns.ToastFx.moteAt, body, t)
 end
