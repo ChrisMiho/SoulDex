@@ -49,8 +49,8 @@ Options.ITEMS = {
 
 local HELP_ICON = "Interface\\common\\help-i"
 
-local function addHelp(check, label, item)
-	local help = CreateFrame("Frame", nil, check)
+local function addHelp(owner, label, item)
+	local help = CreateFrame("Frame", nil, owner)
 	help:SetSize(18, 18)
 	help:SetPoint("LEFT", label, "RIGHT", 1, 0)
 	help:EnableMouse(true)
@@ -77,6 +77,12 @@ local function addHelp(check, label, item)
 		GameTooltip:Hide()
 	end)
 end
+
+Options.TABS = { "Game", "Look" }
+
+Options.LOOK_ITEMS = {
+	{ key = "motes", label = "Drifting motes" },
+}
 
 Options.SIZES = {
 	{
@@ -114,21 +120,30 @@ Options.SIZES = {
 local WIDTH = 200
 local ROW_H = 24
 local TOP = 24
-local SIZE_GAP = 4
+local TAB_H = 22
+local TAB_BUTTON_H = 20
+local SECTION_GAP = 4
 local THEME_H = 26
 local THEME_VALUE_W = 70
-local SIZE_HEAD, SIZE_ROW = 20, 22
+local HEAD_H = 20
+local SIZE_ROW = 22
+local HINT_H = 20
 local BUTTON_GAP, BUTTON_H = 4, 18
-local FILL_H = #Options.ITEMS * ROW_H + SIZE_GAP + THEME_H
-	+ SIZE_HEAD + #Options.SIZES * SIZE_ROW + BUTTON_GAP + BUTTON_H
-local HEIGHT = TOP + FILL_H + 8
+local GAME_H = #Options.ITEMS * ROW_H + SECTION_GAP + BUTTON_H
+local LOOK_H = THEME_H + HEAD_H + SIZE_ROW + #Options.LOOK_ITEMS * ROW_H + HINT_H
+	+ HEAD_H + #Options.SIZES * SIZE_ROW + BUTTON_GAP + BUTTON_H
+local HEIGHT = TOP + TAB_H + math.max(GAME_H, LOOK_H) + 8
 local DIM = 0.35
+local HINT_TEXT = "Grows with your rank. Initiate is plain."
+local HINT_ITEM = { label = "Arrival", tip = { "/souldex test 8 shows the top rank." } }
 local panel
+local tabs
 local sets = {}
 
 local function sync()
 	local settings = ns.db and ns.db.settings or {}
 	local S = ns.Settings
+	local initiate = ns.dex ~= nil and ns.Ranks.of(ns.dex:score()).index == 1
 	for _, set in ipairs(sets) do
 		for i, item in ipairs(Options.ITEMS) do
 			if item.get then
@@ -137,7 +152,12 @@ local function sync()
 				set.checks[i]:SetChecked(settings[item.key] == true)
 			end
 		end
+		for i, item in ipairs(Options.LOOK_ITEMS) do
+			set.looks[i]:SetChecked(settings[item.key] == true)
+		end
 		set.theme:SetText(ns.Themes.name(settings.theme))
+		set.arrival:SetText(ns.ToastFx.name(settings.arrival))
+		ns.UIList.setShown(set.hint, initiate)
 		local changed = false
 		for i, size in ipairs(Options.SIZES) do
 			local scale = size.get()
@@ -147,11 +167,7 @@ local function sync()
 			stepper.plus:SetAlpha(scale >= S.SCALE_MAX and DIM or 1)
 			changed = changed or scale ~= S.SCALE_DEFAULT
 		end
-		if changed then
-			set.reset:Show()
-		else
-			set.reset:Hide()
-		end
+		ns.UIList.setShown(set.reset, changed)
 	end
 end
 
@@ -182,6 +198,16 @@ function Options.stepTheme(by)
 	sync()
 end
 
+function Options.stepArrival(by)
+	local settings = ns.db and ns.db.settings
+	if not settings then
+		return
+	end
+	settings.arrival = ns.ToastFx.next(settings.arrival, by)
+	Options.testPopup(true)
+	sync()
+end
+
 function Options.testPopup(quiet, rank)
 	local dex = ns.dex
 	if not (dex and ns.Toast and ns.Ranks and ns.Rarity) then
@@ -196,22 +222,66 @@ function Options.testPopup(quiet, rank)
 	end
 end
 
-local function fill(parent, left, top, width)
+local function untracked(obj)
+	return obj
+end
+
+local function addSwitch(parent, left, y, width, item, track, onClick)
+	local check = track(CreateFrame("CheckButton", nil, parent, "UICheckButtonTemplate"))
+	check:SetSize(22, 22)
+	check:SetPoint("TOPLEFT", left, y)
+	check:SetHitRectInsets(0, -(width - 34), 0, 0)
+	local label = check:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	label:SetPoint("LEFT", check, "RIGHT", 2, 0)
+	label:SetText(item.label)
+	ns.UI.textColor(label, "TEXT")
+	check.label = label
+	if item.tip then
+		addHelp(check, label, item)
+	end
+	check:SetScript("OnClick", onClick)
+	return check
+end
+
+local function addHeading(parent, left, y, width, text, track)
+	local rule = track(parent:CreateTexture(nil, "ARTWORK"))
+	rule:SetSize(width, 1)
+	rule:SetPoint("TOPLEFT", left, y)
+	ns.UI.fill(rule, "DIVIDER")
+	local head = track(parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"))
+	head:SetPoint("TOPLEFT", left + 6, y - 7)
+	head:SetText(text)
+	head:SetTextHeight(8)
+	ns.UI.textColor(head, "HEADER")
+end
+
+local function addPicker(parent, left, y, width, label, onStep, track)
 	local UI = ns.UI
-	local set = { checks = {}, steppers = {} }
+	local right = left + width - 2
+	local text = track(parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"))
+	text:SetPoint("TOPLEFT", left + 6, y - 3)
+	text:SetText(label)
+	UI.textColor(text, "TEXT")
+	local nextButton = track(UI.button(parent, ">", 18, 16, function()
+		onStep(1)
+	end))
+	nextButton:SetPoint("TOPLEFT", right - 18, y)
+	local name = track(parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"))
+	name:SetPoint("RIGHT", nextButton, "LEFT", -4, 0)
+	name:SetWidth(THEME_VALUE_W)
+	name:SetJustifyH("CENTER")
+	UI.textColor(name, "WHITE")
+	local previousButton = track(UI.button(parent, "<", 18, 16, function()
+		onStep(-1)
+	end))
+	previousButton:SetPoint("RIGHT", name, "LEFT", -4, 0)
+	return name
+end
+
+local function fillGame(parent, set, left, top, width, track)
+	local UI = ns.UI
 	for i, item in ipairs(Options.ITEMS) do
-		local check = CreateFrame("CheckButton", nil, parent, "UICheckButtonTemplate")
-		check:SetSize(22, 22)
-		check:SetPoint("TOPLEFT", left, top - (i - 1) * ROW_H)
-		check:SetHitRectInsets(0, -(width - 34), 0, 0)
-		local label = check:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-		label:SetPoint("LEFT", check, "RIGHT", 2, 0)
-		label:SetText(item.label)
-		UI.textColor(label, "TEXT")
-		if item.tip then
-			addHelp(check, label, item)
-		end
-		check:SetScript("OnClick", function(self)
+		set.checks[i] = addSwitch(parent, left, top - (i - 1) * ROW_H, width, item, track, function(self)
 			if item.set then
 				item.set(self:GetChecked() and true or false)
 				sync()
@@ -223,45 +293,56 @@ local function fill(parent, left, top, width)
 				sync()
 			end
 		end)
-		set.checks[i] = check
 	end
+	local y = top - #Options.ITEMS * ROW_H - SECTION_GAP
+	local resetWindow = track(UI.button(parent, "Reset window", width - 8, BUTTON_H, function()
+		UI.resetWindow()
+		sync()
+	end))
+	resetWindow:SetPoint("TOPLEFT", left + 4, y)
+end
 
+local function fillLook(parent, set, left, top, width, track)
+	local UI = ns.UI
 	local right = left + width - 2
-	local y = top - #Options.ITEMS * ROW_H - SIZE_GAP
-	local themeRule = parent:CreateTexture(nil, "ARTWORK")
+	local y = top
+
+	local themeRule = track(parent:CreateTexture(nil, "ARTWORK"))
 	themeRule:SetSize(width, 1)
 	themeRule:SetPoint("TOPLEFT", left, y)
 	UI.fill(themeRule, "DIVIDER")
-	local themeLabel = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-	themeLabel:SetPoint("TOPLEFT", left + 6, y - 8)
-	themeLabel:SetText("Theme")
-	UI.textColor(themeLabel, "TEXT")
-	local nextTheme = UI.button(parent, ">", 18, 16, function()
-		Options.stepTheme(1)
-	end)
-	nextTheme:SetPoint("TOPLEFT", right - 18, y - 5)
-	local themeName = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-	themeName:SetPoint("RIGHT", nextTheme, "LEFT", -4, 0)
-	themeName:SetWidth(THEME_VALUE_W)
-	themeName:SetJustifyH("CENTER")
-	UI.textColor(themeName, "WHITE")
-	local previousTheme = UI.button(parent, "<", 18, 16, function()
-		Options.stepTheme(-1)
-	end)
-	previousTheme:SetPoint("RIGHT", themeName, "LEFT", -4, 0)
-	set.theme = themeName
+	set.theme = addPicker(parent, left, y - 5, width, "Theme", Options.stepTheme, track)
 
 	y = y - THEME_H
-	local rule = parent:CreateTexture(nil, "ARTWORK")
-	rule:SetSize(width, 1)
-	rule:SetPoint("TOPLEFT", left, y)
-	UI.fill(rule, "DIVIDER")
-	local head = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-	head:SetPoint("TOPLEFT", left + 6, y - 7)
-	head:SetText("SIZE")
-	head:SetTextHeight(8)
-	UI.textColor(head, "HEADER")
+	addHeading(parent, left, y, width, "POPUP", track)
+	y = y - HEAD_H
+	set.arrival = addPicker(parent, left, y, width, "Arrival", Options.stepArrival, track)
+	y = y - SIZE_ROW
 
+	set.looks = {}
+	for i, item in ipairs(Options.LOOK_ITEMS) do
+		set.looks[i] = addSwitch(parent, left, y - (i - 1) * ROW_H, width, item, track, function(self)
+			if ns.db and ns.db.settings then
+				ns.db.settings[item.key] = self:GetChecked() and true or false
+				Options.testPopup(true)
+				sync()
+			end
+		end)
+	end
+	y = y - #Options.LOOK_ITEMS * ROW_H
+
+	local hint = CreateFrame("Frame", nil, parent)
+	hint:SetSize(width, HINT_H)
+	hint:SetPoint("TOPLEFT", left, y)
+	hint.hint = hint:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	hint.hint:SetPoint("LEFT", 6, 0)
+	hint.hint:SetText(HINT_TEXT)
+	UI.textColor(hint.hint, "MUTED")
+	addHelp(hint, hint.hint, HINT_ITEM)
+	set.hint = hint
+	y = y - HINT_H
+
+	addHeading(parent, left, y, width, "SIZE", track)
 	local reset = CreateFrame("Button", nil, parent)
 	reset:SetSize(36, 14)
 	reset:SetPoint("TOPLEFT", right - 36, y - 4)
@@ -285,38 +366,58 @@ local function fill(parent, left, top, width)
 	end)
 	set.reset = reset
 
+	set.steppers = {}
 	for i, size in ipairs(Options.SIZES) do
-		local rowY = y - SIZE_HEAD - (i - 1) * SIZE_ROW
-		local label = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+		local rowY = y - HEAD_H - (i - 1) * SIZE_ROW
+		local label = track(parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"))
 		label:SetPoint("TOPLEFT", left + 6, rowY - 3)
 		label:SetText(size.label)
 		UI.textColor(label, "TEXT")
-		local plus = UI.button(parent, "+", 18, 16, step(size, 1))
+		local plus = track(UI.button(parent, "+", 18, 16, step(size, 1)))
 		plus:SetPoint("TOPLEFT", right - 18, rowY)
-		local value = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+		local value = track(parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"))
 		value:SetPoint("RIGHT", plus, "LEFT", -4, 0)
 		value:SetWidth(36)
 		value:SetJustifyH("CENTER")
 		UI.textColor(value, "WHITE")
-		local minus = UI.button(parent, "-", 18, 16, step(size, -1))
+		local minus = track(UI.button(parent, "-", 18, 16, step(size, -1)))
 		minus:SetPoint("RIGHT", value, "LEFT", -4, 0)
 		set.steppers[i] = { minus = minus, plus = plus, value = value }
 	end
 
-	y = y - SIZE_HEAD - #Options.SIZES * SIZE_ROW - BUTTON_GAP
-	local half = math.floor((width - 16) / 2)
-	local test = UI.button(parent, "Test popup", half, BUTTON_H, function()
+	y = y - HEAD_H - #Options.SIZES * SIZE_ROW - BUTTON_GAP
+	local test = track(UI.button(parent, "Test popup", width - 8, BUTTON_H, function()
 		Options.testPopup()
-	end)
+	end))
 	test:SetPoint("TOPLEFT", left + 4, y)
-	local resetWindow = UI.button(parent, "Reset window", half, BUTTON_H, function()
-		UI.resetWindow()
-		sync()
-	end)
-	resetWindow:SetPoint("LEFT", test, "RIGHT", 4, 0)
+end
 
+local function newSet()
+	local set = { checks = {}, steppers = {}, looks = {} }
 	sets[#sets + 1] = set
 	return set
+end
+
+local function styleTab(tab, on)
+	local UI = ns.UI
+	UI.backdrop(tab.button, on and "DIVIDER" or "TAB_BG", on and "BORDER" or "DIVIDER")
+	UI.textColor(tab.button.label, on and "WHITE" or "TEXT")
+	UI.fill(tab.button.underline, "ACCENT")
+	ns.UIList.setShown(tab.button.underline, on)
+end
+
+function Options.selectTab(name)
+	if not tabs or not tabs[name] then
+		return
+	end
+	for tabName, tab in pairs(tabs) do
+		local on = tabName == name
+		styleTab(tab, on)
+		ns.UIList.setShown(tab.holder, on)
+		for _, obj in ipairs(tab.members) do
+			ns.UIList.setShown(obj, on)
+		end
+	end
 end
 
 local function build()
@@ -350,7 +451,44 @@ local function build()
 	rule:SetPoint("TOPRIGHT", -6, -22)
 	UI.fill(rule, "DIVIDER")
 
-	fill(panel, 6, -TOP, WIDTH - 12)
+	local set = newSet()
+	local tabWidth = math.floor((WIDTH - 12 - 2) / 2)
+	tabs = {}
+	local previous
+	for _, name in ipairs(Options.TABS) do
+		local button = CreateFrame("Button", nil, panel, "BackdropTemplate")
+		button:SetSize(tabWidth, TAB_BUTTON_H)
+		if previous then
+			button:SetPoint("LEFT", previous, "RIGHT", 2, 0)
+		else
+			button:SetPoint("TOPLEFT", 6, -(TOP + 2))
+		end
+		button.label = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+		button.label:SetPoint("CENTER", 0, 0)
+		button.label:SetText(name)
+		button.underline = button:CreateTexture(nil, "OVERLAY")
+		button.underline:SetHeight(2)
+		button.underline:SetPoint("BOTTOMLEFT", 3, 0)
+		button.underline:SetPoint("BOTTOMRIGHT", -3, 0)
+		button:SetScript("OnClick", function()
+			Options.selectTab(name)
+		end)
+		local holder = CreateFrame("Frame", nil, panel)
+		holder:SetAllPoints(panel)
+		local tab = { button = button, holder = holder, members = {} }
+		tabs[name] = tab
+		previous = button
+	end
+	local function trackIn(tab)
+		return function(obj)
+			tab.members[#tab.members + 1] = obj
+			return obj
+		end
+	end
+	local top = -(TOP + TAB_H)
+	fillGame(tabs.Game.holder, set, 6, top, WIDTH - 12, trackIn(tabs.Game))
+	fillLook(tabs.Look.holder, set, 6, top, WIDTH - 12, trackIn(tabs.Look))
+	Options.selectTab("Game")
 	panel:SetScript("OnShow", sync)
 	panel:Hide()
 end
@@ -384,7 +522,13 @@ function Options.register()
 	local note = page:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	note:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -6)
 	note:SetText("Their souls. Your collection. Type /souldex or /dex to open the window.")
-	fill(page, 12, -56, 240)
+	local set = newSet()
+	local y = -56
+	addHeading(page, 12, y, 240, "GAME", untracked)
+	fillGame(page, set, 12, y - HEAD_H, 240, untracked)
+	y = y - HEAD_H - GAME_H - SECTION_GAP
+	addHeading(page, 12, y, 240, "LOOK", untracked)
+	fillLook(page, set, 12, y - HEAD_H, 240, untracked)
 	page:SetScript("OnShow", sync)
 	local ok, category = pcall(api.RegisterCanvasLayoutCategory, page, "SoulDex")
 	if not ok or category == nil then

@@ -83,8 +83,8 @@ describe("UI", function()
 			Print = function() end,
 		}
 		for _, file in ipairs({
-			"Themes", "Settings", "Raids", "Points", "Rarity", "Ranks", "Flavour", "Dex", "Milestones", "View", "Browse",
-			"UIFormat", "UIList", "UI", "UIDetail", "Options",
+			"Themes", "ToastFx", "Settings", "Raids", "Points", "Rarity", "Ranks", "Flavour", "Dex", "Milestones", "View",
+			"Browse", "UIFormat", "UIList", "UI", "UIDetail", "Options",
 		}) do
 			LoadAddonFile("src/" .. file .. ".lua", ns)
 		end
@@ -771,6 +771,54 @@ describe("UI", function()
 		assert.equal(5, got[2])
 		ns.Options.testPopup(true)
 		assert.equal(ns.Ranks.of(ns.dex:score()).index, got[2])
+	end)
+
+	it("the options open on Game and switch to Look", function()
+		loadDb()
+		ns.Options.toggle()
+		local game, look = button("Game"), button("Look")
+		assert.is_truthy(game) assert.is_truthy(look)
+		assert.is_true(game.underline.shown) assert.is_false(look.underline.shown)
+		assert.is_true(button("Reset window").shown) assert.is_false(button("Test popup").shown)
+		look.scripts.OnClick()
+		assert.is_true(look.underline.shown)
+		assert.is_false(button("Reset window").shown) assert.is_true(button("Test popup").shown)
+	end)
+
+	it("the Arrival arrows step, save, wrap and play a silent sample", function()
+		local db = loadDb()
+		local shows, sounds = 0, 0
+		local playSound = _G.PlaySound
+		_G.PlaySound = function() sounds = sounds + 1 end
+		ns.Toast = { show = function() shows = shows + 1 end, rescale = function() end }
+		ns.Options.toggle()
+		ns.Options.stepArrival(1)
+		assert.equal("capture", db.settings.arrival)
+		assert.equal(1, shows)
+		ns.Options.stepArrival(1)
+		assert.equal("plain", db.settings.arrival)
+		assert.equal(0, sounds)
+		_G.PlaySound = playSound
+	end)
+
+	it("Drifting motes saves and plays a silent sample", function()
+		local db = loadDb()
+		local shows = 0
+		ns.Toast = { show = function() shows = shows + 1 end, rescale = function() end }
+		ns.Options.toggle()
+		local check = find("CheckButton", function(f) return rawget(f, "label") and f.label.text == "Drifting motes" end)
+		check.checked = true
+		check.scripts.OnClick(check)
+		assert.is_true(db.settings.motes)
+		assert.equal(1, shows)
+	end)
+
+	it("tells an Initiate that arrivals grow with rank", function()
+		loadDb()
+		ns.Options.toggle()
+		local text = "Grows with your rank. Initiate is plain."
+		local hint = find("Frame", function(f) return rawget(f, "hint") and f.hint.text == text end)
+		assert.equal(ns.Ranks.of(ns.dex:score()).index == 1, hint.shown)
 	end)
 
 	it("registers a page with the game's Settings window when it has one", function()
