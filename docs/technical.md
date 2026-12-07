@@ -485,9 +485,11 @@ repaints and redraws. Rarity, class, browse-blue and amber are hex on purpose.
 
 The new-soul popup can play the **Capture** arrival (`db.settings.arrival`) and carry
 **drifting motes** (`db.settings.motes`). `ToastFx` decides everything about them (which
-rank gets what, every timing, where each light, ember and mote is at time `t`) in bar
-space: 330 × 54, origin top-left, y downward, the emblem's centre at (31, 27).
-`ToastDraw` only asks `ToastFx` and places textures; `Toast` runs the clock.
+rank gets what, every timing, and at time `t` where each light, ember and mote is, how
+large and bright the glow, flare and ghost are, where the bright edge is and how strong
+the inside-edge glow is) in bar space: 330 × 54, origin top-left, y downward, the
+emblem's centre at (31, 27). `ToastDraw` only asks `ToastFx` and places textures;
+`Toast` runs the clock.
 
 **Frame structure of the new-soul popup:**
 
@@ -504,26 +506,29 @@ space: 330 × 54, origin top-left, y downward, the emblem's centre at (31, 27).
 - `holder.body`: the backdrop frame with the popup's textures and text, 330 × 54,
   anchored to `holder` (not to `reveal`), so it stays put while `reveal` uncovers it.
   `holder.icon`, `.title`, `.name` and the rest point at `body`'s parts.
-- `holder.ghost`: the bare emblem at the emblem's place on `holder`, scaled in over
-  the plan's `emblemIn`, shown until the bar is fully open (then `body`'s own emblem is in
-  the same place).
+- `holder.ghost`: the bare emblem at the emblem's place on `holder`, scaled in as
+  `ToastFx.ghostAt` says, shown until the bar is fully open (then `body`'s own emblem is
+  in the same place).
 - Lights, the glow's white core (the flare) and the ghost are textures on `holder`.
   The bright unrolling edge is on a child frame one level above `body`, so both sides
   of it glow over the bar instead of half of it being covered. Embers, motes and the
   rank 7+ inside-edge glow are on `body` below its text, so they are clipped with it.
 
-**Textures** are made once per popup (32 lights, 24 embers and 16 motes, the most any rank
-needs) and reused; each start hides them all first. They are white files in `art/fx/`
-drawn with `ADD` blending and tinted with `SetVertexColor` in the popup's title colour
-(`Toast.accent`'s second value: the soul's colour, the theme's `TITLE` for an ordinary
-mob, the accent for a mastery star); the flare stays white. `light.tga` holds the streak
-in rows 29 to 34 with the bright head at the left, so it is cropped to those rows and
-travels left head first without rotating. `edge.tga` is cropped to columns 19 to 45, a
-core about 5 columns wide, so the texture is drawn 26/5 times the plan's edge width. The
-inside-edge glow uses the same file on four sides, mirrored and turned with
-`SetTexCoord` so the bright core lies on the border; it brightens and fades while the
-bar unrolls (`4 × open × (1 − open)`). Motes are drawn twice their size across, because
-the soft disc's visible core is about half the texture.
+**Textures** are made once per popup (32 lights with 32 heads, 24 embers and 16 motes,
+the most any rank needs) and reused; each start hides them all first, and the
+per-frame drawing creates no tables. They are white files in `art/fx/` drawn with `ADD`
+blending and tinted with `SetVertexColor` in the popup's title colour (`Toast.accent`'s
+second value: the soul's colour, the theme's `TITLE` for an ordinary mob, the accent for
+a mastery star). Bright cores stay white: the flare, each light's head and the edge's
+core. `light.tga` holds the streak in rows 29 to 34 with the bright head at the left, so
+it is cropped to those rows and travels left head first without rotating; each light is
+the tinted streak plus an untinted copy a quarter of its length at the same leading end.
+`edge.tga` is cropped to columns 19 to 45, a core about 5 columns wide, so the tinted bar
+is drawn 26/5 times the plan's edge width; an untinted crop of columns 30 to 38 (8/5
+times the width) lies on it as the white core. The inside-edge glow uses the same file
+on four sides, mirrored and turned with `SetTexCoord` so the bright core lies on the
+border. Motes are drawn twice their size across, because the soft disc's visible core is
+about half the texture.
 
 **Timeline.** Without an arrival the popup runs as it always has: 0.3 s slide and fade-in,
 the band of light, 4 s hold, 0.5 s fade. With one there is no slide and no band of

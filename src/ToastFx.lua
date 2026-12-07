@@ -7,6 +7,7 @@ ToastFx.ARRIVALS = { "plain", "capture" }
 ToastFx.NAMES = { plain = "Plain", capture = "Capture" }
 
 local MOTES = { 0, 2, 3, 5, 7, 9, 12, 16 }
+local FLARE_SIZE, FLARE_ALPHA = 0.5, 0.8
 
 function ToastFx.arrival(value)
 	if type(value) == "string" and ToastFx.NAMES[value] then
@@ -164,6 +165,38 @@ function ToastFx.openAt(plan, t)
 	end
 	local f = clamp((t - plan.open) / plan.openTime)
 	return 1 - (1 - f) * (1 - f)
+end
+
+function ToastFx.ghostAt(plan, t)
+	if t <= 0 or ToastFx.openAt(plan, t) >= 1 then
+		return nil
+	end
+	local grow = math.min(1, t / plan.emblemIn)
+	return grow, grow
+end
+
+function ToastFx.flareAt(plan, first, t)
+	local size, alpha = ToastFx.glowAt(plan, first, t)
+	if not size or size <= 0 or alpha <= 0 then
+		return nil
+	end
+	return size * FLARE_SIZE, alpha * FLARE_ALPHA
+end
+
+function ToastFx.edgeAt(plan, t)
+	local open = ToastFx.openAt(plan, t)
+	if open <= 0 or open >= 1 then
+		return nil
+	end
+	return 330 * open, plan.edge
+end
+
+function ToastFx.innerAt(plan, t)
+	local open = ToastFx.openAt(plan, t)
+	if not plan.innerGlow or open <= 0 or open >= 1 then
+		return nil
+	end
+	return 4 * open * (1 - open)
 end
 
 function ToastFx.embers(plan, random)

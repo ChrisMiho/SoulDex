@@ -7,11 +7,12 @@ local WIDTH, HEIGHT = 330, 54
 local EMBLEM_X, EMBLEM_Y, EMBLEM_SIZE = 31, 27, 38
 local LIGHTS, EMBERS, MOTES = 32, 24, 16
 local EMBER_SIZE, SPOT_SPREAD = 4, 2
-local EDGE_SPAN = 26 / 5
-local FLARE_SIZE, FLARE_ALPHA = 0.5, 0.8
+local EDGE_SPAN, CORE_SPAN = 26 / 5, 8 / 5
+local HEAD_LENGTH = 0.25
 local INNER_WIDTH = 10
 local LIGHT_TOP, LIGHT_BOTTOM = 29 / 64, 35 / 64
 local EDGE_LEFT, EDGE_RIGHT, EDGE_CORE = 19 / 64, 45 / 64, 34 / 64
+local CORE_LEFT, CORE_RIGHT = 30 / 64, 38 / 64
 
 local function path(file)
 	return "Interface\\AddOns\\" .. addonName .. "\\art\\fx\\" .. file .. ".tga"
@@ -48,8 +49,8 @@ end
 
 local function textures(holder)
 	local d = holder.draw
-	local all = { d.glow, d.flare, d.edge, holder.ghost }
-	for _, list in ipairs({ d.lights, d.embers, d.motes, d.inner }) do
+	local all = { d.glow, d.flare, d.edge, d.core, holder.ghost }
+	for _, list in ipairs({ d.lights, d.heads, d.embers, d.motes, d.inner }) do
 		for _, tex in ipairs(list) do
 			all[#all + 1] = tex
 		end
@@ -100,14 +101,20 @@ function ToastDraw.attach(holder, body)
 	front:SetFrameLevel(body:GetFrameLevel() + 1)
 	d.edge = effect(front, "edge", "OVERLAY")
 	d.edge:SetTexCoord(EDGE_LEFT, EDGE_RIGHT, 0, 1)
+	d.core = effect(front, "edge", "OVERLAY", 1)
+	d.core:SetTexCoord(CORE_LEFT, CORE_RIGHT, 0, 1)
+	d.core:SetVertexColor(1, 1, 1)
 
 	d.flare = effect(holder, "glow", "BORDER")
 	d.flare:SetVertexColor(1, 1, 1)
 	holder.ghost = holder:CreateTexture(nil, "ARTWORK")
 	holder.ghost:Hide()
 	d.lights = pool(holder, LIGHTS, "light", "OVERLAY")
-	for _, tex in ipairs(d.lights) do
-		tex:SetTexCoord(0, 1, LIGHT_TOP, LIGHT_BOTTOM)
+	d.heads = pool(holder, LIGHTS, "light", "OVERLAY", 1)
+	for i = 1, LIGHTS do
+		d.lights[i]:SetTexCoord(0, 1, LIGHT_TOP, LIGHT_BOTTOM)
+		d.heads[i]:SetTexCoord(0, 1, LIGHT_TOP, LIGHT_BOTTOM)
+		d.heads[i]:SetVertexColor(1, 1, 1)
 	end
 
 	d.embers = pool(body, EMBERS, "glow", "ARTWORK", 3)
@@ -146,13 +153,21 @@ function ToastDraw.start(holder, plan, hex, rank, motesOn)
 		local light = fx.lights[i]
 		if light then
 			tex:SetSize(light.length, light.width)
+			d.heads[i]:SetSize(light.length * HEAD_LENGTH, light.width)
 		end
 	end
 	d.fx = fx
 	return math.min(#fx.motes, MOTES)
 end
 
+local function lead(tex, holder, x, y, alpha)
+	tex:ClearAllPoints()
+	tex:SetPoint("LEFT", holder, "TOPLEFT", x, -y)
+	shine(tex, alpha)
+end
+
 local function drawLights(holder, fx, t)
+	local heads = holder.draw.heads
 	for i, tex in ipairs(holder.draw.lights) do
 		local light = fx.lights[i]
 		local x, y, alpha
@@ -160,11 +175,11 @@ local function drawLights(holder, fx, t)
 			x, y, alpha = ns.ToastFx.lightAt(light, t)
 		end
 		if x and alpha > 0 then
-			tex:ClearAllPoints()
-			tex:SetPoint("LEFT", holder, "TOPLEFT", x, -y)
-			shine(tex, alpha)
+			lead(tex, holder, x, y, alpha)
+			lead(heads[i], holder, x, y, alpha)
 		else
 			tex:Hide()
+			heads[i]:Hide()
 		end
 	end
 end
@@ -175,10 +190,14 @@ local function drawGlow(holder, fx, t)
 	if size and size > 0 and alpha > 0 then
 		place(d.glow, holder, "CENTER", EMBLEM_X, EMBLEM_Y, size, size)
 		shine(d.glow, alpha)
-		place(d.flare, holder, "CENTER", EMBLEM_X, EMBLEM_Y, size * FLARE_SIZE, size * FLARE_SIZE)
-		shine(d.flare, alpha * FLARE_ALPHA)
 	else
 		d.glow:Hide()
+	end
+	local flare, bright = ns.ToastFx.flareAt(fx.plan, fx.first, t)
+	if flare then
+		place(d.flare, holder, "CENTER", EMBLEM_X, EMBLEM_Y, flare, flare)
+		shine(d.flare, bright)
+	else
 		d.flare:Hide()
 	end
 end
@@ -186,11 +205,12 @@ end
 local function drawOpening(holder, fx, t)
 	local d = holder.draw
 	local plan = fx.plan
-	local open = ns.ToastFx.openAt(plan, t)
-	local grow = math.min(1, t / plan.emblemIn)
-	if open < 1 and grow > 0 then
-		place(holder.ghost, holder, "CENTER", EMBLEM_X, EMBLEM_Y, EMBLEM_SIZE * grow, EMBLEM_SIZE * grow)
-		shine(holder.ghost, grow)
+	local Fx = ns.ToastFx
+	local open = Fx.openAt(plan, t)
+	local scale, alpha = Fx.ghostAt(plan, t)
+	if scale and scale > 0 then
+		place(holder.ghost, holder, "CENTER", EMBLEM_X, EMBLEM_Y, EMBLEM_SIZE * scale, EMBLEM_SIZE * scale)
+		shine(holder.ghost, alpha)
 	else
 		holder.ghost:Hide()
 	end
@@ -200,15 +220,19 @@ local function drawOpening(holder, fx, t)
 	else
 		holder.reveal:Hide()
 	end
-	if open > 0 and open < 1 then
-		place(d.edge, holder, "CENTER", WIDTH * open, HEIGHT / 2, plan.edge * EDGE_SPAN, HEIGHT)
+	local x, width = Fx.edgeAt(plan, t)
+	if x then
+		place(d.edge, holder, "CENTER", x, HEIGHT / 2, width * EDGE_SPAN, HEIGHT)
 		shine(d.edge, 1)
+		place(d.core, holder, "CENTER", x, HEIGHT / 2, width * CORE_SPAN, HEIGHT)
+		shine(d.core, 1)
 	else
 		d.edge:Hide()
+		d.core:Hide()
 	end
-	local wash = 4 * open * (1 - open)
+	local wash = Fx.innerAt(plan, t)
 	for _, tex in ipairs(d.inner) do
-		if plan.innerGlow and wash > 0 then
+		if wash and wash > 0 then
 			shine(tex, wash)
 		else
 			tex:Hide()

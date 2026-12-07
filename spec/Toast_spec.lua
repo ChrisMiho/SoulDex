@@ -180,6 +180,22 @@ describe("Toast", function()
 		assert.is_true(rankFrame():GetFrameLevel() > holder().glow:GetFrameLevel())
 	end)
 
+	it("draws the light heads and the edge's core white over the soul's colour", function()
+		ns.db.settings.arrival = "capture"
+		ns.Toast.show(result, info, ctx, "ffd25a", "emblem", 8)
+		local d = holder().draw
+		local gold = { ns.UIFormat.hexRGB("ffd25a") }
+		for i = 1, 32 do
+			assert.same(gold, d.lights[i].vertex)
+			assert.same({ 1, 1, 1 }, d.heads[i].vertex)
+		end
+		assert.same(gold, d.edge.vertex)
+		assert.same({ 1, 1, 1 }, d.core.vertex)
+		run(holder(), 1.35)
+		assert.is_true(d.edge.shown and d.core.shown)
+		assert.is_true(d.core.w < d.edge.w)
+	end)
+
 	it("colours the effects by the soul, and by the theme for an ordinary mob", function()
 		ns.db.settings.motes = true
 		ns.Toast.show(result, info, ctx, "ffd25a", "emblem", 8)
