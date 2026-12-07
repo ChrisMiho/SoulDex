@@ -182,6 +182,20 @@ describe("Init", function()
 			assert.truthy(printed[1]:find("60 to 160", 1, true))
 		end)
 
+		it("shows the sample popup at a given rank, and the help for a bad one", function()
+			LoadAddonFile("src/ToastFx.lua", ns)
+			ns.Options.testPopup = function(_, rank) calls[#calls + 1] = "test " .. tostring(rank) end
+			ns.OnSlash("test 5")
+			ns.OnSlash("test")
+			assert.same({ "test 5", "test nil" }, calls)
+			for _, bad in ipairs({ "test 0", "test 9", "test 5.5", "test abc" }) do
+				printed = {}
+				ns.OnSlash(bad)
+				assert.equal(2, #calls)
+				assert.truthy(printed[1]:find("commands:", 1, true))
+			end
+		end)
+
 		it("shows the sample popup", function()
 			ns.OnSlash("test")
 			assert.same({ "test" }, calls)

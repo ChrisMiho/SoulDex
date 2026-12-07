@@ -182,14 +182,15 @@ function Options.stepTheme(by)
 	sync()
 end
 
-function Options.testPopup(quiet)
+function Options.testPopup(quiet, rank)
 	local dex = ns.dex
 	if not (dex and ns.Toast and ns.Ranks and ns.Rarity) then
 		return
 	end
 	local info = { name = "Hogger", classification = "elite" }
 	local result = { isNew = true, points = 5, total = dex:uniqueSouls() + 1, kind = "mob" }
-	ns.Toast.show(result, info, { zone = "Elwynn Forest" }, ns.Rarity.color("elite"), ns.Ranks.of(dex:score()).emblem)
+	local index = rank or ns.Ranks.of(dex:score()).index
+	ns.Toast.show(result, info, { zone = "Elwynn Forest" }, ns.Rarity.color("elite"), ns.Ranks.emblem(index), index)
 	if not quiet and ns.db and ns.db.settings.sound and ns.Capture then
 		pcall(PlaySound, ns.Capture.soundFor(result))
 	end

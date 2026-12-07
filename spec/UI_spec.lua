@@ -762,6 +762,17 @@ describe("UI", function()
 		assert.is_true(db.settings.sound)
 	end)
 
+	it("the sample popup can be shown as another rank", function()
+		loadDb()
+		local got
+		ns.Toast = { show = function(_, _, _, _, emblem, rank) got = { emblem, rank } end }
+		ns.Options.testPopup(true, 5)
+		assert.equal(ns.Ranks.emblem(5), got[1])
+		assert.equal(5, got[2])
+		ns.Options.testPopup(true)
+		assert.equal(ns.Ranks.of(ns.dex:score()).index, got[2])
+	end)
+
 	it("registers a page with the game's Settings window when it has one", function()
 		assert.is_false(ns.Options.register())
 		local registered

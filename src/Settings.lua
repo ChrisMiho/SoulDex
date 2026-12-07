@@ -6,6 +6,7 @@ ns.Settings = Settings
 Settings.DEFAULTS = {
 	popup = true, sound = true, announce = true, greeting = true,
 	unitTooltip = true, popupScale = 1, theme = "soulshard", noCastMacros = false,
+	arrival = "plain", motes = false,
 }
 
 Settings.SCALE_MIN, Settings.SCALE_MAX, Settings.SCALE_STEP, Settings.SCALE_DEFAULT = 0.6, 1.6, 0.1, 1
@@ -57,6 +58,8 @@ function Settings.normalise(t)
 		end
 		if type(default) == "number" then
 			result[key] = Settings.scale(value) or default
+		elseif key == "arrival" then
+			result[key] = ns.ToastFx and ns.ToastFx.arrival(value) or default
 		elseif type(default) == "string" then
 			result[key] = ns.Themes and ns.Themes.id(value) or default
 		elseif type(value) == "boolean" then
@@ -85,7 +88,7 @@ function Settings.minimap(t)
 end
 
 local BARE = { options = true, help = true, version = true, reset = true, test = true, log = true }
-local WITH_ARG = { add = true, remove = true, find = true, scale = true, log = true }
+local WITH_ARG = { add = true, remove = true, find = true, scale = true, log = true, test = true }
 
 function Settings.parseCommand(msg)
 	msg = (msg or ""):match("^%s*(.-)%s*$")

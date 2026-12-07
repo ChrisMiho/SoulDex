@@ -608,7 +608,8 @@ local function popup(db, dex, result, entry, rank)
 		stars = result.stars, rank = rank and rank.name,
 	})
 	if settings.popup and ns.Toast then
-		ns.Toast.show(result, entry.info, entry.ctx, entry.color, ns.Ranks.of(dex:score()).emblem)
+		local index = ns.Ranks.of(dex:score()).index
+		ns.Toast.show(result, entry.info, entry.ctx, entry.color, ns.Ranks.emblem(index), index)
 		if rank then
 			ns.Toast.showRank(rank)
 		end

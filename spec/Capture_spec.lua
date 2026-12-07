@@ -1096,6 +1096,15 @@ describe("Capture glue", function()
 				assert.not_equal(ns.Ranks.emblem(1), emblems[1])
 			end)
 
+			it("passes the player's rank to the soul popup", function()
+				local ns = bootRanks({ popup = true, sound = false, announce = false })
+				local ranks = {}
+				ns.Toast.show = function(_, _, _, _, _, rank) ranks[#ranks + 1] = rank end
+				ns.Toast.showRank = function() end
+				catchHogger("cast1", 1, "A")
+				assert.equal(ns.Ranks.of(ns.dex:score()).index, ranks[1])
+			end)
+
 			it("tells the guild from the announcing rank on, when announcements are on", function()
 				local sentChat = {}
 				_G.IsInGuild = function() return true end

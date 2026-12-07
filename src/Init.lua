@@ -24,6 +24,7 @@ local HELP = {
 	"/souldex scale <60-160> - the window's size in percent",
 	"/souldex reset - put the window back in the middle, at normal size",
 	"/souldex test - show a sample popup",
+	"/souldex test <1-8> - the sample as that rank would see it",
 	"/souldex version - the version you are running",
 	"/souldex log - the diagnostic log (on in alpha builds): on, off, clear, mark <note>",
 	"/dex works everywhere in place of /souldex",
@@ -95,9 +96,26 @@ function actions.log(arg)
 	end
 end
 
-function actions.test()
-	if ns.Options and ns.Options.testPopup then
+local function printHelp()
+	Print("commands:")
+	for _, line in ipairs(HELP) do
+		Print(line)
+	end
+end
+
+function actions.test(arg)
+	if not (ns.Options and ns.Options.testPopup) then
+		return
+	end
+	if arg == nil then
 		ns.Options.testPopup()
+		return
+	end
+	local rank = ns.ToastFx and ns.ToastFx.rank(arg)
+	if rank then
+		ns.Options.testPopup(nil, rank)
+	else
+		printHelp()
 	end
 end
 
@@ -113,10 +131,7 @@ function ns.OnSlash(msg)
 	elseif actions[action] then
 		actions[action](arg)
 	else
-		Print("commands:")
-		for _, line in ipairs(HELP) do
-			Print(line)
-		end
+		printHelp()
 	end
 end
 

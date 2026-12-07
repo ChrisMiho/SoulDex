@@ -17,6 +17,20 @@ describe("Settings", function()
 			assert.is_true(t.announce)
 		end)
 
+		it("keeps a known arrival and drops an unknown one", function()
+			local ns = LoadAddonFile("src/Themes.lua", {})
+			LoadAddonFile("src/ToastFx.lua", ns)
+			LoadAddonFile("src/Settings.lua", ns)
+			local S = ns.Settings
+			assert.equal("plain", S.normalise({}).arrival)
+			assert.equal("capture", S.normalise({ arrival = "capture" }).arrival)
+			assert.equal("plain", S.normalise({ arrival = "vortex" }).arrival)
+			assert.equal("plain", S.normalise({ arrival = "ember" }).arrival)
+			assert.equal("ember", S.normalise({ theme = "ember", arrival = "capture" }).theme)
+			assert.is_false(S.normalise({}).motes)
+			assert.is_true(S.normalise({ motes = true }).motes)
+		end)
+
 		it("does not alias DEFAULTS", function()
 			local t = Settings.normalise({})
 			t.popup = false
@@ -121,6 +135,11 @@ describe("Settings", function()
 	end)
 
 	describe("parseCommand", function()
+		it("reads test with and without a rank", function()
+			assert.same({ "test" }, { Settings.parseCommand("test") })
+			assert.same({ "test", "5" }, { Settings.parseCommand("test 5") })
+		end)
+
 		it("toggles on empty input", function()
 			assert.equal("toggle", (Settings.parseCommand("")))
 			assert.equal("toggle", (Settings.parseCommand(nil)))
