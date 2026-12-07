@@ -41,6 +41,7 @@ src\Browse.lua
 src\Catch.lua
 src\Whisper.lua
 src\Shards.lua
+src\ToastFx.lua
 src\Toast.lua
 src\Capture.lua
 src\FightWatch.lua

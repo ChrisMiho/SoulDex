@@ -1,0 +1,65 @@
+describe("ToastFx", function()
+	local Fx
+
+	local function near(expected, actual)
+		assert.is_true(math.abs(expected - actual) < 1e-9, "expected " .. expected .. " got " .. tostring(actual))
+	end
+
+	before_each(function()
+		Fx = LoadAddonFile("src/ToastFx.lua").ToastFx
+	end)
+
+	it("normalises the saved arrival", function()
+		assert.equal("capture", Fx.arrival("capture"))
+		for _, bad in ipairs({ "vortex", "", 3, true, {} }) do
+			assert.equal("plain", Fx.arrival(bad))
+		end
+		assert.equal("plain", Fx.arrival(nil))
+	end)
+	it("steps through the arrivals and wraps", function()
+		assert.equal("capture", Fx.next("plain", 1))
+		assert.equal("plain", Fx.next("capture", 1))
+		assert.equal("capture", Fx.next("plain", -1))
+		assert.equal("Capture", Fx.name("capture"))
+		assert.equal("Plain", Fx.name("gone"))
+	end)
+	it("reads a rank from a command argument", function()
+		assert.equal(5, Fx.rank("5"))
+		assert.equal(8, Fx.rank(8))
+		for _, bad in ipairs({ "0", "9", "5.5", "abc", "", -1 }) do
+			assert.is_nil(Fx.rank(bad))
+		end
+	end)
+	it("scales Capture with rank", function()
+		local p = Fx.capture(8)
+		near(32, p.lights) near(0.25, p.launch) near(0.4, p.spread)
+		near(1.1, p.glowPeak) near(106, p.glowSize)
+		near(1.2, p.open) near(0.34, p.openTime) near(3.8, p.edge)
+		near(24, p.embers) assert.is_true(p.innerGlow)
+		assert.equal("capture", p.kind) assert.equal(8, p.rank)
+		p = Fx.capture(2)
+		near(8, p.lights) near(0.8, p.glowPeak) near(70, p.glowSize)
+		near(0.9, p.open) near(0.46, p.openTime) assert.is_false(p.innerGlow)
+		assert.is_nil(Fx.capture(1))
+	end)
+	it("plays an arrival only when one is chosen, earned and nothing is showing", function()
+		assert.equal("capture", Fx.plan("capture", 8, false).kind)
+		assert.is_nil(Fx.plan("capture", 8, true))
+		assert.is_nil(Fx.plan("capture", 1, false))
+		assert.is_nil(Fx.plan("plain", 8, false))
+		assert.is_nil(Fx.plan("vortex", 8, false))
+		assert.is_nil(Fx.plan("capture", nil, false))
+	end)
+	it("starts the hold when the bar is fully open", function()
+		near(0.3, Fx.holdStart(nil))
+		near(1.54, Fx.holdStart(Fx.capture(8)))
+	end)
+	it("counts motes by rank", function()
+		local counts = {}
+		for rank = 1, 8 do counts[rank] = (Fx.motes(rank)) end
+		assert.same({ 0, 2, 3, 5, 7, 9, 12, 16 }, counts)
+		assert.equal(1 / 3, select(2, Fx.motes(3)))
+		assert.equal(1, select(2, Fx.motes(4)))
+		assert.equal(0, (Fx.motes(nil)))
+	end)
+end)
