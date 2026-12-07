@@ -391,9 +391,27 @@ rank-up popup, and from Reaper (rank 5, 2,500 points) on is announced to the gui
   player included. The trophy
   card's star row holds twelve stars; more show as "+N".
 - A soul named after a delay gets its popup when the name arrives.
-- A rank-up shows a second popup under the first.
+- A rank-up shows a second popup under the first. It appears at once, whatever the
+  first popup is doing.
 - The popup and the sound each have a switch; the first claim of a session never
   hitches.
+- **Arrival** (options, Look tab) is how the new-soul popup comes on screen. **Plain**,
+  the default, slides in. **Capture** plays a short story: the soul's lights fly into
+  the rank emblem, the emblem flares, and the bar unrolls from it. The 4-second hold
+  starts once the bar is fully open, so the name is readable for as long as on a plain
+  popup; a top-rank Capture keeps the popup up about 1.2 seconds longer in total.
+- **Drifting motes** (options, Look tab, off by default) are small lights that rise
+  slowly under the text while the popup is up, with a plain or a Capture arrival.
+- Both grow with the player's rank after the claim: barely there at Acolyte (rank 2),
+  full strength at Lord of Souls (rank 8). Initiate (rank 1) is always plain, with no
+  arrival and no motes. Effects are drawn in the soul's own colour (the theme's title
+  colour for an ordinary mob, the accent for a mastery star).
+- An arrival plays only when no popup is on screen. A soul claimed while one is up
+  replaces it at once, with no arrival, and its hold starts again. If the game client
+  cannot draw an arrival, the popup is plain. Sounds are the same for every arrival.
+- Arrival and Drifting motes apply to the new-soul popup only, mastery stars included;
+  they can be changed while the New-soul popup switch is off and take effect when it is
+  on.
 
 ## Tooltips
 
@@ -436,6 +454,7 @@ saved with the character (`SoulDexLog`). Commands below; details in
 | `/souldex scale <60-160>` | Window size in percent (to any 5%) |
 | `/souldex reset` | Window back to the middle at 100%, column split restored |
 | `/souldex test` | A sample popup ("ELITE SOUL CLAIMED", Hogger), with the sound when on; nothing recorded |
+| `/souldex test <1-8>` | The sample as a warlock of that rank would see it (that rank's emblem, arrival and motes), with the sound when on; nothing recorded. A number outside 1 to 8 prints the command list |
 | `/souldex version` | The running version |
 | `/souldex log [on, off, clear, mark <note>]` | The diagnostic log: status, switch, empty, add a note |
 | `/souldex help` (or anything else) | The command list |
@@ -452,18 +471,28 @@ saved with the character (`SoulDexLog`). Commands below; details in
   session: "A newer SoulDex is out: v1.5.0. You have v1.4.0." Release players aren't told
   about betas; an unbuilt "dev" copy neither tells nor is told.
 
-The options are a small panel and also a page of the game's Settings (Options > AddOns >
-SoulDex); both show the same controls and follow each other. Top to bottom:
+The options are a small panel with two tabs, Game and Look, and also a page of the
+game's Settings (Options > AddOns > SoulDex). Both show the same controls and follow each
+other. The panel opens on Game, stays 200 px wide and does not change size between tabs.
+The Settings page has no tabs: it shows one column under two headings, GAME and LOOK.
 
-- Switches: New-soul popup, New-soul sound, Guild announcements, Login message in chat,
-  "Soul collected" on tooltips, Minimap button, Diagnostic log, and "I don't use
-  mouseover macros" (off by default; its (i) explains it and warns, in orange, to leave
-  it off with mouseover or focus macros).
-- **Theme** `<  Soul Shard  >`: Soul Shard, Fel, Shadow, Ember, applied at once with a
-  silent sample popup. Saved per character.
-- **SIZE**: Window and Popup, each `-  100%  +` in 10% steps from 60% to 160%, applied at
-  once (a Popup step shows a silent sample). "Reset" appears while either isn't 100%.
-- **Test popup** and **Reset window**.
+- **Game** tab, top to bottom: the switches New-soul popup, New-soul sound, Guild
+  announcements, Login message in chat, "Soul collected" on tooltips, Minimap button,
+  "I don't use mouseover macros" (off by default; its (i) explains it and warns, in
+  orange, to leave it off with mouseover or focus macros) and Diagnostic log, then
+  **Reset window**.
+- **Look** tab, top to bottom:
+  - **Theme** `<  Soul Shard  >`: Soul Shard, Fel, Shadow, Ember, applied at once with a
+    silent sample popup.
+  - **POPUP**: **Arrival** `<  Plain  >` or `<  Capture  >`, with arrows like Theme's
+    (each step plays a silent sample popup), and the **Drifting motes** switch (a click
+    plays a silent sample). While the character is rank 1, a muted line under them reads
+    "Grows with your rank. Initiate is plain."; its (i) says "/souldex test 8 shows the
+    top rank."
+  - **SIZE**: Window and Popup, each `-  100%  +` in 10% steps from 60% to 160%, applied
+    at once (a Popup step shows a silent sample). "Reset" appears while either isn't
+    100%.
+  - **Test popup**: a sample popup at the character's own rank, with the sound when on.
 
 All settings are saved per character.
 

@@ -151,17 +151,45 @@ restart; `/reload` is enough otherwise). With the diagnostic log on, the log aft
 ## Popups
 
 - "Test popup" and `/souldex test`: "ELITE SOUL CLAIMED", Hogger, "+5", with the sound
-  when on; nothing added to the dex.
+  when on; nothing added to the dex. `/souldex test <1-8>` does the same as that rank.
 - A coloured bar on the left, the points large on the right, a band of light crossing
   once. A rank-up shows "RANK UP" just under it with a different sound; a boss plays a
   different sound too; the two popups never overlap, also at 160% popup size.
+- Options > Look tab, Arrival `>` to Capture: a silent sample plays. The bare emblem
+  appears, lights fly into it, a round glow starts only when the first light lands and is
+  never cut flat, the emblem flares, and the bar unrolls left to right behind a bright
+  edge. The name is readable for as long as on a plain popup.
+- `/souldex test 2` through `/souldex test 8` with Capture on: each stronger than the
+  last (more lights, a bigger glow, a brighter edge, more embers). `/souldex test 1` is
+  the plain slide. `/souldex test 9` prints the command list. Nothing is added to the dex.
+- Drifting motes on: small lights rise under the text in the soul's colour; none at rank 1
+  (`/souldex test 1`), few at rank 2, many at rank 8.
+- Embers and motes pass behind the text and do not hide the emblem.
+- Arrival and motes at popup size 60% and 160%: nothing is misplaced or cut off.
+- Each theme: an ordinary mob's effects take the theme's title colour.
+- Two new souls within a second or two (`/souldex test 8` twice): the second replaces the
+  first at once, with no second arrival.
+- A claim that ranks you up with Capture on: "RANK UP" shows at once under the bar's space
+  and the glow never draws over it.
+- Arrival back to Plain, motes off: the popup looks as it did before arrivals existed, at
+  60%, 100% and 160% popup size, in the same place and with the band of light.
 
 ## Options
 
-- `/souldex options` or the gear: eight switches, the Theme row, SIZE with two rows, then
-  "Test popup" and "Reset window". Nothing overlaps or is cut off; clicking a SIZE row or
-  a button never ticks a switch. The game's Settings page (Options > AddOns > SoulDex)
-  has the same controls, and each follows a change made on the other.
+- `/souldex options` or the gear: the panel opens on the Game tab with eight switches,
+  then "Reset window". The Look tab holds the Theme row, a POPUP group (Arrival and
+  Drifting motes), SIZE with two rows, then "Test popup". The panel is the same size on
+  both tabs, the tab strip sits clear of the first row under it, and the switches' (i)
+  icons are where they have always been. Nothing overlaps or is cut off; clicking a SIZE
+  row or a button never ticks a switch. The game's Settings page (Options > AddOns >
+  SoulDex) has no tabs, shows the same controls in one column under GAME and LOOK
+  headings, and each follows a change made on the other.
+- Look tab on a rank-1 character: under the POPUP group a muted line "Grows with your
+  rank. Initiate is plain." takes two lines inside the panel, with its (i) at the right
+  edge; hovering the (i) reads "/souldex test 8 shows the top rank." Above rank 1 the line
+  is gone.
+- Arrival `>` steps Plain, Capture and wraps; each step and each click on Drifting motes
+  plays a silent sample. With the New-soul popup switch off, both can still be changed.
 - Untick each switch, `/reload`: still unticked, and its behaviour stops.
 - SIZE: `+` on Window grows the window where it stands; `-` down to 60% dims; `+` on Popup
   shows a silent sample at the new size, the same distance from the top. "Reset" appears

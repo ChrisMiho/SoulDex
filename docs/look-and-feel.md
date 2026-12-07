@@ -128,9 +128,44 @@ them. Everything fits without scrolling.
 - **Rank up:** a second popup 8 px under the first: "RANK UP", the rank in the accent,
   "Rank 4 of 8 · next: Reaper at 2,500", the score on the right, the new rank's emblem.
 - Both stay the same distance from the top of the screen at every popup size.
+- **Arrivals** (Look tab). Plain is the slide and band of light above. **Capture**
+  tells one story, with times in seconds from the moment the popup is shown and `r` the
+  rank (2 to 8): the bare emblem appears where it will sit in the bar, with no box and no
+  glow (0 to 0.3). Lights fly in from the right through the space the bar will occupy
+  and into the emblem: `4r` of them, launched from 0.25 over a spread of `0.05r`, each
+  taking 0.3 to 0.5. A round glow behind the emblem starts when the first light lands,
+  swells as the rest land, peaks at `0.7 + 0.05r` and is `58 + 6r` px across; it is taller
+  than the bar, the one place an effect leaves the bar, and only before the bar exists.
+  The emblem flares, the glow collapses, and the bar unrolls left to right from behind the
+  emblem from `0.8 + 0.05r`, taking `0.5 - 0.02r`, behind a bright vertical edge
+  (`1 + 0.35r` px wide) that sheds `3r` embers. From rank 7 the open bar's inside edge
+  glows once. The popup then ends exactly as a plain one does; the 4-second hold starts
+  once the bar is fully open. Embers may still be fading for up to about a second after
+  that.
+- **Drifting motes** (any arrival, Plain included): small motes rise slowly through the
+  bar (4 to 7 s each) and fade, under the text. Count by rank 1 to 8: 0, 2, 3, 5, 7, 9, 12, 16. At ranks 2 and 3 they rise only
+  over the left third of the bar.
+- **One colour:** every effect is the soul's own colour, the one the popup's border and
+  title use: the theme's title colour for an ordinary mob, the accent for a mastery star.
+  The heads of the lights and the centre of a flare are white.
+- The rank-up popup is never animated. If the client cannot draw an arrival, the popup
+  is plain.
 - **Sounds:** the usual loot chime for a claim, the heavier legendary chime for a boss
   (a new creature soul worth 25 points or more; a star never plays it), the level-up
   fanfare for a rank-up.
+
+## The options panel
+
+- A small panel, 200 px wide. Two tabs sit under the title, drawn like the window's
+  tabs: the chosen one has white text and an accent underline. It opens on **Game**. The
+  panel is as tall as the taller tab, so its edges stay put when the tab changes.
+- **Game:** the eight switches, then Reset window. **Look:** Theme, a POPUP group
+  (Arrival and Drifting motes), SIZE, Test popup. Group headings (POPUP, SIZE) are small
+  caps with a rule above.
+- At rank 1 a muted line under the POPUP group, "Grows with your rank. Initiate is
+  plain.", wraps to two lines and keeps its (i) at the right edge.
+- The game's Settings page has no tabs: the same controls in one column under GAME and
+  LOOK headings.
 
 ## Colours
 
