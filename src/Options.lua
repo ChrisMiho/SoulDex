@@ -48,11 +48,16 @@ Options.ITEMS = {
 }
 
 local HELP_ICON = "Interface\\common\\help-i"
+local HELP_SIZE = 18
 
-local function addHelp(owner, label, item)
+local function addHelp(owner, label, item, atEdge)
 	local help = CreateFrame("Frame", nil, owner)
-	help:SetSize(18, 18)
-	help:SetPoint("LEFT", label, "RIGHT", 1, 0)
+	help:SetSize(HELP_SIZE, HELP_SIZE)
+	if atEdge then
+		help:SetPoint("RIGHT", owner, "RIGHT", 0, 0)
+	else
+		help:SetPoint("LEFT", label, "RIGHT", 1, 0)
+	end
 	help:EnableMouse(true)
 	local icon = help:CreateTexture(nil, "OVERLAY")
 	icon:SetAllPoints()
@@ -127,7 +132,8 @@ local THEME_H = 26
 local THEME_VALUE_W = 70
 local HEAD_H = 20
 local SIZE_ROW = 22
-local HINT_H = 20
+local HINT_H = 26
+local HINT_GAP = 4
 local BUTTON_GAP, BUTTON_H = 4, 18
 local GAME_H = #Options.ITEMS * ROW_H + SECTION_GAP + BUTTON_H
 local LOOK_H = THEME_H + HEAD_H + SIZE_ROW + #Options.LOOK_ITEMS * ROW_H + HINT_H
@@ -336,9 +342,12 @@ local function fillLook(parent, set, left, top, width, track)
 	hint:SetPoint("TOPLEFT", left, y)
 	hint.hint = hint:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	hint.hint:SetPoint("LEFT", 6, 0)
+	hint.hint:SetWidth(width - 6 - HELP_SIZE - HINT_GAP)
+	hint.hint:SetJustifyH("LEFT")
+	hint.hint:SetWordWrap(true)
 	hint.hint:SetText(HINT_TEXT)
 	UI.textColor(hint.hint, "MUTED")
-	addHelp(hint, hint.hint, HINT_ITEM)
+	addHelp(hint, hint.hint, HINT_ITEM, true)
 	set.hint = hint
 	y = y - HINT_H
 

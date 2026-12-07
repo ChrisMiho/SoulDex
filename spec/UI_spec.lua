@@ -821,6 +821,20 @@ describe("UI", function()
 		assert.equal(ns.Ranks.of(ns.dex:score()).index == 1, hint.shown)
 	end)
 
+	it("hides the arrival hint above Initiate and keeps its text clear of the help icon", function()
+		loadDb()
+		ns.Options.toggle()
+		local text = "Grows with your rank. Initiate is plain."
+		local hint = find("Frame", function(f) return rawget(f, "hint") and f.hint.text == text end)
+		assert.is_true(hint.hint.w <= 188 - 18 - 4)
+		ns.Ranks.of = function() return { index = 3 } end
+		ns.Options.refresh()
+		assert.is_false(hint.shown)
+		ns.Ranks.of = function() return { index = 1 } end
+		ns.Options.refresh()
+		assert.is_true(hint.shown)
+	end)
+
 	it("registers a page with the game's Settings window when it has one", function()
 		assert.is_false(ns.Options.register())
 		local registered
