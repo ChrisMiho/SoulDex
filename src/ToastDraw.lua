@@ -195,26 +195,20 @@ function ToastDraw.start(holder, plan, hex, rank, motesOn)
 		fx.motes = Fx.moteList(rank, math.random)
 	end
 	local r, g, b = ns.UIFormat.hexRGB(hex)
-	for _, list in ipairs({ { d.glow, d.edge, d.ring }, d.lights, d.embers, d.motes, d.inner, d.tracers, d.arcs }) do
+	local tinted = { { d.glow, d.edge, d.ring, d.wash }, d.lights, d.embers, d.motes, d.inner, d.tracers, d.arcs }
+	for _, list in ipairs(tinted) do
 		for _, tex in ipairs(list) do
 			tex:SetVertexColor(r, g, b)
-		end
-	end
-	d.wash:SetColorTexture(r, g, b)
-	for i, tex in ipairs(d.lights) do
-		local light = fx.lights[i]
-		if light then
-			tex:SetSize(light.length, light.width)
-			d.heads[i]:SetSize(light.length * HEAD_LENGTH, light.width)
 		end
 	end
 	d.fx = fx
 	return math.min(#fx.motes, MOTES)
 end
 
-local function lead(tex, holder, x, y, alpha)
+local function lead(tex, holder, x, y, w, h, alpha)
 	tex:ClearAllPoints()
 	tex:SetPoint("LEFT", holder, "TOPLEFT", x, -y)
+	tex:SetSize(w, h)
 	shine(tex, alpha)
 end
 
@@ -222,13 +216,13 @@ local function drawLights(holder, fx, t)
 	local heads = holder.draw.heads
 	for i, tex in ipairs(holder.draw.lights) do
 		local light = fx.lights[i]
-		local x, y, alpha
+		local x, y, alpha, length
 		if light then
-			x, y, alpha = ns.ToastFx.lightAt(light, t)
+			x, y, alpha, length = ns.ToastFx.lightAt(light, t)
 		end
 		if x and alpha > 0 then
-			lead(tex, holder, x, y, alpha)
-			lead(heads[i], holder, x, y, alpha)
+			lead(tex, holder, x, y, length, light.width, alpha)
+			lead(heads[i], holder, x, y, length * HEAD_LENGTH, light.width, alpha)
 		else
 			tex:Hide()
 			heads[i]:Hide()

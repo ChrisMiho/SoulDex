@@ -390,7 +390,9 @@ describe("Toast", function()
 		assert.is_true(d.wash.shown)
 		near(ns.ToastFx.washAt(plan, t), d.wash.alpha)
 		assert.equal(holder().body, d.wash.parent)
-		assert.same(gold, { d.wash.color[1], d.wash.color[2], d.wash.color[3] })
+		assert.same(gold, d.wash.vertex)
+		assert.same({ 1, 1, 1 }, { d.wash.color[1], d.wash.color[2], d.wash.color[3] })
+		assert.equal("ADD", d.wash.blend)
 		local x, y, across, bright = ns.ToastFx.sparkAt(plan, 2, t)
 		assert.is_true(d.sparks[2].shown)
 		assert.same({ "CENTER", holder(), "TOPLEFT", x, -y }, d.sparks[2].point)
@@ -414,6 +416,36 @@ describe("Toast", function()
 		assert.same({ "LEFT", holder(), "TOPLEFT", x, -y }, soul.point)
 		near(alpha, soul.alpha)
 		assert.is_true(soul.parent:GetFrameLevel() > holder().body:GetFrameLevel())
+	end)
+
+	it("grows the returning soul as it leaves the bar's right end", function()
+		ns.db.settings.arrival = "reel"
+		ns.Toast.show(result, info, ctx, "ffd25a", "emblem", 8)
+		run(holder(), 0.65)
+		local soul, head = holder().draw.lights[1], holder().draw.heads[1]
+		local light = holder().draw.fx.lights[1]
+		local length = select(4, ns.ToastFx.lightAt(light, holder().t))
+		assert.is_true(soul.shown)
+		near(length, soul.w)
+		near(length * 0.25, head.w)
+		local early = soul.w
+		run(holder(), 0.15)
+		assert.is_true(soul.shown)
+		assert.is_true(early < soul.w)
+		near(light.width, soul.h)
+	end)
+
+	it("flies Capture's lights on the unclipped front frame, not inside the bar's clip", function()
+		ns.db.settings.arrival = "capture"
+		ns.Toast.show(result, info, ctx, "ffd25a", "emblem", 8)
+		local d = holder().draw
+		for i = 1, 32 do
+			assert.equal(d.edge.parent, d.lights[i].parent)
+			assert.equal(d.edge.parent, d.heads[i].parent)
+			assert.are_not.equal(holder().clip, d.lights[i].parent)
+		end
+		assert.is_nil(rawget(d.lights[1].parent, "clips"))
+		assert.is_true(holder().clip.clips)
 	end)
 
 	it("runs Trace and pull's two tracers along the borders, bright end first", function()

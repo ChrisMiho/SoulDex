@@ -249,7 +249,7 @@ describe("ToastFx", function()
 		it("scales with rank", function()
 			local p = Fx.trace(8)
 			near(0.46, p.openTime) near(0.71, p.back) near(1.15, p.hit) near(1.15, p.done)
-			near(96.96, p.tracer.length) near(0.4968, p.tracer.time)
+			near(96.96, p.tracer.length) near(0.46, p.tracer.time)
 			near(0.63, p.sparks[1].at) near(86, p.sparks[1].size) near(140, p.sparks[2].size)
 			assert.is_true(p.linear) assert.is_true(p.innerGlow) assert.is_nil(p.edge) near(0, p.embers)
 			assert.is_false(Fx.trace(6).innerGlow) assert.is_nil(Fx.trace(4).ring)
@@ -351,7 +351,7 @@ describe("ToastFx", function()
 				assert.is_true(l.y >= 4 and l.y <= 50)
 				assert.is_true(l.length >= 20 and l.length <= 70)
 				near(1, l.width)
-				assert.is_nil(l.x0) assert.is_nil(l.bend)
+				near(330, l.x0) assert.is_true(l.inside) assert.is_nil(l.bend)
 			end
 			local follower = Fx.lights(p, fixed(0))[2]
 			local x, y = Fx.lightAt(follower, follower.start + follower.time)
@@ -361,22 +361,74 @@ describe("ToastFx", function()
 		it("swirls Vortex's lights in on curves before the bar opens", function()
 			local p = Fx.vortex(8)
 			for _, l in ipairs(Fx.lights(p, math.random)) do
-				assert.is_true(l.start >= 0.25 and l.start <= 0.25 + 0.29 + 1e-9)
-				assert.is_true(l.time >= 0.5 and l.time <= 0.8)
+				assert.is_true(l.start >= 0.25 and l.start <= 0.25 + 0.34 + 1e-9)
+				assert.is_true(l.time >= 0.35 and l.time <= 0.5)
 				assert.is_true(l.y >= 2 and l.y <= 52)
 				assert.is_true(math.abs(l.bend) >= 16 and math.abs(l.bend) <= 20)
 				assert.is_true(l.length >= 26 and l.length <= 96)
 				assert.is_true(l.width >= 1 and l.width <= 2.6)
-			end
-			for _, l in ipairs(Fx.lights(Fx.vortex(2), math.random)) do
-				assert.is_true(l.start >= 0.25 and l.start <= 0.36 + 1e-9)
+				assert.is_falsy(l.inside)
 			end
 			local l = Fx.lights(p, fixed(0))[1]
-			near(-16, l.bend) near(0.25, l.start) near(0.5, l.time) near(2, l.y) near(26, l.length) near(1, l.width)
+			near(-16, l.bend) near(0.25, l.start) near(0.35, l.time) near(2, l.y) near(26, l.length) near(1, l.width)
 			l = Fx.lights(p, fixed(1))[1]
-			near(20, l.bend) near(0.54, l.start) near(0.8, l.time) near(52, l.y) near(96, l.length) near(2.6, l.width)
+			near(20, l.bend) near(0.44, l.start) near(0.5, l.time) near(52, l.y) near(96, l.length) near(2.6, l.width)
 			local x, y = Fx.lightAt(l, l.start + l.time)
 			near(46, x) near(27, y)
+		end)
+
+		it("lands every Vortex light before the emblem flares and the bar unrolls", function()
+			math.randomseed(7)
+			for rank = 2, 8 do
+				local p = Fx.vortex(rank)
+				for _ = 1, 50 do
+					for _, l in ipairs(Fx.lights(p, math.random)) do
+						assert.is_true(l.start >= 0.25, rank .. " starts at " .. l.start)
+						assert.is_true(l.start + l.time <= p.open - 0.1 + 1e-9, rank .. " lands at " .. (l.start + l.time))
+					end
+				end
+			end
+		end)
+
+		local function keptInside(light)
+			local reached = false
+			local steps = 200
+			for i = 0, steps do
+				local t = light.start + light.time * i / steps
+				local x, _, _, length = Fx.lightAt(light, t)
+				if x then
+					assert.is_true(length >= 1)
+					assert.is_true(x + length <= 330 + 1e-9, "right end at " .. (x + length))
+					if math.abs(length - light.length) < 1e-9 then
+						reached = true
+					end
+				end
+			end
+			assert.is_true(reached, "never drawn at full length")
+		end
+
+		it("keeps the returning soul and its followers inside the open bar", function()
+			for _, seed in ipairs({ 0, 0.5, 1 }) do
+				local lights = Fx.lights(Fx.reel(8), fixed(seed))
+				assert.is_true(lights[1].inside)
+				keptInside(lights[1])
+				keptInside(lights[2])
+			end
+			local soul = Fx.lights(Fx.reel(8), fixed(0.5))[1]
+			local length = select(4, Fx.lightAt(soul, soul.start + 0.01))
+			assert.is_true(length < soul.length)
+			local follower = Fx.lights(Fx.trace(8), fixed(0.5))[2]
+			assert.is_nil(Fx.lightAt(follower, follower.start))
+		end)
+
+		it("draws Capture's lights at their full length all the way in", function()
+			for _, l in ipairs(Fx.lights(Fx.capture(8), math.random)) do
+				for i = 0, 20 do
+					local x, _, _, length = Fx.lightAt(l, math.min(l.start + l.time, l.start + l.time * i / 20))
+					assert.is_not_nil(x)
+					near(l.length, length)
+				end
+			end
 		end)
 
 		it("sheds embers where the tile's reveal passes them, and none without embers", function()
@@ -430,19 +482,30 @@ describe("ToastFx", function()
 			near(0, Fx.washAt(p, p.hit + 0.6))
 		end)
 
-		it("runs the tracer along the bar while it opens", function()
+		it("runs the tracer ahead of the fill while the bar opens", function()
 			local p = Fx.trace(8)
-			local time = p.tracer.time
+			local time, L = p.tracer.time, p.tracer.length
+			near(p.openTime, time)
 			assert.is_nil(Fx.tracerAt(p, p.open - 0.01))
+			assert.is_nil(Fx.tracerAt(p, p.open))
+			assert.is_nil(Fx.tracerAt(p, p.open + time))
 			assert.is_nil(Fx.tracerAt(p, p.open + time + 0.01))
-			local x, length, alpha = Fx.tracerAt(p, p.open)
-			near(54, x) near(96.96, length) near(1, alpha)
-			x, length, alpha = Fx.tracerAt(p, p.open + time * 0.9)
-			near(54 + 276 * 0.9, x) near(96.96, length) near(1, alpha)
-			alpha = select(3, Fx.tracerAt(p, p.open + time * 0.95))
-			near(0.5, alpha)
-			x, length, alpha = Fx.tracerAt(p, p.open + time)
-			near(330, x) near(96.96, length) near(0, alpha)
+			local t = p.open + time * 0.5
+			local head, length, alpha = Fx.tracerAt(p, t)
+			near(54 + (276 + L) * 0.5, head) near(L, length) near(1, alpha)
+			assert.is_true(head > Fx.revealAt(p, t))
+			head, length = Fx.tracerAt(p, p.open + time * 0.1)
+			near(54 + (276 + L) * 0.1, head) near((276 + L) * 0.1, length)
+			for i = 1, 99 do
+				head, length = Fx.tracerAt(p, p.open + time * i / 100)
+				if head then
+					assert.is_true(head <= 330 + 1e-9)
+					assert.is_true(length >= 1 and length <= L + 1e-9)
+					assert.is_true(head - length >= 54 - 1e-9)
+				end
+			end
+			head, length = Fx.tracerAt(p, p.open + time * 0.95)
+			near(330, head) near(330 - (54 + (276 + L) * 0.95 - L), length)
 		end)
 
 		it("turns Vortex's arcs and fades them in with the emblem", function()

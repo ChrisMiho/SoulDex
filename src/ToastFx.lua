@@ -22,7 +22,6 @@ local TILE = 54
 local RING_TIME, RING_FROM, RING_TO, RING_ALPHA = 0.7, 30, 260, 0.9
 local WASH_TIME, WASH_RISE = 0.6, 0.12
 local SPARK_PEAK, SPARK_ALPHA = 0.15, 0.95
-local TRACER_FADE = 0.1
 
 function ToastFx.arrival(value)
 	if type(value) == "string" and ToastFx.NAMES[value] then
@@ -135,7 +134,7 @@ function ToastFx.trace(rank)
 			openTime = openTime,
 			embers = 0,
 			innerGlow = r >= 7,
-			tracer = { length = (0.08 + 0.03 * r) * 303, time = openTime * 1.08 },
+			tracer = { length = (0.08 + 0.03 * r) * 303, time = openTime },
 			sparks = { { x = 322, y = EMBLEM_Y, at = open + openTime - 0.03, time = 0.4, size = 22 + 8 * r } },
 		}, r, 0.05)
 	end)
@@ -244,6 +243,7 @@ local function soulLights(plan, random)
 			start = plan.back,
 			time = 0.45,
 			x0 = 324,
+			inside = true,
 			y = EMBLEM_Y,
 			x1 = 34,
 			y1 = EMBLEM_Y,
@@ -256,6 +256,8 @@ local function soulLights(plan, random)
 		lights[i] = {
 			start = plan.back + random() * 0.15,
 			time = 0.35 + random() * 0.15,
+			x0 = WIDTH,
+			inside = true,
 			y = 4 + random() * 46,
 			length = 20 + random() * (10 + 5 * r),
 			width = 1,
@@ -266,12 +268,13 @@ end
 
 local function vortexLights(plan, random)
 	local r = plan.rank
-	local spread = math.max(0, plan.open - 0.75)
 	local lights = {}
 	for i = 1, plan.lights do
+		local time = 0.35 + random() * 0.15
+		local spread = math.max(0, plan.open - 0.1 - time - 0.25)
 		lights[i] = {
 			start = 0.25 + random() * spread,
-			time = 0.5 + random() * 0.3,
+			time = time,
 			y = 2 + random() * 50,
 			bend = (16 + random() * 4) * side(random),
 			length = 26 + random() * (14 + 7 * r),
@@ -312,7 +315,15 @@ function ToastFx.lightAt(light, t)
 	local alpha = math.min(1, p / 0.12, (1 - p) / 0.12)
 	local x0, x1, y1 = light.x0 or 336, light.x1 or 46, light.y1 or 27
 	local y = light.y + (y1 - light.y) * eased + (light.bend or 0) * math.sin(math.pi * eased)
-	return x0 + (x1 - x0) * eased, y, math.max(0, alpha)
+	local x = x0 + (x1 - x0) * eased
+	local length = light.length
+	if light.inside then
+		length = math.min(length, WIDTH - x)
+		if length < 1 then
+			return nil
+		end
+	end
+	return x, y, math.max(0, alpha), length
 end
 
 function ToastFx.glowAt(plan, first, t)
@@ -478,7 +489,13 @@ function ToastFx.tracerAt(plan, t)
 		return nil
 	end
 	local p = clamp((t - plan.open) / tracer.time)
-	return TILE + (WIDTH - TILE) * p, tracer.length, math.min(1, (1 - p) / TRACER_FADE)
+	local u = (WIDTH - TILE + tracer.length) * p
+	local head = TILE + math.min(WIDTH - TILE, u)
+	local length = head - (TILE + math.max(0, u - tracer.length))
+	if length < 1 then
+		return nil
+	end
+	return head, length, 1
 end
 
 function ToastFx.arcsAt(plan, t)
