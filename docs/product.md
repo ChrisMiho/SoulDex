@@ -416,8 +416,7 @@ rank-up popup, and from Reaper (rank 5, 2,500 points) on is announced to the gui
 - **Drifting motes** (options, Look tab, off by default) are small lights that rise
   slowly under the text while the popup is up, with any arrival, Plain included.
 - Every arrival and the motes grow with the player's rank after the claim: barely there
-  at Acolyte (rank 2), full strength at Lord of Souls (rank 8). Initiate (rank 1) is
-  always plain, with no arrival and no motes. Effects are drawn in the soul's own colour
+  at Initiate (rank 1), full strength at Lord of Souls (rank 8). Effects are drawn in the soul's own colour
   (the theme's title colour for an ordinary mob, the accent for a mastery star), with
   white cores. From rank 5 Cast and reel and Trace and pull add a ring that expands from
   the emblem as the soul lands; from rank 7 Cast and reel washes the bar briefly in the
@@ -507,8 +506,7 @@ The Settings page has no tabs: it shows one column under two headings, GAME and 
     Capture, Cast and reel, Trace and pull, Vortex and round again (each step plays a
     silent sample popup), and the **Drifting motes** switch (a click plays a silent
     sample). While the character is rank 1, a muted line under them reads
-    "Grows with your rank. Initiate is plain."; its (i) says "/souldex test 8 shows the
-    top rank."
+    "Grows with your rank."; its (i) says "/souldex test 8 shows the top rank."
   - **SIZE**: Window and Popup, each `-  100%  +` in 10% steps from 60% to 160%, applied
     at once (a Popup step shows a silent sample). "Reset" appears while either isn't
     100%.

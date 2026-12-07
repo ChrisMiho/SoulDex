@@ -140,7 +140,7 @@ local LOOK_H = THEME_H + HEAD_H + SIZE_ROW + #Options.LOOK_ITEMS * ROW_H + HINT_
 	+ HEAD_H + #Options.SIZES * SIZE_ROW + BUTTON_GAP + BUTTON_H
 local HEIGHT = TOP + TAB_H + math.max(GAME_H, LOOK_H) + 8
 local DIM = 0.35
-local HINT_TEXT = "Grows with your rank. Initiate is plain."
+local HINT_TEXT = "Grows with your rank."
 local HINT_ITEM = { label = "Arrival", tip = { "/souldex test 8 shows the top rank." } }
 local panel
 local tabs

@@ -12,7 +12,7 @@ ToastFx.NAMES = {
 	vortex = "Vortex",
 }
 
-local MOTES = { 0, 2, 3, 5, 7, 9, 12, 16 }
+local MOTES = { 1, 2, 3, 5, 7, 9, 12, 16 }
 local FLARE_SIZE, FLARE_ALPHA = 0.5, 0.8
 local GLOW_GROW = 0.1
 local INNER_RISE, INNER_FADE = 0.1, 0.3
@@ -59,7 +59,7 @@ end
 
 local function newPlan(kind, rank, fields)
 	rank = ToastFx.rank(rank)
-	if not rank or rank < 2 then
+	if not rank then
 		return nil
 	end
 	local plan = fields(rank)
@@ -105,7 +105,7 @@ function ToastFx.reel(rank)
 	return newPlan("reel", rank, function(r)
 		local open, openTime = 0.2, 0.5 - 0.015 * r
 		local plan = {
-			lights = 1 + 2 * (r - 2),
+			lights = math.max(1, 1 + 2 * (r - 2)),
 			emblemIn = 0.2,
 			tile = TILE,
 			open = open,
@@ -126,7 +126,7 @@ function ToastFx.trace(rank)
 	return newPlan("trace", rank, function(r)
 		local open, openTime = 0.2, 0.62 - 0.02 * r
 		return pullBack({
-			lights = 1 + 2 * (r - 2),
+			lights = math.max(1, 1 + 2 * (r - 2)),
 			emblemIn = 0.2,
 			tile = TILE,
 			linear = true,
@@ -198,9 +198,6 @@ function ToastFx.motes(rank)
 	local zone = 1
 	if rank < 4 then
 		zone = 1 / 3
-	end
-	if rank < 2 then
-		zone = 0
 	end
 	return MOTES[rank], zone
 end

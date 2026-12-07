@@ -819,7 +819,7 @@ describe("UI", function()
 	it("tells an Initiate that arrivals grow with rank", function()
 		loadDb()
 		ns.Options.toggle()
-		local text = "Grows with your rank. Initiate is plain."
+		local text = "Grows with your rank."
 		local hint = find("Frame", function(f) return rawget(f, "hint") and f.hint.text == text end)
 		assert.equal(ns.Ranks.of(ns.dex:score()).index == 1, hint.shown)
 	end)
@@ -827,7 +827,7 @@ describe("UI", function()
 	it("hides the arrival hint above Initiate and keeps its text clear of the help icon", function()
 		loadDb()
 		ns.Options.toggle()
-		local text = "Grows with your rank. Initiate is plain."
+		local text = "Grows with your rank."
 		local hint = find("Frame", function(f) return rawget(f, "hint") and f.hint.text == text end)
 		assert.is_true(hint.hint.w <= 188 - 18 - 4)
 		ns.Ranks.of = function() return { index = 3 } end

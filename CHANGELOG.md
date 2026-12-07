@@ -5,6 +5,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Popup arrivals and drifting motes now play at Initiate too, in their quietest form. Before, a rank-1 warlock saw the plain popup whatever they picked.
+
 ## [1.10.0] - 2026-12-07
 
 - A new look for the new-soul popup, if you want it: pick an arrival (Capture, Cast and reel, Trace and pull or Vortex) and drifting motes on the options' new Look tab. They grow with your rank; Initiate stays plain. `/souldex test <1-8>` shows the sample as any rank would see it.

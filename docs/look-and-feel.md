@@ -152,7 +152,7 @@ them. Everything fits without scrolling.
   bright edge (`1 + 0.35r` px wide) that sheds `2r` embers. As the edge reaches the far
   end it sparks (`20 + 7r` px, 0.4 s). Then the soul, a bright light with a tail, is
   pulled back across the open bar, over the text, and lands in the emblem 0.47 s after
-  the bar is open; `2(r - 2)` thinner lights follow it. On landing the emblem flares
+  the bar is open; `2(r - 2)` thinner lights follow it (none at ranks 1 and 2). On landing the emblem flares
   (`44 + 12r` px, 0.55 s). From rank 5 a ring expands from the emblem, from 30 to 260 px
   across over 0.7 s, and is cut at the bar's top and bottom borders. From rank 7 the bar
   washes in the soul's colour for 0.6 s, peaking at 16% (rank 7) or 28% (rank 8) and
@@ -165,7 +165,7 @@ them. Everything fits without scrolling.
   fill completes. There is no bright edge and there are no embers. Where the lights meet
   at the far end there is a spark (`22 + 8r` px), and the soul formed there is pulled
   back into the emblem 0.05 s after the bar is open, with
-  `2(r - 2)` thinner lights following, and the emblem flares as in Cast and reel. The
+  `2(r - 2)` thinner lights following (none at ranks 1 and 2), and the emblem flares as in Cast and reel. The
   ring from rank 5 and the inside-edge glow from rank 7 are as above. The short vertical
   run to the meeting point is not drawn; the spark is the meeting. The 4-second hold
   starts when the soul lands.
@@ -179,8 +179,8 @@ them. Everything fits without scrolling.
   a bright edge that sheds `2r` embers. The ring keeps turning around the emblem until
   the popup fades, and the 4-second hold starts once the bar is fully open.
 - **Drifting motes** (any arrival, Plain included): small motes rise slowly through the
-  bar (4 to 7 s each) and fade, under the text. Count by rank 1 to 8: 0, 2, 3, 5, 7, 9,
-  12, 16. At ranks 2 and 3 they rise only over the left third of the bar.
+  bar (4 to 7 s each) and fade, under the text. Count by rank 1 to 8: 1, 2, 3, 5, 7, 9,
+  12, 16. At ranks 1 to 3 they rise only over the left third of the bar.
 - **One colour:** every effect is the soul's own colour, the one the popup's border and
   title use: the theme's title colour for an ordinary mob, the accent for a mastery star.
   The heads of the lights and tracers, the sparks and the centre of a flare are white.
@@ -198,8 +198,8 @@ them. Everything fits without scrolling.
 - **Game:** the eight switches, then Reset window. **Look:** Theme, a POPUP group
   (Arrival and Drifting motes), SIZE, Test popup. Group headings (POPUP, SIZE) are small
   caps with a rule above.
-- At rank 1 a muted line under the POPUP group, "Grows with your rank. Initiate is
-  plain.", wraps to two lines and keeps its (i) at the right edge.
+- At rank 1 a muted line under the POPUP group, "Grows with your rank.", keeps its (i)
+  at the right edge.
 - The game's Settings page has no tabs: the same controls in one column under GAME and
   LOOK headings.
 

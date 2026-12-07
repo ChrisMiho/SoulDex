@@ -210,12 +210,13 @@ describe("Toast", function()
 		assert.is_false(ns.Toast.state().shown)
 	end)
 
-	it("is plain at rank 1 whatever is chosen", function()
+	it("plays the chosen arrival at rank 1, and when no rank is given", function()
 		ns.db.settings.arrival = "capture"
 		ns.Toast.show(result, info, ctx, "ffd25a", "emblem", 1)
-		assert.equal("plain", ns.Toast.state().arrival)
+		assert.equal("capture", ns.Toast.state().arrival)
+		run(holder(), 6)
 		ns.Toast.show(result, info, ctx, "ffd25a", "emblem")
-		assert.equal("plain", ns.Toast.state().arrival)
+		assert.equal("capture", ns.Toast.state().arrival)
 	end)
 
 	it("does not replay an arrival over a popup already on screen", function()
@@ -293,12 +294,12 @@ describe("Toast", function()
 		assert.equal("c9a8ff", ns.Toast.state().fxColor)
 	end)
 
-	it("turns motes on with their switch, at any arrival, and never at rank 1", function()
+	it("turns motes on with their switch, at any arrival, down to rank 1", function()
 		ns.db.settings.motes = true
 		ns.Toast.show(result, info, ctx, "ffd25a", "emblem", 8)
 		assert.equal(16, ns.Toast.state().motes)
 		ns.Toast.show(result, info, ctx, "ffd25a", "emblem", 1)
-		assert.equal(0, ns.Toast.state().motes)
+		assert.equal(1, ns.Toast.state().motes)
 		ns.db.settings.motes = false
 		ns.Toast.show(result, info, ctx, "ffd25a", "emblem", 8)
 		assert.equal(0, ns.Toast.state().motes)

@@ -186,14 +186,18 @@ restart; `/reload` is enough otherwise). With the diagnostic log on, the log aft
 - Cast and reel and Trace and pull: the tile standing alone at the start has no right
   border.
 - Cast and reel and Trace and pull at rank 5 or above: a ring expands from the emblem and
-  is cut cleanly at the bar's top and bottom borders. At rank 2 to 4 there is no ring; at
-  rank 2 the soul is a single light with none following, and it still lands in the emblem.
+  is cut cleanly at the bar's top and bottom borders. At rank 1 to 4 there is no ring; at
+  ranks 1 and 2 the soul is a single light with none following, and it still lands in the
+  emblem.
 - Vortex at rank 8: the bare emblem and four arcs appear together with no box; lights
   curve in from the right and hook into the emblem, which flares as the bar unrolls from
   behind it. The arcs turn smoothly round the emblem's centre with no corners of a square
   showing, evenly spaced, until the popup fades with them. At rank 5 and 6 there are
-  three arcs, at rank 2 to 4 two; the ring turns faster and is brighter at higher ranks.
-- Vortex at rank 2: two faint, slow arcs, a few lights, no emblem flare; the bar still
+  three arcs, at rank 1 to 4 two; the ring turns faster and is brighter at higher ranks.
+- Each arrival on a rank-1 character, or `/souldex test 1`: the arrival plays in its
+  weakest form over the small grey Initiate emblem, and the flare or landing spark does
+  not look wrong on it.
+- Vortex at rank 1 and rank 2: two faint, slow arcs, a few lights, no emblem flare; the bar still
   unrolls and the name is readable.
 - Vortex at rank 2 and rank 8: every light has landed before the emblem flares and the
   bar unrolls; no light crosses the unrolling bar or its text.
@@ -203,12 +207,12 @@ restart; `/reload` is enough otherwise). With the diagnostic log on, the log aft
   below the bar, and its line is not blurry or too thick at 100% and 160% popup size.
 - The landing spark and ring over the title and name in the first moments of the hold do
   not make the name hard to read.
-- `/souldex test 2` through `/souldex test 8` with each arrival: each stronger than the
+- `/souldex test 1` through `/souldex test 8` with each arrival: each stronger than the
   last (Capture: more lights, a bigger glow, a brighter edge, more embers; Cast and reel
   and Trace and pull: more following lights and bigger sparks; Vortex: more arcs and
-  lights). `/souldex test 1` is the plain slide. `/souldex test 9` prints the command
+  lights). `/souldex test 9` prints the command
   list. Nothing is added to the dex.
-- Drifting motes on: small lights rise under the text in the soul's colour; none at rank 1
+- Drifting motes on: small lights rise under the text in the soul's colour; one at rank 1
   (`/souldex test 1`), few at rank 2, many at rank 8.
 - Embers and motes pass behind the text and do not hide the emblem.
 - Each arrival at popup size 60% and 160%: nothing is misplaced or cut off, and the ring,
@@ -221,7 +225,7 @@ restart; `/reload` is enough otherwise). With the diagnostic log on, the log aft
 - With an arrival chosen, press the Arrival arrows round to it again, or type
   `/souldex test 8` twice, in quick succession: each sample replays the whole arrival
   from its start.
-- With an arrival chosen at rank 2 or above, a sample that shows plain means the client
+- With an arrival chosen, a sample that shows plain means the client
   refused the effects: turn the diagnostic log on (`/souldex log on`), show the sample
   again, then read the `pop popup effects fell back` line and its `err=` reason in the
   log.
@@ -243,8 +247,7 @@ restart; `/reload` is enough otherwise). With the diagnostic log on, the log aft
   SoulDex) has no tabs, shows the same controls in one column under GAME and LOOK
   headings, and each follows a change made on the other.
 - Look tab on a rank-1 character: under the POPUP group a muted line "Grows with your
-  rank. Initiate is plain." takes two lines inside the panel, with its (i) at the right
-  edge; hovering the (i) reads "/souldex test 8 shows the top rank." Above rank 1 the line
+  rank." sits inside the panel, with its (i) at the right edge; hovering the (i) reads "/souldex test 8 shows the top rank." Above rank 1 the line
   is gone.
 - Arrival `>` steps Plain, Capture, Cast and reel, Trace and pull, Vortex and wraps;
   each step and each click on Drifting motes plays a silent sample. With the New-soul
