@@ -3,92 +3,113 @@
 ## Their souls. Your collection.
 
 **Hunt. Drain. Claim.** You were going to farm Soul Shards anyway. **SoulDex** makes
-every one a trophy: each shard that lands in your bags claims the mob or player it came
-from for your dex. Score points, climb the warlock ranks from Initiate to Lord of Souls,
-and outrank the other warlocks in your guild.
+every one a trophy: each shard that lands in your bags claims the soul it came from for
+your dex. Score points, chase milestones, climb the warlock ranks and outrank your
+friends.
 
-Made for **World of Warcraft: Forever**. Type `/souldex` (or `/dex`) to open it.
+Made for warlocks in **World of Warcraft: Forever**. Type `/souldex` (or `/dex`) to open it.
 
 ---
 
 ### ◆ The hunt: every kill a trophy
 
-Drain Soul or Shadowburn anything that moves and its soul is yours for good.
-
-- **Mobs**, filed by zone and dungeon, with elites, rares and bosses in their colours.
-  Click a soul for its trophy card: level and type, a one-line epitaph, its mastery
-  stars, how often you claimed it, and when and where you took it first. Show only the
-  named creatures, rares, elites or bosses to pick out the finds worth bragging about.
-- **Dungeons and raids**: every creature in every vanilla raid, from Zul'Gurub to
-  Naxxramas. Unclaimed souls stay `? ? ?` and each raid has a progress bar. Forever's
-  own raids, **The Barrow Deeps** and **Hyjal Summit**, are listed too; every soul you
-  claim inside is kept for when their rosters open.
-- **Players**: every player you shard is a trophy, sorted by class.
-- **A popup and a sound** for every new soul, colored by what you took, with the points
-  it earned.
-- **Every shard has a name**: hover a Soul Shard and its tooltip names the soul inside.
-  The name follows its shard through your bags, the bank and relogs.
+Drain Soul or Shadowburn anything that moves. Its soul is yours for good.
 
 ![The Mobs tab, a boss popup and a named Soul Shard](HUNT_IMAGE_URL)
+
+- **Mobs**: filed by zone and dungeon, with elites and rares in their colours. Fold a
+  continent away, or show only the named creatures, rares, elites or bosses.
+- **Bosses**: every dungeon boss, and every creature in every vanilla raid from Zul'Gurub
+  to Naxxramas. Unclaimed raid souls stay `? ? ?` until you take them. Forever's own
+  raids, **The Barrow Deeps** and **Hyjal Summit**, are listed too.
+- **Players**: every enemy player you claim, sorted by class or by guild.
+- **Shards**: each one named for its soul. Hover a Soul Shard to see whose soul you are
+  about to spend; the name follows it through your bags, the bank and relogs.
+- **Trophy cards**: click any soul for its level and type, a one-line epitaph, how often
+  you claimed it, and when and where you took it first.
+- **Popups**: a popup and a sound for every new soul, coloured by what you took.
 
 ### ◆ The score: bigger prey, bigger points
 
 Every trophy is a potential point.
 
-- **Points** for each first claim: 1 for a normal mob, 5 for an elite, 10 for a rare
-  or a player, 15 for a dungeon boss, 25 for a raid boss.
-- **Mastery stars** for every soul you claim again, players and bosses included: seven
-  by 200 claims, then one every 100 more. Anything but a normal mob earns stars five
-  times over.
-- **Raid and world bosses score every time.** Rares and dungeon bosses pay 10 again on a
-  new day, players 3.
-
 ![How points are scored](SCORE_IMAGE_URL)
+
+- **Unique**: every new soul scores once. 1 for a mob, 5 for an elite, 10 for a rare or
+  a player, 15 for a dungeon boss, 25 for a raid or world boss.
+- **Cumulative**: repeat claims keep scoring. Raid and world bosses pay 25 every time;
+  rares and dungeon bosses pay 10 again on a new day, players 3.
+- **Mastery stars**: for the souls you harvest. Every soul earns them, at 5, 10, 25 and
+  50 claims, on to 200, then one every 100 with no end. Anything but a normal mob earns
+  five times the points for each star.
 
 ### ◆ The rivals: outrank your friends
 
 Your points feed a shared leaderboard of guildies, friends, and the warlocks you party
-with along the way. They join the **Friends** tab on their own and scores sync as you
-play; add anyone else with `/souldex add <name>`. Browse anyone's dex, read-only, and
-compare it with yours. **Clean up** dismisses past party members in one click.
+with along the way.
 
 ![Friends tab](FRIENDS_IMAGE_URL)
 
+- **Automatic**: scores sync as you play. Warlocks with SoulDex in your party, raid and
+  guild join the leaderboard on their own.
+- **Add**: anyone by name, with the Add box or `/souldex add <name>`.
+- **Browse**: open anyone's dex, read-only, and compare it with yours. What they have and
+  you don't is picked out, and so is what only you have.
+- **Clean up**: dismiss past party members in one click. Your guild and anyone you added
+  by name stay.
+
 ### ◆ The deeds: milestones worth chasing
 
-**48 named milestones** for the completionist in you: unique mobs and players up to 1,000,
-mastery stars, every boss of each dungeon, every raid drained, and one each for all the
-dungeons and all the raids.
-
-Your guild hears only the big moments (Reaper and up, the bigger milestones, raid
-clears), never every soul. One tick turns it off.
+48 milestones for the completionist in you.
 
 ![Milestones tab](MILESTONES_IMAGE_URL)
+
+- **Collect**: every unique soul counts, up to 1,000 mobs and 1,000 players.
+- **Master**: earn stars on what you farm, from 10 stars to 1,000.
+- **Conquer**: every boss of a dungeon, every soul of a raid, and one milestone each for
+  all the dungeons and all the raids.
+- **Guild**: hears your big moments, never every soul. One tick turns it off.
 
 ### ◆ The climb: rise through the ranks
 
 Your score earns a warlock rank, from Initiate to Lord of Souls.
 
-- **8 warlock ranks**, each with its own emblem: Initiate, Acolyte, Soul Thief,
-  Shardbinder, Reaper, Soul Harvester, Soul Tyrant and Lord of Souls.
-- The **Me** tab: your rank crest and your records. Most-claimed mob, nemesis, hunting
-  ground, rarest trophy, latest claim, best day.
-
 ![The eight ranks and the Me tab](ME_IMAGE_URL)
 
-### ◆ The grimoire: bend it to your will
+- **Ranks**: eight to climb, each with its own emblem. Initiate, Acolyte, Soul Thief,
+  Shardbinder, Reaper, Soul Harvester, Soul Tyrant and Lord of Souls.
+- **Me**: your whole collection at a glance, with your rank, your score and how far the
+  next rank is.
+- **All**: your totals and records, such as your hunting ground and your best day.
+- **Mobs**: your rarest finds and most farmed, by creature type and by zone.
+- **PvP**: your most claimed and biggest rivals, with the fights you won and lost
+  against players whose soul you hold.
 
-Their souls. Your colours. Pick your poison: four colour themes, **Soul Shard**, **Fel**,
-**Shadow** and **Ember**. Every tab is infused with their essence, every popup is a
-soul's final spark, and every rank emblem is bound to your colours. Turn the popup, the sound and the
-guild announcements on or off. **SIZE** scales the window and the popups from 60% to
-160%. The settings sit behind the gear on the window and under **Settings > AddOns >
-SoulDex**. Open SoulDex from the minimap button, or bind a key under **Keybindings >
-AddOns**.
+### ◆ The grimoire: pick your poison
 
-![Four colour themes](THEMES_IMAGE_URL)
+Their souls. Your colours.
+
+![Colour themes](THEMES_IMAGE_URL)
+
+- **Every tab**, infused with their essence.
+- **Every popup**, a soul's final spark.
+- **Every rank emblem**, bound to your colours.
+
+Choose from **Soul Shard**, **Fel**, **Shadow** and **Ember**. The same settings turn
+the popup, the sound and the guild announcements on or off, and **SIZE** scales the
+window and the popups from 60% to 160%. Find them behind the gear on the window or under
+**Settings > AddOns > SoulDex**. Open SoulDex from the minimap button, or bind a key
+under **Keybindings > AddOns**.
 
 ---
+
+### Good to know
+
+- **For warlocks.** Souls are claimed through Soul Shards, and the leaderboard lists
+  warlocks only.
+- **One dex per character.** Each warlock has their own souls, score and milestones.
+- **Dungeon bosses are matched by name in English**, so dungeon boss points and dungeon
+  milestones need the English game client.
 
 ### Commands
 
