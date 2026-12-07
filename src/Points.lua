@@ -32,7 +32,8 @@ Points.BOSS = RAID_BOSS
 Points.DUNGEON_BOSS = DUNGEON_BOSS
 Points.DAILY = 10
 Points.DAILY_PLAYER = 3
-Points.SCORING = 2
+Points.SCORING = 3
+Points.PLAYER_STAR_WEIGHT = 5
 
 Points.STAR_STEPS = { 5, 10, 25, 50, 100, 150, 200 }
 Points.STAR_EVERY = 100
@@ -73,6 +74,9 @@ end
 function Points.starWeight(entry, dungeon)
 	local c = entry.classification
 	if c == "elite" or c == "rare" or c == "rareelite" or dungeonFlag(entry, dungeon) then
+		return 5
+	end
+	if Points.rule(entry, nil, dungeon) == "boss" then
 		return 5
 	end
 	return 1
@@ -135,10 +139,10 @@ function Points.mobWorth(entry)
 	local dungeon = Points.isDungeonBoss(entry)
 	local base = Points.base(entry, nil, dungeon)
 	local rule = Points.rule(entry, nil, dungeon)
-	if rule == "boss" then
-		return base * math.max(1, Points.count(entry))
-	end
 	local stars = Points.starPoints(Points.stars(Points.count(entry)), Points.starWeight(entry, dungeon))
+	if rule == "boss" then
+		return base * math.max(1, Points.count(entry)) + stars
+	end
 	if rule == "daily" then
 		return base + (entry.bonus or 0) + stars
 	end
@@ -146,7 +150,8 @@ function Points.mobWorth(entry)
 end
 
 function Points.playerWorth(entry)
-	return (entry.points or 0) + (entry.bonus or 0)
+	local stars = Points.starPoints(Points.stars(Points.count(entry)), Points.PLAYER_STAR_WEIGHT)
+	return (entry.points or 0) + (entry.bonus or 0) + stars
 end
 
 function Points.again(entry, before, prevLast, now, isPlayer)
@@ -155,20 +160,16 @@ function Points.again(entry, before, prevLast, now, isPlayer)
 		dungeon = Points.isDungeonBoss(entry)
 	end
 	local rule = isPlayer and "daily" or Points.rule(entry, nil, dungeon)
-	if rule == "boss" then
-		return Points.base(entry, nil, dungeon)
-	end
 	local gain = 0
-	if rule == "daily" and prevLast and now and Points.day(now) > Points.day(prevLast) then
+	if rule == "boss" then
+		gain = Points.base(entry, nil, dungeon)
+	elseif rule == "daily" and prevLast and now and Points.day(now) > Points.day(prevLast) then
 		gain = isPlayer and Points.DAILY_PLAYER or Points.DAILY
 		entry.bonus = (entry.bonus or 0) + gain
 	end
-	if isPlayer then
-		return gain
-	end
 	local was, is = Points.stars(before), Points.stars(Points.count(entry))
 	if is > was then
-		local weight = Points.starWeight(entry, dungeon)
+		local weight = isPlayer and Points.PLAYER_STAR_WEIGHT or Points.starWeight(entry, dungeon)
 		return gain + Points.starPoints(is, weight) - Points.starPoints(was, weight), is
 	end
 	return gain

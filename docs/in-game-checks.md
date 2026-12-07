@@ -112,8 +112,9 @@ restart; `/reload` is enough otherwise). With the diagnostic log on, the log aft
   has `rec known name, new kind`.
 - A mob's card slides in: tinted header, icon (the rank emblem, whole, for unknown
   types), name and line, points badge, flavour line with its bar, stars with "N / M to
-  next star", the four cells, "« Back" bottom right. A boss and a rare have no stars. A
-  player: crossed swords, Sharded / Guild / First / Last, places below.
+  next star", the four cells, "« Back" bottom right. A
+  player: crossed swords, the same star row, Sharded / Guild / First / Last, places
+  below.
 - Players: "All classes" first; "Group: Class" → "Group: Guild" lists "All guilds", your
   guilds by count, "No guild" last; a guild lists its players in class colours; reopening
   the window returns to Class.
@@ -304,6 +305,19 @@ With the diagnostic log on (`/souldex log on`), in the open world:
   player claimed again on a new day: +3; a rare: +10; a raid boss: +25 every claim.
 - The 5th claim of a new normal mob shows "MASTERY: 1 STAR" and "+2", with a chat line;
   its row reads "1★ ×5" with a small accent-coloured star on the text line.
+- **New in this version:** the first login after updating prints "Points reworked: raid
+  bosses, world bosses and players now earn mastery stars. ..." once, and the score is
+  higher than before for a dex with a raid boss or a player claimed 5 times or more.
+- **New in this version:** the 5th claim of one player, same day or not, shows
+  "MASTERY: 1 STAR" and "+10" (or "+13" on a new day), with the chat line. Their row on
+  the Players tab reads "1★ ×5", by class and by guild, and their card shows the star
+  row with "5 / 10 to next star" above the four cells, the places still readable below.
+- **New in this version:** the 5th claim of one raid boss shows "MASTERY: 1 STAR" and
+  "+35" (25 for the claim, 10 for the star) and plays the usual sound, not the boss one.
+  Its row on the Raids tab reads "1★ ×5" and its card has the star row. A raid boss
+  claimed fewer than 5 times shows an empty star row with "N / 5 to next star".
+- **New in this version:** Me tab, All view: Mastery counts players' stars too; Mobs
+  view: Mastery leaves them out.
 - The trophy card of a mob with 12 or more stars fits 12 stars (and "+N" past them) at
   popup-and-window size 60% and 160%. "N / M to next star" sits under the progress bar,
   right-aligned, clear of the stars and of the four cells below it, also on a card whose
@@ -311,4 +325,4 @@ With the diagnostic log on (`/souldex log on`), in the open world:
   not the boss one; a new raid or world boss plays the boss sound.
 - The trophy card of a mob with 200 or more claims reads "N / M to next star" with M the
   next multiple of 100 (a mob at 650 claims: 11 stars, "650 / 700 to next star"); the
-  star that lands there pays +50, or +250 for an elite, rare or dungeon boss.
+  star that lands there pays +50, or +250 for anything but a normal mob.

@@ -273,7 +273,7 @@ function F.playerRows(rows, classColors)
 		out[#out + 1] = {
 			text = row.name or row.key,
 			color = color,
-			right = F.countText(row.count),
+			right = F.masteryCount(row.stars, row.count),
 			value = value,
 		}
 	end
@@ -493,6 +493,7 @@ function F.playerCard(d, fmt, classColors, classNames)
 		sub = F.join({ d.levelRace, className }, " ", 2),
 		badge = d.points and (d.points .. " pts") or nil,
 		icon = F.PLAYER_ICON,
+		stars = starRow(d.mastery),
 		cells = {
 			cell("Sharded", F.countText(d.count)),
 			cell("Guild", d.guild and d.guild ~= "" and ("<" .. d.guild .. ">") or nil),

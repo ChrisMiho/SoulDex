@@ -135,8 +135,13 @@ are deleted. Nothing in the dex is ever corrected downwards: points only go up.
 - The boss sound needs `isNew`: a ×5 star pays up to 250, so the points alone would
   play it for a star.
 - Raising `Points.SCORING` shows the rescore line again on every dex that holds claims;
-  its wording ("mastery stars pay more and dungeon bosses count") is tied to this
-  rework and has to change with the number.
+  its wording ("raid bosses, world bosses and players now earn mastery stars") is tied
+  to this rework and has to change with the number.
+- Every soul earns stars from its saved claim count, so `Dex:stars` never returns nil
+  and a friend's entries (`flat`) show stars worked out here from the counts they sent,
+  whatever their own version paid for them. A player's stars count every claim, not
+  one a day: the user chose that knowing two players can trade kills for stars, while
+  the +3 stays once a day.
 - A listed dungeon boss scores as a dungeon boss whatever the game classifies it as,
   `worldboss` included: Upper Blackrock Spire's skull bosses would otherwise pay 25 on
   every kill of a dungeon that resets at will. `Points.base` and `Points.rule` check

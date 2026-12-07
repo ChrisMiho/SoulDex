@@ -103,7 +103,7 @@ the left list stays visible. Top to bottom:
   · Gnoll" (players: "Lv 38 Orc Rogue"), and the points as a badge at the top right.
 - The flavour line, set off by a bar on its left (`QUOTE_BAR`), no quote marks, in
   `FLAVOUR`.
-- Mastery, for souls that earn stars: twelve stars, lit ones in the accent, "+N" past
+- Mastery, on every soul's card (mobs, raid creatures and players): twelve stars, lit ones in the accent, "+N" past
   twelve, a 3 px bar under it, and "12 / 25 to next star" right-aligned under the bar.
 - Four cells in a 2 × 2 grid, small caps label over value. Mobs: Claimed, First, Where,
   Last. Players: Sharded, Guild, First, Last. A missing value is a dash.

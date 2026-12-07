@@ -239,7 +239,7 @@ function methods:recordPlayer(info, ctx)
 	local key = info.name .. "-" .. (info.realm or "")
 	local entry = db.players[key]
 	local isNew = entry == nil
-	local points = 0
+	local points, stars = 0, nil
 	local prevLast = entry and entry.last
 	if isNew then
 		points = ns.Points.PLAYER
@@ -267,9 +267,11 @@ function methods:recordPlayer(info, ctx)
 	end
 	place.count = place.count + 1
 	if not isNew then
-		points = ns.Points.again(entry, entry.count - 1, prevLast, ctx.time, true)
+		points, stars = ns.Points.again(entry, entry.count - 1, prevLast, ctx.time, true)
 	end
-	return { isNew = isNew, points = points, total = self:uniqueSouls(), kind = "player", count = entry.count }
+	return {
+		isNew = isNew, points = points, total = self:uniqueSouls(), kind = "player", stars = stars, count = entry.count,
+	}
 end
 
 function methods:raidFor(instanceID, instanceName)
@@ -430,11 +432,7 @@ function methods:score()
 	return total
 end
 
-function methods:stars(entry)
-	local flat = self.db.flat
-	if (flat and entry.instanceID) or ns.Points.rule(entry, flat) == "boss" then
-		return nil
-	end
+function methods.stars(_, entry)
 	local count = ns.Points.count(entry)
 	local from, to = ns.Points.starSpan(count)
 	return ns.Points.stars(count), count, from, to
@@ -448,9 +446,13 @@ function methods:takeRescoreNotice()
 	return due
 end
 
-function methods:masteryStars()
+function methods:masteryStars(kind)
 	local n = 0
-	for _, collection in ipairs({ self.db.mobs, self.db.raids }) do
+	local collections = { self.db.mobs, self.db.raids }
+	if kind ~= "mobs" then
+		collections[3] = self.db.players
+	end
+	for _, collection in ipairs(collections) do
 		for _, entry in pairs(collection) do
 			n = n + (self:stars(entry) or 0)
 		end

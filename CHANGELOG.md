@@ -5,6 +5,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Every soul now earns mastery stars: raid bosses, world bosses and players too, at 5, 10, 25 claims and on, paying five times a normal mob's stars. A boss still scores 25 on every claim, and a player +3 on a new day. Your past claims count straight away, and one chat line tells you your new score and rank the first time you log in.
+- Players tab: a player's row and card show their mastery stars.
 - PvP fights: SoulDex now counts your fights, wins and losses against players whose soul you have claimed, shown on their card and as Rival, Most beaten and Toughest foe in the Me tab's PvP view. Fights with someone you claim within the next 24 hours count too.
 - Me tab: Best day now counts by your own calendar day, so an evening session no longer splits at UTC midnight. Today's count starts again after the update; your best day so far is kept.
 - Mobs tab: click a continent header to fold its zones away, and click it again to open them. Folds are remembered.

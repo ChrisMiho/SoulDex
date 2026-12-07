@@ -162,7 +162,7 @@ dex.
   guilds", each guild with its count (most first, ties A–Z; matched by name alone), and
   "No guild" last. Picking a guild lists its players in class colours. The guild picked
   is remembered apart from the class. Not saved: back to Class when the window closes.
-- Right: the players with `×count`.
+- Right: the players with `×count` and mastery stars.
 
 ### Raids
 
@@ -186,7 +186,7 @@ dex.
 Clicking a soul slides its card in over the right list (layout in
 [look-and-feel.md](look-and-feel.md)). Mobs: rarity, "Lv 11 Humanoid · Gnoll", the
 flavour line, mastery stars, then Claimed, First (date and your level), Where
-(coordinates) and Last. Players: class, race and level, then Sharded, Guild, First and
+(coordinates) and Last. Players: class, race and level, mastery stars, then Sharded, Guild, First and
 Last (with their level), a Fights line once fought ("×7  4 won · 2 lost"), and each place
 with coordinates and a count. Raid creatures
 show the same as mobs, Where being the raid. A card opened from "All zones" or a search
@@ -232,14 +232,16 @@ On Mobs, Players and Raids:
 - **Rank crest:** emblem, rank name, "RANK N OF 8", score, a bar and "<points> pts to
   <rank>" ("The highest rank" at the top).
 - **Views** (saved): **All**, **Mobs**, **PvP**, as buttons in the toolbar.
-  - All: tiles Unique mobs, Players, Raids ("1 / 7" completed), Mastery, Souls taken
+  - All: tiles Unique mobs, Players, Raids ("1 / 7" completed), Mastery (every star,
+    players' included), Souls taken
     (every claim, Unknown included), Among friends (`#R of N`, a dash when alone; Zones
     while browsing). Records: Most claimed, Nemesis (the player claimed most), Hunting
     ground (zone with most claims), Rarest trophy (a boss before a rare before an elite;
     the earliest of equals), Latest ("today", "yesterday" or the date, by local calendar
     days), Best day ("41 souls · 9 Nov 26", by local calendar days; days before the version that added it were never counted), Zones hunted,
     Unknown souls (only above 0).
-  - Mobs (mobs and raid creatures): tiles Unique mobs, Mastery, Raids, Mob souls, Zones,
+  - Mobs (mobs and raid creatures): tiles Unique mobs, Mastery (their stars only),
+    Raids, Mob souls, Zones,
     Rare & elite. Records: Most claimed, Top creature type ("Beast ×212"), Rarest
     creature type (a dash with fewer than two types), Hunting ground, Rarest trophy,
     Latest mob.
@@ -317,17 +319,19 @@ Groups start closed each session.
 | Elite | 5 | mastery stars (x5 points) |
 | Rare, rare elite | 10 | +10 on a new day; mastery stars (x5 points) |
 | Dungeon boss | 15 | +10 on a new day; mastery stars (x5 points) |
-| Boss (world boss, or raid boss in the data) | 25 | 25 every claim (lockouts limit it) |
-| Player | 10 | +3 on a new day, per player |
+| Boss (world boss, or raid boss in the data) | 25 | 25 every claim (lockouts limit it); mastery stars (x5 points) |
+| Player | 10 | +3 on a new day, per player; mastery stars (x5 points) |
 
 - Raid trash scores by its classification. A boss claimed in a TBD raid scores by its
   classification until the raid is listed.
-- **Mastery:** claims of the same mob (all zones together) earn stars at 5, 10, 25, 50,
-  100, 150 and 200 claims, then one every 100 with no end. The first seven pay 2, 3, 8,
-  12, 25, 25 and 25 points; each later star 50. Elites, rares and dungeon bosses earn
-  five times as much (a rare or elite's first star pays 10). Raid and world bosses earn
-  no stars. A star-earning claim shows the popup ("MASTERY: N STARS") and
-  prints "Mastery: <name> reached N stars (+N pts)."
+- **Mastery:** claims of the same soul (a mob's zones together) earn stars at 5, 10,
+  25, 50, 100, 150 and 200 claims, then one every 100 with no end. The first seven pay
+  2, 3, 8, 12, 25, 25 and 25 points; each later star 50. Every soul earns stars. A
+  normal mob's pay as listed; elites, rares, dungeon bosses, raid and world bosses and
+  players earn five times as much (their first star pays 10). A boss's stars come on
+  top of its 25 a claim. A player's stars count every claim, whatever the day. A
+  star-earning claim shows the popup ("MASTERY: N STARS") and prints "Mastery: <name>
+  reached N stars (+N pts)."
 - **Dungeon boss:** a soul is a dungeon boss when its name is exactly a boss of the
   dungeon its claims are saved under (case and spacing do not matter). The same name
   claimed in the open world is an ordinary soul. Its first claim pays 15 and shows
@@ -349,8 +353,8 @@ Groups start closed each session.
 - Stars and boss repeats are worked out from saved claim counts, so old claims count.
 - A friend's dex is scored at face value as they sent it.
 - **Rescore line:** the first login after the scoring changed, if the dex holds claims,
-  prints once "Points reworked: mastery stars pay more and dungeon bosses count. Your
-  hunt is now worth N pts (<rank>)." A new, empty dex does not see it. The greeting
+  prints once "Points reworked: raid bosses, world bosses and players now earn mastery
+  stars. Your hunt is now worth N pts (<rank>)." A new, empty dex does not see it. The greeting
   setting does not hide it.
 
 ## Ranks
@@ -370,7 +374,8 @@ rank-up popup, and from Reaper (rank 5, 2,500 points) on is announced to the gui
   legendary sound plays for a new soul worth 25 or more (a raid or world boss); a star
   uses the usual sound however much it pays. A repeat claim, in a new place too, is
   silent unless it earns a star; it can still pay +10 on a new day.
-- A mastery star shows "MASTERY: N STARS" instead, also for a dungeon boss. The trophy
+- A mastery star shows "MASTERY: N STARS" instead, for every kind of soul, a boss and a
+  player included. The trophy
   card's star row holds twelve stars; more show as "+N".
 - A soul named after a delay gets its popup when the name arrives.
 - A rank-up shows a second popup under the first.

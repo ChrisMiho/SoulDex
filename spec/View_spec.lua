@@ -212,7 +212,14 @@ describe("View", function()
 			assert.equal(1, d.places[1].count)
 			assert.equal("Elwynn Forest", d.places[1].zone)
 			assert.is_nil(d.fights)
+			assert.same({ stars = 0, count = 2, from = 0, to = 5 }, d.mastery)
 			assert.is_nil(View.playerDetail(dex, "Nobody-Realm"))
+		end)
+
+		it("stars a player's row and detail from the claims counted", function()
+			dex.db.players["Bob-Realm"].count = 12
+			assert.same({ stars = 2, count = 12, from = 10, to = 25 }, View.playerDetail(dex, "Bob-Realm").mastery)
+			assert.equal(2, View.starCount(dex, dex.db.players["Bob-Realm"]))
 		end)
 
 		it("gives a player's fights once they have been fought", function()

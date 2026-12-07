@@ -198,8 +198,8 @@ frame:SetScript("OnEvent", function(_, event, loaded)
 			pcall(function()
 				if ns.dex:takeRescoreNotice() then
 					local score = ns.dex:score()
-					Print("Points reworked: mastery stars pay more and dungeon bosses count. Your hunt is now worth |cff9dff3a"
-						.. score .. " pts|r (" .. ns.Ranks.of(score).name .. ").")
+					Print("Points reworked: raid bosses, world bosses and players now earn mastery stars. "
+						.. "Your hunt is now worth |cff9dff3a" .. score .. " pts|r (" .. ns.Ranks.of(score).name .. ").")
 				end
 			end)
 		end

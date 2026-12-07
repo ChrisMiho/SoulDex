@@ -227,6 +227,14 @@ describe("Browse", function()
 			assert.equal("MAGE", rows[1].class)
 			assert.equal(1, rows[1].count)
 			assert.is_nil(rows[1].side)
+			assert.is_nil(rows[1].stars)
+		end)
+
+		it("carries a player's mastery stars, by class and by guild", function()
+			dex:recordPlayer(player("Anna", "MAGE"), ctx("Elwynn Forest"))
+			dex.db.players["Anna-Realm"].count = 12
+			assert.equal(2, Browse.players(dex, "MAGE")[1].stars)
+			assert.equal(2, Browse.guildPlayers(dex, Browse.ALL)[1].stars)
 		end)
 
 		it("marks sides by key", function()

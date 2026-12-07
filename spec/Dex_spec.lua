@@ -329,9 +329,12 @@ describe("Dex", function()
 			}
 			assert.equal(15, (dex:stars(db.mobs.Boar)))
 			assert.equal(1 + 500, dex:score())
-			db.raids[12118] = { name = "Lucifron", instanceID = 409, count = 4, points = 25 }
-			assert.equal(501 + 100, dex:score())
-			assert.is_nil(dex:stars(db.raids[12118]))
+			db.raids[12118] = { name = "Lucifron", instanceID = 409, count = 5, points = 25 }
+			assert.equal(501 + 125 + 10, dex:score())
+			assert.equal(1, (dex:stars(db.raids[12118])))
+			db.players["Bob-R"] = { name = "Bob", count = 10, points = 10, bonus = 3 }
+			assert.equal(636 + 13 + 25, dex:score())
+			assert.equal(2, (dex:stars(db.players["Bob-R"])))
 		end)
 
 		it("pays a rare +10 on a later day and stars it", function()
@@ -353,19 +356,41 @@ describe("Dex", function()
 			assert.equal(10, dex:recordPlayer(cid, at(DAY * 10 + 70)).points)
 			assert.equal(3, dex:recordPlayer(bob, at(DAY * 11)).points)
 			assert.equal(3, dex:recordPlayer(cid, at(DAY * 11 + 1)).points)
-			for i = 1, 20 do
-				assert.equal(0, dex:recordPlayer(bob, at(DAY * 11 + 100 + i)).points)
-			end
 			assert.equal(26, dex:score())
 			assert.equal(0, dex:recordPlayer(bob, at(DAY * 9)).points)
 		end)
 
-		it("stars raid trash but not raid bosses", function()
+		it("stars a player on every claim counted, five times over", function()
+			local bob = { name = "Bob", realm = "Forever", level = 30 }
+			local paid, last = {}, nil
+			for i = 1, 10 do
+				last = dex:recordPlayer(bob, at(DAY * 10 + i))
+				paid[i] = last.points
+			end
+			assert.same({ 10, 0, 0, 0, 10, 0, 0, 0, 0, 15 }, paid)
+			assert.equal(2, last.stars)
+			assert.equal(10 + 25, dex:score())
+			assert.equal(2, (dex:stars(db.players["Bob-Forever"])))
+			assert.equal(2, dex:masteryStars())
+			assert.equal(0, dex:masteryStars("mobs"))
+		end)
+
+		it("stars raid trash and raid bosses", function()
 			for i = 1, 10 do
 				dex:recordRaid(mob("Core Hound", { classification = "elite" }), at(1000 + i, "Molten Core"), 409, 11671)
 			end
 			assert.equal(2, (dex:stars(db.raids[11671])))
 			assert.equal(5 + 25, dex:score())
+			local paid, last = {}, nil
+			for i = 1, 5 do
+				last = dex:recordRaid(mob("Lucifron", { classification = "worldboss" }), at(2000 + i, "Molten Core"), 409, 12118)
+				paid[i] = last.points
+			end
+			assert.same({ 25, 25, 25, 25, 35 }, paid)
+			assert.equal(1, last.stars)
+			assert.equal(1, (dex:stars(db.raids[12118])))
+			assert.equal(30 + 125 + 10, dex:score())
+			assert.equal(3, dex:masteryStars("mobs"))
 		end)
 
 		it("takes a friend's dex at face value", function()
@@ -377,7 +402,8 @@ describe("Dex", function()
 			})
 			assert.equal(31 + 75 + 14, theirs:score())
 			assert.equal(15, (theirs:stars(theirs.db.mobs.Wolf)))
-			assert.is_nil(theirs:stars(theirs.db.raids[5]))
+			assert.equal(0, (theirs:stars(theirs.db.raids[5])))
+			assert.equal(1, (theirs:stars(theirs.db.players["Bob-R"])))
 		end)
 
 		it("keeps a friend's dungeon boss at face value", function()
@@ -462,12 +488,12 @@ describe("Dex", function()
 			db.scoring = nil
 			assert.is_true(dex:takeRescoreNotice())
 			assert.is_false(dex:takeRescoreNotice())
-			assert.equal(2, db.scoring)
+			assert.equal(3, db.scoring)
 		end)
 
 		it("is not shown for a new empty dex", function()
 			assert.is_false(dex:takeRescoreNotice())
-			assert.equal(2, db.scoring)
+			assert.equal(3, db.scoring)
 		end)
 	end)
 

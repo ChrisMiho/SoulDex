@@ -101,6 +101,9 @@ describe("Points", function()
 			assert.equal(5, Points.starWeight({ classification = "rare" }))
 			assert.equal(5, Points.starWeight({ classification = "rareelite" }))
 			assert.equal(5, Points.starWeight(roccor({ classification = "normal" })))
+			assert.equal(5, Points.starWeight({ classification = "worldboss", points = 25 }))
+			assert.equal(5, Points.starWeight({ classification = "elite", points = 25 }))
+			assert.equal(5, Points.PLAYER_STAR_WEIGHT)
 		end)
 
 		it("picks the rule by the kind of soul", function()
@@ -136,6 +139,38 @@ describe("Points", function()
 			assert.equal(501, Points.mobWorth({ classification = "normal", points = 1, count = 1000 }))
 			assert.equal(2505, Points.mobWorth({ classification = "elite", points = 5, count = 1000 }))
 			assert.equal(30, Points.mobWorth(roccor({ places = { ["Searing Gorge"] = { count = 10 } } })))
+		end)
+
+		it("values a boss at 25 a claim plus its stars", function()
+			assert.equal(100, Points.mobWorth({ classification = "worldboss", points = 25, count = 4 }))
+			assert.equal(135, Points.mobWorth({ classification = "elite", points = 25, count = 5 }))
+		end)
+
+		it("values a player with its daily bonus and its stars", function()
+			assert.equal(16, Points.playerWorth({ points = 10, bonus = 6, count = 4 }))
+			assert.equal(41, Points.playerWorth({ points = 10, bonus = 6, count = 10 }))
+		end)
+
+		it("pays a boss 25 on every claim and its star gain on top", function()
+			local e = { classification = "elite", points = 25, count = 4 }
+			local gain, stars = Points.again(e, 3)
+			assert.equal(25, gain)
+			assert.is_nil(stars)
+			e.count = 5
+			gain, stars = Points.again(e, 4)
+			assert.equal(35, gain)
+			assert.equal(1, stars)
+		end)
+
+		it("pays a player's star gain, with the daily 3 when it is due", function()
+			local e = { points = 10, count = 5 }
+			local gain, stars = Points.again(e, 4, 10 * 86400, 10 * 86400 + 5, true)
+			assert.equal(10, gain)
+			assert.equal(1, stars)
+			e = { points = 10, count = 10 }
+			gain, stars = Points.again(e, 9, 10 * 86400, 11 * 86400, true)
+			assert.equal(18, gain)
+			assert.equal(2, stars)
 		end)
 
 		it("takes the dungeon answer as an argument", function()

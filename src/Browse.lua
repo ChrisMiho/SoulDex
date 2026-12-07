@@ -210,6 +210,7 @@ function Browse.players(dex, class, other)
 				name = player.name,
 				class = player.class,
 				count = player.count,
+				stars = ns.View.starCount(dex, player),
 				last = player.last,
 				side = other and (other.db.players[key] and "shared" or "missing") or nil,
 			}
@@ -245,6 +246,7 @@ function Browse.guildPlayers(dex, guild)
 				name = player.name,
 				class = player.class,
 				count = player.count,
+				stars = ns.View.starCount(dex, player),
 				last = player.last,
 			}
 		end

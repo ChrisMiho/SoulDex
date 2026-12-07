@@ -414,6 +414,7 @@ function View.playerDetail(dex, key)
 		last = player.last,
 		lastLevel = player.lastLevel,
 		points = dex:worth(player, true),
+		mastery = mastery(dex, player),
 		places = places,
 		fights = ns.Fights and ns.Fights.summary(player) or nil,
 	}
@@ -649,7 +650,7 @@ local function mobCard(dex)
 	return {
 		tiles = {
 			{ label = "Unique mobs", value = tostring(dex:uniqueMobs()) },
-			{ label = "Mastery", value = thousands(dex:masteryStars()), color = "ACCENT", star = true },
+			{ label = "Mastery", value = thousands(dex:masteryStars("mobs")), color = "ACCENT", star = true },
 			{ label = "Raids", value = dex:raidsCompleted() .. " / " .. #ns.Raids.completable() },
 			{ label = "Mob souls", value = thousands(souls) },
 			{ label = "Zones", value = tostring(size(zoneCounts)) },
