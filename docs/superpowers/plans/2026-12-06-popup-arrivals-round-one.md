@@ -681,3 +681,25 @@ numbers and the drawing approach. It adds, on the same groundwork:
   (a ring-arc texture joins `art/fx/`).
 - Docs, in-game checks and a changelog line for the three, then the spec and both plans
   are folded into the docs and deleted, as `CLAUDE.md` asks.
+
+### Carried over from round one's reviews
+
+Small items the reviews raised and left for round two. None affects the default popup.
+
+- `Toast`: after a drawing error part-way through an arrival the clock is not reset, so
+  the band of light can show part-way or the popup can fade early (error path only).
+- `Toast.launch` sets the ghost emblem's texture; that belongs in `ToastDraw.start`.
+- `ToastDraw`: embers and motes sit on texture sublevels above the emblem icon; settle
+  after the in-game check.
+- `ToastFx.edgeAt` hardcodes 330, duplicating `ToastDraw`'s width; `glowAt` assumes a
+  plan has at least one light; `ToastFx.rank` accepts hex and exponent text.
+- `Options`: the `track` / `untracked` per-control show and hide exists only because the
+  test stub does not hide a hidden frame's children. Make the stub do that and remove
+  the mechanism. `fillLook` is long; the Theme rule is drawn inline.
+- `Options`: the hint row keeps its 26 px above rank 1, leaving a gap over SIZE; the tab
+  strip ends where the first row starts; the game Settings page is about 518 px tall
+  with no scroll frame.
+- Tests: no assertion on light, edge or mote anchor coordinates; none for `sync()`
+  updating the Arrival name, the Settings page headings, or the popup switch being off.
+- Docs: `technical.md` says the edge crop is columns 19 to 45; two lines in
+  `look-and-feel.md` run past the wrap width.
