@@ -127,3 +127,11 @@ Small items from reviews. None affects the default popup.
   tall with no scroll frame.
 - **Tests:** no assertion on light, edge or mote anchor coordinates; none for `sync()`
   updating the Arrival name, the Settings page headings, or the popup switch being off.
+- **`ToastFx` small things:** `alphaAt` is not clamped for a negative `t` (never passed);
+  a plan's `done` is set in two places (the shared builder and the soul arrivals'); the
+  bend of a Vortex light depends on the order two `random()` calls are evaluated in.
+- **Docs precision:** `look-and-feel.md` names the returning soul as kept inside the bar
+  but not its followers; `technical.md`'s front-frame note names Capture's lights flying
+  in from beyond the bar but not Vortex's; one paragraph there runs past the wrap width.
+- **Ideas not built:** moving the claim sound to the emblem's flare; letting the rank-up
+  popup wait for a long arrival; a rotated light for the tracers' last run.
