@@ -2,7 +2,8 @@
 # Renders the rank emblems from emblem.html with headless Chrome (or Edge) and turns them
 # into the game's textures. Run from anywhere (Git Bash on Windows): scripts/art/render.sh
 # Output: art/gear.tga (the options cog, from gear.html), art/rank1.tga .. art/rank8.tga, art/<theme>/rank1.tga .. rank8.tga for the other
-# colour themes, docs/curseforge/images/rank-emblems.png and .release/emblem-sheets/.
+# colour themes, art/fx/glow.tga, light.tga and edge.tga (the popup's effects, from fx.html),
+# docs/curseforge/images/rank-emblems.png and .release/emblem-sheets/.
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -96,3 +97,15 @@ fi
 shoot "" 256 256 "$tmp/gear.png" "${gear#/}"
 "$python" "$here/to_tga.py" "$tmp/gear.png" "$root/art/gear.tga"
 echo "  art/gear.tga"
+
+# The popup's effect textures (glow, light, edge): white on transparent, tinted in game.
+fx="$here/fx.html"
+if command -v cygpath >/dev/null 2>&1; then
+	fx="$(cygpath -m "$fx")"
+fi
+mkdir -p "$root/art/fx"
+for name in glow light edge; do
+	shoot "?fx=$name" 256 256 "$tmp/fx-$name.png" "${fx#/}"
+	"$python" "$here/to_tga.py" --white "$tmp/fx-$name.png" "$root/art/fx/$name.tga"
+	echo "  art/fx/$name.tga"
+done

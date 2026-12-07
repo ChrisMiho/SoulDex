@@ -68,6 +68,28 @@ describe("Art", function()
 		assert.is_true(drawn > 500)
 	end)
 
+	it("has 64x64 32-bit white effect textures", function()
+		for _, name in ipairs({ "glow", "light", "edge" }) do
+			local path = "art/fx/" .. name .. ".tga"
+			local data = bytes(path)
+			assert.is_truthy(data, path .. " is missing")
+			assert.equal(2, data:byte(3))
+			assert.equal(64, data:byte(13) + data:byte(14) * 256)
+			assert.equal(64, data:byte(15) + data:byte(16) * 256)
+			assert.equal(32, data:byte(17))
+			assert.equal(0, data:byte(18 + 4), path .. ": first pixel's alpha")
+			local drawn = 0
+			for pixel = 0, 64 * 64 - 1 do
+				local at = 18 + pixel * 4
+				if data:byte(at + 4) > 0 then
+					drawn = drawn + 1
+					assert.same({ 255, 255, 255 }, { data:byte(at + 1, at + 3) }, path)
+				end
+			end
+			assert.is_true(drawn > 100, path .. " is empty")
+		end
+	end)
+
 	it("names the game's Soul Shard icon nowhere in the addon", function()
 		for line in io.lines("SoulDex.toc") do
 			local path = line:match("^(src\\.+%.lua)%s*$")
