@@ -130,14 +130,17 @@ them. Everything fits without scrolling.
 - Both stay the same distance from the top of the screen at every popup size.
 - **Arrivals** (Look tab). Plain is the slide and band of light above. The others give
   times in seconds from the moment the popup is shown and `r` for the rank (2 to 8).
-  Effects stay inside the bar's space (330 × 54), except Capture's glow, and only before
-  the bar exists.
+  The ring, sparks, border lines, Vortex's arcs, the wash, embers, motes and the
+  returning soul are kept inside the bar's space (330 × 54). Capture's glow passes it
+  before the bar exists, Capture's and Vortex's lights fly in from beyond the bar's right
+  end before the bar has unrolled, and the bright edge's glow can spill a few pixels past
+  the right end as it finishes.
 - **Capture** tells one story: the bare emblem appears where it will sit in the bar, with
   no box and no glow (0 to 0.3). Lights fly in from the right through the space the bar
   will occupy and into the emblem: `4r` of them, launched from 0.25 over a spread of
   `0.05r`, each taking 0.3 to 0.5. A round glow behind the emblem starts when the first
   light lands, swells as the rest land, peaks at `0.7 + 0.05r` and is `58 + 6r` px across;
-  it is taller than the bar, the one place an effect leaves the bar. The emblem flares,
+  it is taller than the bar, so it passes the bar's top and bottom. The emblem flares,
   the glow collapses, and the bar unrolls left to right from behind the emblem from
   `0.8 + 0.05r`, taking `0.5 - 0.02r`, behind a bright vertical edge (`1 + 0.35r` px
   wide) that sheds `3r` embers. From rank 7 the bar's inside edge glows once as soon as
@@ -156,10 +159,12 @@ them. Everything fits without scrolling.
   staying see-through. The 4-second hold starts when the soul lands.
 - **Trace and pull**: the tile fades in over 0.2, as in Cast and reel. From 0.2 two
   lights run the top and bottom borders from the tile, thin lines with the bright end
-  leading right and `(0.08 + 0.03r) × 303` px long, and the bar fills in beside them at
-  a steady pace over `0.62 - 0.02r`, the lines a little behind the fill's edge. There is no bright edge and there are no embers.
-  Where the lights meet at the far end there is a spark (`22 + 8r` px), and the soul
-  formed there is pulled back into the emblem 0.05 s after the bar is open, with
+  leading right and up to `(0.08 + 0.03r) × 303` px long, and the bar fills in behind
+  them at a steady pace over `0.62 - 0.02r`. The lines run just ahead of the fill's edge:
+  they grow out of the tile, run at full length, and shrink into the meeting point as the
+  fill completes. There is no bright edge and there are no embers. Where the lights meet
+  at the far end there is a spark (`22 + 8r` px), and the soul formed there is pulled
+  back into the emblem 0.05 s after the bar is open, with
   `2(r - 2)` thinner lights following, and the emblem flares as in Cast and reel. The
   ring from rank 5 and the inside-edge glow from rank 7 are as above. The short vertical
   run to the meeting point is not drawn; the spark is the meeting. The 4-second hold
@@ -168,11 +173,11 @@ them. Everything fits without scrolling.
   (0 to 0.45). The ring has 2 arcs (3 from rank 5, 4 from rank 7), evenly spaced, about
   44 px across just outside the emblem; it turns once every `3.1 - 0.3r` seconds and is
   `0.3 + 0.085r` opaque, so it is faster and brighter at higher ranks. `3r` lights curve
-  in from the right and hook into the emblem. From rank 4 the emblem flares
-  (`36 + 10r` px) just before the bar unrolls from behind it, from `0.8 + 0.03r` over
-  `0.5 - 0.015r`, behind a bright edge that sheds `2r` embers. The ring keeps turning
-  behind the emblem until the popup fades, and the 4-second hold starts once the bar is
-  fully open.
+  in from the right and hook into the emblem, each taking 0.35 to 0.5, and all have
+  landed 0.1 s before the bar unrolls. From rank 4 the emblem flares (`36 + 10r` px) just
+  before the bar unrolls from behind it, from `0.8 + 0.03r` over `0.5 - 0.015r`, behind
+  a bright edge that sheds `2r` embers. The ring keeps turning around the emblem until
+  the popup fades, and the 4-second hold starts once the bar is fully open.
 - **Drifting motes** (any arrival, Plain included): small motes rise slowly through the
   bar (4 to 7 s each) and fade, under the text. Count by rank 1 to 8: 0, 2, 3, 5, 7, 9,
   12, 16. At ranks 2 and 3 they rise only over the left third of the bar.

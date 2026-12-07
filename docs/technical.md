@@ -527,7 +527,7 @@ arrival at one rank: the common fields (`kind`, `rank`, `emblemIn`, `open`, `ope
 - `holder.clip`: a child frame at the same level as `front` that clips its children to
   the bar's 330 × 54. It holds the parts that must stay inside the bar: the ring (which
   grows to about 260 px across around the emblem), the two sparks (one sits at the bar's
-  right end), the two tracers (whose tails start left of the tile) and the arcs.
+  right end), the two tracers and the arcs.
 - Embers, motes, the rank 7+ inside-edge glow and the wash are on `body` below its text,
   so they are clipped with it.
 
@@ -538,14 +538,21 @@ arrival at one rank: the common fields (`kind`, `rank`, `emblemIn`, `open`, `ope
 - Ring (`ringAt`): one tinted `ring.tga` on `holder.clip`, centred on the emblem. The
   file's circle has radius 28 of 64, so the texture is drawn `size × 64 / 56` px across
   and the visible circle is the `size` `ToastFx` gives.
-- Wash (`washAt`): one flat colour texture on `body` (layer `BORDER`, under the emblem and
-  the text) inside the 1 px border, `ADD`-blended. It is tinted by `SetColorTexture` with
-  the soul's colour at each start rather than by `SetVertexColor`.
+- Wash (`washAt`): one flat white colour texture (`SetColorTexture(1, 1, 1)`, set once
+  when it is made) on `body` (layer `BORDER`, under the emblem and the text) inside the
+  1 px border, `ADD`-blended once at creation. Each start tints it with `SetVertexColor`
+  like every other tinted effect, so its colour never touches the blend mode.
 - Tracers (`tracerAt`): two tinted `light.tga` streaks plus two untinted heads a quarter
-  of the length, on `holder.clip`, 2 px tall, centred on the top border (y = 0.5) and the
-  bottom border (y = 53.5). They use the lights' row crop mirrored left to right
-  (`SetTexCoord(1, 0, …)`), so the bright end leads to the right, and each tracer's right
-  end is at the x `tracerAt` gives.
+  of the visible length, on `holder.clip`, 2 px tall, centred on the top border
+  (y = 0.5) and the bottom border (y = 53.5). They use the lights' row crop mirrored left
+  to right (`SetTexCoord(1, 0, …)`), so the bright end leads to the right. The tracer
+  runs over the bar's opening time (`tracer.time = openTime`). With `p` the share of that
+  time gone and `L` the tracer's length, `u = (276 + L) × p`; the head (right end) is at
+  `54 + min(276, u)` and the tail at `54 + max(0, u - L)`. `tracerAt` returns the head's
+  x, the visible length (head minus tail) and alpha 1, or nil outside the opening or
+  while the visible length is under 1 px. So the line grows out of the tile, its head
+  runs ahead of the fill's edge (which is at `54 + 276p`), and it shrinks into the
+  meeting point as the fill completes.
 - Arcs (`arcsAt`): four tinted `arc.tga` textures on `holder.clip`, each 50 × 50 centred
   on the emblem (the visible circle about 44 px across, just outside the 38 px emblem).
   Arcs 1 to `count` are shown, arc `i` turned with `SetRotation(angle + (i - 1) × 2π /
@@ -562,7 +569,17 @@ flare, each light's and tracer's head, the sparks and the edge's core. `light.tg
 the streak in rows 29 to 34 with the bright head at the left, so it is cropped to those
 rows and travels left head first without rotating, the soul pulled back by Cast and reel
 and Trace and pull included; each light is the tinted streak plus an untinted copy a
-quarter of its length at the same leading end. `ring.tga` is a thin circle and `arc.tga`
+quarter of its length at the same leading end. `ToastFx.lightAt(light, t)` returns
+x, y, alpha and the length to draw, and `ToastDraw` sizes each light and its head from
+that length every frame. An ordinary light is drawn at its full `length`. A light marked
+`inside` (the soul Cast and reel and Trace and pull pull back, starting at x = 324, and
+its followers, starting at x = 330) flies over the open bar on the unclipped `front`
+frame, so its drawn length is `min(length, 330 - x)` and it answers nil while that is
+under 1 px: the tail never reaches past the bar's right end, and the light grows to full
+length as it leaves it. Capture's and Vortex's lights keep their full length and start
+beyond the bar's right end, before the bar has unrolled. A Vortex light takes 0.35 to
+0.5 s and starts between 0.25 and `open - 0.1 - time`, so every one has landed by
+`open - 0.1`, when the rank 4+ flare starts. `ring.tga` is a thin circle and `arc.tga`
 one arc of the same circle, about 100 degrees, centred on the top, so rotating it about
 its centre sweeps the arc round the circle.
 `edge.tga` is cropped to columns 19 to 45, a core about 5 columns wide, so the tinted bar
@@ -593,7 +610,7 @@ it, so real claims keep the rule above.
 
 **Edge glow and embers.** The bar opens on an ease-out, `open = 1 - (1 - f)²` with `f`
 the share of `openTime` gone (a plan marked `linear`, Trace and pull, opens at an even
-pace so its fill keeps up with the tracers). An ember at `x` is born when the edge
+pace so the tracers stay just ahead of its fill). An ember at `x` is born when the edge
 reaches it: `ToastFx` inverts the same ease (`f = 1 - √(1 - x / 330)`, measured from the
 tile's right side for a plan with a `tile`), so embers leave the edge rather than trail
 it. The rank 7+ inside-edge glow starts at `ToastFx.holdStart`, rises to full in 0.1 s

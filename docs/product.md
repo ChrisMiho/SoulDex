@@ -404,11 +404,11 @@ rank-up popup, and from Reaper (rank 5, 2,500 points) on is announced to the gui
     behind a bright edge that sheds embers. At the far end the edge sparks, and the soul
     is pulled back across the open bar into the emblem, which flares.
   - **Trace and pull**: the tile fades in, two lights run along the bar's top and bottom
-    borders and the bar fills in behind them. Where they meet there is a spark, and the
+    borders, and the bar fills in behind them. Where they meet there is a spark, and the
     soul formed there is pulled back into the emblem, which flares.
   - **Vortex**: the emblem appears with a ring of arcs turning around it, lights curve
-    in and hook into the emblem, the emblem flares and the bar unrolls from behind it.
-    The ring keeps turning until the popup fades.
+    in and hook into the emblem, the emblem flares (from rank 4) and the bar unrolls from
+    behind it. The ring keeps turning around the emblem until the popup fades.
 - The 4-second hold starts once the bar is fully open (Capture and Vortex) or once the
   soul has landed in the emblem (Cast and reel and Trace and pull), so the name is
   readable for as long as on a plain popup. A top-rank arrival keeps the popup up longer
@@ -503,9 +503,10 @@ The Settings page has no tabs: it shows one column under two headings, GAME and 
 - **Look** tab, top to bottom:
   - **Theme** `<  Soul Shard  >`: Soul Shard, Fel, Shadow, Ember, applied at once with a
     silent sample popup.
-  - **POPUP**: **Arrival** `<  Plain  >`, with arrows like Theme's that step Plain, Capture, Cast and
-    reel, Trace and pull, Vortex and round again (each step plays a silent sample popup), and the **Drifting motes** switch (a click
-    plays a silent sample). While the character is rank 1, a muted line under them reads
+  - **POPUP**: **Arrival** `<  Plain  >`, with arrows like Theme's that step Plain,
+    Capture, Cast and reel, Trace and pull, Vortex and round again (each step plays a
+    silent sample popup), and the **Drifting motes** switch (a click plays a silent
+    sample). While the character is rank 1, a muted line under them reads
     "Grows with your rank. Initiate is plain."; its (i) says "/souldex test 8 shows the
     top rank."
   - **SIZE**: Window and Popup, each `-  100%  +` in 10% steps from 60% to 160%, applied

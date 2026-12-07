@@ -174,11 +174,17 @@ restart; `/reload` is enough otherwise). With the diagnostic log on, the log aft
   in the soul's colour and stays see-through; a flat opaque block of colour over the bar
   is wrong. Rank 8 is brighter than rank 7.
 - Trace and pull at rank 8: the tile fades in with no bare emblem; thin lines run along
-  the bar's top and bottom borders, bright end leading right, just behind the edge of the fill
-  that grows at a steady pace; there are no embers and no bright edge. Where they meet at
+  the bar's top and bottom borders, bright end leading right, just ahead of the edge of
+  the fill that grows at a steady pace; they grow out of the tile and shrink into the far
+  end as the fill completes; there are no embers and no bright edge. Where they meet at
   the far end a spark flashes, cut cleanly at the borders, and the soul is pulled back
-  into the emblem, which flares; a ring expands from the emblem and the bar's inside edge
-  glows once as it lands.
+  into the emblem, clearly visible over the open bar, which flares; a ring expands from
+  the emblem and the bar's inside edge glows once as it lands.
+- Cast and reel and Trace and pull at `/souldex test 8` and `/souldex test 2`: the
+  returning soul forms at the bar's far end and never shows a streak past the bar's right
+  border.
+- Cast and reel and Trace and pull: the tile standing alone at the start has no right
+  border.
 - Cast and reel and Trace and pull at rank 5 or above: a ring expands from the emblem and
   is cut cleanly at the bar's top and bottom borders. At rank 2 to 4 there is no ring; at
   rank 2 the soul is a single light with none following, and it still lands in the emblem.
@@ -189,6 +195,14 @@ restart; `/reload` is enough otherwise). With the diagnostic log on, the log aft
   three arcs, at rank 2 to 4 two; the ring turns faster and is brighter at higher ranks.
 - Vortex at rank 2: two faint, slow arcs, a few lights, no emblem flare; the bar still
   unrolls and the name is readable.
+- Vortex at rank 2 and rank 8: every light has landed before the emblem flares and the
+  bar unrolls; no light crosses the unrolling bar or its text.
+- Vortex: the arcs are visible at all. If they are missing or cut square, note it.
+- Vortex at rank 8: the arcs turning through the whole hold are not distracting.
+- The ring (Cast and reel and Trace and pull at rank 5 or above) never shows above or
+  below the bar, and its line is not blurry or too thick at 100% and 160% popup size.
+- The landing spark and ring over the title and name in the first moments of the hold do
+  not make the name hard to read.
 - `/souldex test 2` through `/souldex test 8` with each arrival: each stronger than the
   last (Capture: more lights, a bigger glow, a brighter edge, more embers; Cast and reel
   and Trace and pull: more following lights and bigger sparks; Vortex: more arcs and
@@ -235,6 +249,9 @@ restart; `/reload` is enough otherwise). With the diagnostic log on, the log aft
 - Arrival `>` steps Plain, Capture, Cast and reel, Trace and pull, Vortex and wraps;
   each step and each click on Drifting motes plays a silent sample. With the New-soul
   popup switch off, both can still be changed.
+- "Trace and pull" sits on one line between the arrows, on the panel's Look tab and on
+  the game's Settings page, and the Theme row still looks right (label, arrows and theme
+  name clear of each other).
 - Untick each switch, `/reload`: still unticked, and its behaviour stops.
 - SIZE: `+` on Window grows the window where it stands; `-` down to 60% dims; `+` on Popup
   shows a silent sample at the new size, the same distance from the top. "Reset" appears

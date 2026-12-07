@@ -114,8 +114,6 @@ Small items from reviews. None affects the default popup.
 - **Layer order:** embers and motes sit on texture sublevels above the emblem icon;
   settle after an in-game check.
 - **Rank parsing:** `ToastFx.rank` accepts hex and exponent text.
-- **Wash tint:** the wash is tinted with `SetColorTexture` at each start, instead of
-  being a white texture tinted like the other effects.
 - **Light pattern:** `drawTracers` repeats the light-and-head pattern of `drawLights`;
   one helper could serve both.
 - **Art test:** it does not assert that the ring is closed or the arc symmetric.
