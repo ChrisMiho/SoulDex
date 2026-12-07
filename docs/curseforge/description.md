@@ -13,49 +13,42 @@ Made for **World of Warcraft: Forever**. Type `/souldex` (or `/dex`) to open it.
 
 ### ◆ The hunt: every kill a trophy
 
-Drain Soul or Shadowburn anything that moves and its soul is yours for good, filed by
-zone and dungeon. Elites, rares and bosses show in their colours. Fold continents away,
-and show only the named creatures, rares, elites or bosses to pick out the finds worth
-bragging about. Click a soul for its
-trophy card: level and type, a one-line epitaph, its mastery stars, how often you
-claimed it, and when and where you took it first.
+Drain Soul or Shadowburn anything that moves and its soul is yours for good.
 
-![Mobs tab](https://media.forgecdn.net/attachments/2219/36/feature-1-mobs-png.png)
+- **Mobs**, filed by zone and dungeon, with elites, rares and bosses in their colours.
+  Click a soul for its trophy card: level and type, a one-line epitaph, its mastery
+  stars, how often you claimed it, and when and where you took it first. Show only the
+  named creatures, rares, elites or bosses to pick out the finds worth bragging about.
+- **Dungeons and raids**: every creature in every vanilla raid, from Zul'Gurub to
+  Naxxramas. Unclaimed souls stay `? ? ?` and each raid has a progress bar. Forever's
+  own raids, **The Barrow Deeps** and **Hyjal Summit**, are listed too; every soul you
+  claim inside is kept for when their rosters open.
+- **Players**: every player you shard is a trophy, sorted by class.
+- **A popup and a sound** for every new soul, colored by what you took, with the points
+  it earned.
+- **Every shard has a name**: hover a Soul Shard and its tooltip names the soul inside.
+  The name follows its shard through your bags, the bank and relogs.
 
-### ◆ The raids: drain every one
-
-Every creature in every vanilla raid, from Zul'Gurub to Naxxramas. Unclaimed souls stay `? ? ?`, bosses are marked before you claim them, and each raid has a progress bar. It is the one hunt you can finish.
-
-Forever's own raids, **The Barrow Deeps** and **Hyjal Summit**, are listed too. Their
-rosters are still sealed; every soul you claim inside is kept for when they open.
-
-![Raids tab](https://media.forgecdn.net/attachments/2219/37/feature-2-raids-png.png)
-
-### ◆ The trophies: every shard has a name
-
-A popup and a sound for every new soul, colored by what you took: elite, rare, boss or
-player, with the points it earned. Mastery stars and rank-ups get popups of their own.
-
-Hover a Soul Shard and its tooltip names the soul inside, so you know exactly whose soul you're about to spend. The name follows its shard through your bags, the bank and relogs.
-
-![Popups and shard tooltips](https://media.forgecdn.net/attachments/2219/38/feature-3-catch-png.png)
-
-### ◆ The rivals: hunt players, outrank friends
-
-Every player you shard is a trophy, sorted by class. SoulDex users in your party, raid
-and guild join your leaderboard on their own; add anyone else with `/souldex add <name>`. Browse a rival's dex, read-only: what they have and you don't is highlighted.
-
-![Players and Friends tabs](https://media.forgecdn.net/attachments/2219/39/feature-4-players-friends-png.png)
+![The Mobs tab, a boss popup and a named Soul Shard](HUNT_IMAGE_URL)
 
 ### ◆ The score: bigger prey, bigger points
 - **Points** for each first claim: 1 for a normal mob, 5 for an elite, 10 for a rare
   or a player, 15 for a dungeon boss, 25 for a raid boss.
-- **Mastery stars** for the mobs you farm: seven by 200 claims, then one every
-  100 more. Elites, rares and dungeon bosses earn stars five times over.
-- **Raid and world bosses score every time.** Rares and dungeon bosses pay 10 again on a new day,
-  players 3, so nobody farms a friend.
+- **Mastery stars** for every soul you claim again, players and bosses included: seven
+  by 200 claims, then one every 100 more. Anything but a normal mob earns stars five
+  times over.
+- **Raid and world bosses score every time.** Rares and dungeon bosses pay 10 again on a
+  new day, players 3.
 
 ![How points are scored](SCORE_IMAGE_URL)
+
+### ◆ The rivals: outrank your friends
+
+Every point counts on the **Friends** leaderboard. SoulDex users in your party, raid and
+guild join it on their own; add anyone else with `/souldex add <name>`. Browse a rival's
+dex, read-only: what they have and you don't is highlighted.
+
+![Friends tab](FRIENDS_IMAGE_URL)
 
 ### ◆ The climb: rise through the ranks
 - **8 warlock ranks**, each with its own emblem: Initiate, Acolyte, Soul Thief,
@@ -67,7 +60,7 @@ and guild join your leaderboard on their own; add anyone else with `/souldex add
 Your guild hears only the big moments (Reaper and up, the bigger milestones, raid
 clears), never every soul. One tick turns it off.
 
-![Me and Milestones tabs](https://media.forgecdn.net/attachments/2219/40/feature-5-me-milestones-png.png)
+![Me and Milestones tabs](ME_IMAGE_URL)
 
 ### ◆ The grimoire: bend it to your will
 

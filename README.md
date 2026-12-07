@@ -22,51 +22,39 @@ Type `/souldex` or `/dex` in game to open it.
 
 ### ◆ The hunt: every kill a trophy
 
-Every creature you've drained, filed by zone and dungeon, in its rarity colour.
-Click any soul for its trophy card: level and type, a one-line epitaph, its mastery
-stars, how many times you claimed it, and when and where you took it first. Dungeon and
-raid souls get their true names too, even a boss drained mid-fight if you keep it
-targeted until the fight ends.
+Every creature you've drained, filed by zone and dungeon, in its rarity colour, and
+every player you've sharded, by class or by guild. Click any soul for its trophy card:
+level and type, a one-line epitaph, its mastery stars, how many times you claimed it,
+and when and where you took it first. Dungeon and raid souls get their true names too,
+even a boss drained mid-fight if you keep it targeted until the fight ends.
 
-![Mobs tab](docs/curseforge/images/feature-1-mobs.png)
+Every creature in every vanilla raid is listed, from Zul'Gurub to Naxxramas: unclaimed
+souls stay `? ? ?`, and every raid shows how far along you are. WoW: Forever's own
+raids, The Barrow Deeps and Hyjal Summit, are listed too; every soul you claim inside
+is kept and fills its slot when their rosters ship.
 
-### ◆ The raids: drain every one
+A popup and a sound mark every new soul, coloured by what you claimed, with the points
+it earned. Hover a Soul Shard in your bags and its tooltip names the soul inside, with
+where and when you took it. The name follows its shard through bags, the bank and
+relogs.
 
-Every creature in every vanilla raid, from Zul'Gurub to Naxxramas. Unclaimed souls
-stay `? ? ?`, bosses are marked before you claim them, and every raid shows how far
-along you are. The one hunt you can finish.
-
-WoW: Forever's own raids, The Barrow Deeps and Hyjal Summit, are listed too. Their
-rosters are still TBD: every soul you claim inside is kept and fills its slot when
-the list ships.
-
-![Raids tab](docs/curseforge/images/feature-2-raids.png)
-
-### ◆ The trophies: every shard has a name
-
-A popup and a sound for every new soul, coloured by what you claimed, with the
-points it earned; mastery stars and rank-ups get popups of their own. Hover a Soul
-Shard in your bags and its tooltip names the soul inside, with where and when you
-took it. The name follows its shard through bags, the bank and relogs.
-
-![Popup and shard tooltips](docs/curseforge/images/feature-3-catch.png)
-
-### ◆ The rivals: hunt players, outrank friends
-
-Every player you've sharded, by class or by guild. **Friends** is a leaderboard of
-SoulDex users in your party, raid and guild, plus anyone you add by name. Browse
-their dex read-only; what you lack is highlighted.
-
-![Players and Friends tabs](docs/curseforge/images/feature-4-players-friends.png)
+![The Mobs tab, a boss popup and a named Soul Shard](docs/curseforge/images/feature-1-hunt.png)
 
 ### ◆ The score: bigger prey, bigger points
 
 First claims score most (1 normal, 5 elite, 10 rare or player, 15 dungeon boss, 25 raid
-boss). The mobs you farm earn **mastery stars**: seven by 200 claims, then one every 100
-(elites, rares and dungeon bosses earn them five times over). Raid and world bosses
+boss). Every soul you claim again earns **mastery stars**: seven by 200 claims, then one
+every 100 (five times over for anything but a normal mob). Raid and world bosses also
 score on every claim; rares and dungeon bosses pay 10 again on a new day, players 3.
 
-![How points are scored](docs/curseforge/images/feature-5-points.png)
+![How points are scored](docs/curseforge/images/feature-2-points.png)
+
+### ◆ The rivals: outrank your friends
+
+**Friends** is a leaderboard of SoulDex users in your party, raid and guild, plus anyone
+you add by name. Browse their dex read-only; what you lack is highlighted.
+
+![Friends tab](docs/curseforge/images/feature-3-friends.png)
 
 ### ◆ The climb: rise through the ranks
 
@@ -75,7 +63,7 @@ rest, and a **Me** tab shows your rank crest, your progress to the next rank and
 your records (most-claimed mob, nemesis, rarest trophy, best day and more). Guild announcements are
 optional and for big moments only.
 
-![Me and Milestones tabs](docs/curseforge/images/feature-6-me-milestones.png)
+![Me and Milestones tabs](docs/curseforge/images/feature-4-me-milestones.png)
 
 ### ◆ The grimoire: bend it to your will
 
@@ -86,7 +74,7 @@ AddOns, and SoulDex has a key binding, a minimap button and an entry in the addo
 by the minimap. Search, sort and filter every list, and browse a friend's dex to see
 what you're missing and what only you have.
 
-![Four colour themes](docs/curseforge/images/feature-7-themes.png)
+![Four colour themes](docs/curseforge/images/feature-5-themes.png)
 
 <sub>The images are illustrations of the in-game window.</sub>
 
