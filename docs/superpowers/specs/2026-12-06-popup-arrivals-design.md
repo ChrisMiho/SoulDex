@@ -147,7 +147,8 @@ is releasable on its own: the Arrival picker lists only what is built.
   `/souldex test 8` shows the top rank.
 - **Reading time:** the 4 s hold starts when the arrival has finished and the bar is
   fully open, so the name is readable for as long as today. A top-rank Capture therefore
-  keeps the popup up about 1.7 s longer in total.
+  keeps the popup up about 1.2 s longer in total (the bar is open at 1.54 s, against 0.3 s for the plain
+  slide).
 - **Which popups:** the new-soul popup, including the mastery-star and sample popups.
   The rank-up popup still appears at once, in its usual place, even while the first
   bar's arrival is playing.
