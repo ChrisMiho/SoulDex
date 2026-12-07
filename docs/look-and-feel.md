@@ -138,8 +138,8 @@ them. Everything fits without scrolling.
   than the bar, the one place an effect leaves the bar, and only before the bar exists.
   The emblem flares, the glow collapses, and the bar unrolls left to right from behind the
   emblem from `0.8 + 0.05r`, taking `0.5 - 0.02r`, behind a bright vertical edge
-  (`1 + 0.35r` px wide) that sheds `3r` embers. From rank 7 the open bar's inside edge
-  glows once. The popup then ends exactly as a plain one does; the 4-second hold starts
+  (`1 + 0.35r` px wide) that sheds `3r` embers. From rank 7 the bar's inside edge
+  glows once as soon as the bar is fully open, rising in 0.1 s and fading over 0.3 s. The popup then ends exactly as a plain one does; the 4-second hold starts
   once the bar is fully open. Embers may still be fading for up to about a second after
   that.
 - **Drifting motes** (any arrival, Plain included): small motes rise slowly through the

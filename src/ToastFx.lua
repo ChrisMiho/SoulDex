@@ -8,6 +8,8 @@ ToastFx.NAMES = { plain = "Plain", capture = "Capture" }
 
 local MOTES = { 0, 2, 3, 5, 7, 9, 12, 16 }
 local FLARE_SIZE, FLARE_ALPHA = 0.5, 0.8
+local GLOW_GROW = 0.1
+local INNER_RISE, INNER_FADE = 0.1, 0.3
 
 function ToastFx.arrival(value)
 	if type(value) == "string" and ToastFx.NAMES[value] then
@@ -142,6 +144,7 @@ function ToastFx.lightAt(light, t)
 end
 
 function ToastFx.glowAt(plan, first, t)
+	first = math.min(first, plan.glowPeak - GLOW_GROW)
 	if t < first or t > plan.open + 0.15 then
 		return nil
 	end
@@ -159,12 +162,19 @@ function ToastFx.glowAt(plan, first, t)
 	return plan.glowSize * left, left
 end
 
+local function ease(f)
+	return 1 - (1 - f) * (1 - f)
+end
+
+local function unease(open)
+	return 1 - math.sqrt(1 - open)
+end
+
 function ToastFx.openAt(plan, t)
 	if not plan then
 		return 1
 	end
-	local f = clamp((t - plan.open) / plan.openTime)
-	return 1 - (1 - f) * (1 - f)
+	return ease(clamp((t - plan.open) / plan.openTime))
 end
 
 function ToastFx.ghostAt(plan, t)
@@ -192,11 +202,14 @@ function ToastFx.edgeAt(plan, t)
 end
 
 function ToastFx.innerAt(plan, t)
-	local open = ToastFx.openAt(plan, t)
-	if not plan.innerGlow or open <= 0 or open >= 1 then
+	local since = t - ToastFx.holdStart(plan)
+	if not plan.innerGlow or since < 0 or since > INNER_RISE + INNER_FADE then
 		return nil
 	end
-	return 4 * open * (1 - open)
+	if since < INNER_RISE then
+		return since / INNER_RISE
+	end
+	return math.max(0, 1 - (since - INNER_RISE) / INNER_FADE)
 end
 
 function ToastFx.embers(plan, random)
@@ -209,7 +222,7 @@ function ToastFx.embers(plan, random)
 			dx = -(6 + random() * 20),
 			dy = -22 + random() * 30,
 			time = 0.5 + random() * 0.6,
-			born = plan.open + plan.openTime * ((x - 54) / 276) ^ 0.8,
+			born = plan.open + plan.openTime * unease(x / 330),
 		}
 	end
 	return embers
