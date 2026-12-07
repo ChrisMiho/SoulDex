@@ -5,21 +5,16 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-- A new look for the new-soul popup, if you want it: pick an arrival (Capture, Cast and reel, Trace and pull or Vortex) and drifting motes on the options' new Look tab. All of them grow with your rank; Initiate stays plain.
-- `/souldex test <1-8>` shows the sample popup as any rank would see it.
+## [1.10.0] - 2026-12-07
+
+- A new look for the new-soul popup, if you want it: pick an arrival (Capture, Cast and reel, Trace and pull or Vortex) and drifting motes on the options' new Look tab. They grow with your rank; Initiate stays plain. `/souldex test <1-8>` shows the sample as any rank would see it.
 - The options are split into Game and Look tabs.
-- 29 new milestones, 48 in all. Players now run to 1,000 unique souls like mobs do. New Mastery milestones count every star you have earned, from 10 to 1,000. New Dungeon milestones: claim every boss of a dungeon inside it, and all 19 for Dungeon Master.
-- Milestones you had already reached are marked as earned the first time you log in, quietly, with one chat line saying how many.
-- Every soul now earns mastery stars: raid bosses, world bosses and players too, at 5, 10, 25 claims and on, paying five times a normal mob's stars. A boss still scores 25 on every claim, and a player +3 on a new day. Your past claims count straight away, and one chat line tells you your new score and rank the first time you log in.
-- Players tab: a player's row and card show their mastery stars.
-- PvP fights: SoulDex now counts your fights, wins and losses against players whose soul you have claimed, shown on their card and as Rival, Most beaten and Toughest foe in the Me tab's PvP view. Fights with someone you claim within the next 24 hours count too.
-- Me tab: Best day now counts by your own calendar day, so an evening session no longer splits at UTC midnight. Today's count starts again after the update; your best day so far is kept.
-- Mobs tab: click a continent header to fold its zones away, and click it again to open them. Folds are remembered.
-- Mobs tab: "All zones" lists every mob, and clicking it again steps through closing every continent, opening every continent, then back to your own folds.
-- Mobs tab: Show is now a menu with counts: All, Named, Rares, Rare elites, Elites, Bosses, Mastered and Not mastered.
-- New Named filter: rares, bosses and about 2,800 creatures with names of their own (Bellygrub, Ruklar the Trapper, Mor'Ladim), so the interesting finds stand out from the everyday mobs.
-- A name claimed as another kind is now its own soul: an elite Defias Pillager in The Deadmines counts apart from the normal one in Westfall, with its own popup, points, count and stars. Souls you already have stay as they are.
-- "Soul collected" on a creature's tooltip counts that kind of creature only.
+- 29 new milestones, 48 in all, with new Mastery and Dungeon milestones. Ones you had already reached are marked earned on your first login.
+- Every soul now earns mastery stars: raid bosses, world bosses and players too. Your past claims count straight away.
+- PvP fights: your fights, wins and losses against players whose soul you have claimed, on their card and in the Me tab's PvP view.
+- Mobs tab: fold continents, a Show menu with counts, and a new Named filter for rares, bosses and about 2,800 creatures with names of their own.
+- A name claimed as another kind (an elite in a dungeon, a normal one outside) is now its own soul. Souls you already have stay as they are.
+- Me tab: Best day now counts by your own calendar day.
 
 ## [1.9.0] - 2026-12-06
 
