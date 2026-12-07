@@ -3,13 +3,26 @@ local _, ns = ...
 local ToastFx = {}
 ns.ToastFx = ToastFx
 
-ToastFx.ARRIVALS = { "plain", "capture" }
-ToastFx.NAMES = { plain = "Plain", capture = "Capture" }
+ToastFx.ARRIVALS = { "plain", "capture", "reel", "trace", "vortex" }
+ToastFx.NAMES = {
+	plain = "Plain",
+	capture = "Capture",
+	reel = "Cast and reel",
+	trace = "Trace and pull",
+	vortex = "Vortex",
+}
 
 local MOTES = { 0, 2, 3, 5, 7, 9, 12, 16 }
 local FLARE_SIZE, FLARE_ALPHA = 0.5, 0.8
 local GLOW_GROW = 0.1
 local INNER_RISE, INNER_FADE = 0.1, 0.3
+local WIDTH = 330
+local EMBLEM_X, EMBLEM_Y = 31, 27
+local TILE = 54
+local RING_TIME, RING_FROM, RING_TO, RING_ALPHA = 0.7, 30, 260, 0.9
+local WASH_TIME, WASH_RISE = 0.6, 0.12
+local SPARK_PEAK, SPARK_ALPHA = 0.15, 0.95
+local TRACER_FADE = 0.1
 
 function ToastFx.arrival(value)
 	if type(value) == "string" and ToastFx.NAMES[value] then
@@ -45,42 +58,137 @@ function ToastFx.rank(value)
 	return number
 end
 
-function ToastFx.capture(rank)
+local function newPlan(kind, rank, fields)
 	rank = ToastFx.rank(rank)
 	if not rank or rank < 2 then
 		return nil
 	end
-	return {
-		kind = "capture",
-		rank = rank,
-		lights = 4 * rank,
-		launch = 0.25,
-		spread = 0.05 * rank,
-		flightMin = 0.3,
-		flightMax = 0.5,
-		emblemIn = 0.3,
-		glowPeak = 0.7 + 0.05 * rank,
-		glowSize = 58 + 6 * rank,
-		open = 0.8 + 0.05 * rank,
-		openTime = 0.5 - 0.02 * rank,
-		edge = 1 + 0.35 * rank,
-		embers = 3 * rank,
-		innerGlow = rank >= 7,
-	}
+	local plan = fields(rank)
+	plan.kind = kind
+	plan.rank = rank
+	plan.innerGlow = plan.innerGlow or false
+	plan.done = plan.done or plan.open + plan.openTime
+	return plan
 end
 
+local function pullBack(plan, rank, gap)
+	plan.back = plan.open + plan.openTime + gap
+	plan.hit = plan.back + 0.44
+	plan.done = plan.hit
+	plan.sparks[2] = { x = EMBLEM_X, y = EMBLEM_Y, at = plan.hit, time = 0.55, size = 44 + 12 * rank }
+	if rank >= 5 then
+		plan.ring = { at = plan.hit }
+	end
+	return plan
+end
+
+function ToastFx.capture(rank)
+	return newPlan("capture", rank, function(r)
+		return {
+			lights = 4 * r,
+			launch = 0.25,
+			spread = 0.05 * r,
+			flightMin = 0.3,
+			flightMax = 0.5,
+			emblemIn = 0.3,
+			glowPeak = 0.7 + 0.05 * r,
+			glowSize = 58 + 6 * r,
+			open = 0.8 + 0.05 * r,
+			openTime = 0.5 - 0.02 * r,
+			edge = 1 + 0.35 * r,
+			embers = 3 * r,
+			innerGlow = r >= 7,
+		}
+	end)
+end
+
+function ToastFx.reel(rank)
+	return newPlan("reel", rank, function(r)
+		local open, openTime = 0.2, 0.5 - 0.015 * r
+		local plan = {
+			lights = 1 + 2 * (r - 2),
+			emblemIn = 0.2,
+			tile = TILE,
+			open = open,
+			openTime = openTime,
+			edge = 1 + 0.35 * r,
+			embers = 2 * r,
+			sparks = { { x = 322, y = EMBLEM_Y, at = open + openTime - 0.05, time = 0.4, size = 20 + 7 * r } },
+		}
+		pullBack(plan, r, 0.03)
+		if r >= 7 then
+			plan.wash = { at = plan.hit, peak = r == 8 and 0.28 or 0.16 }
+		end
+		return plan
+	end)
+end
+
+function ToastFx.trace(rank)
+	return newPlan("trace", rank, function(r)
+		local open, openTime = 0.2, 0.62 - 0.02 * r
+		return pullBack({
+			lights = 1 + 2 * (r - 2),
+			emblemIn = 0.2,
+			tile = TILE,
+			linear = true,
+			open = open,
+			openTime = openTime,
+			embers = 0,
+			innerGlow = r >= 7,
+			tracer = { length = (0.08 + 0.03 * r) * 303, time = openTime * 1.08 },
+			sparks = { { x = 322, y = EMBLEM_Y, at = open + openTime - 0.03, time = 0.4, size = 22 + 8 * r } },
+		}, r, 0.05)
+	end)
+end
+
+function ToastFx.vortex(rank)
+	return newPlan("vortex", rank, function(r)
+		local open = 0.8 + 0.03 * r
+		local sparks = {}
+		if r >= 4 then
+			sparks[1] = { x = EMBLEM_X, y = EMBLEM_Y, at = open - 0.1, time = 0.55, size = 36 + 10 * r }
+		end
+		local arcs = 2
+		if r >= 7 then
+			arcs = 4
+		elseif r >= 5 then
+			arcs = 3
+		end
+		return {
+			lights = 3 * r,
+			emblemIn = 0.45,
+			open = open,
+			openTime = 0.5 - 0.015 * r,
+			edge = 1 + 0.35 * r,
+			embers = 2 * r,
+			sparks = sparks,
+			arcs = arcs,
+			turn = 3.1 - 0.3 * r,
+			arcAlpha = 0.3 + 0.085 * r,
+		}
+	end)
+end
+
+local BUILDERS = {
+	capture = ToastFx.capture,
+	reel = ToastFx.reel,
+	trace = ToastFx.trace,
+	vortex = ToastFx.vortex,
+}
+
 function ToastFx.plan(arrival, rank, showing)
-	if showing or ToastFx.arrival(arrival) ~= "capture" then
+	local build = BUILDERS[ToastFx.arrival(arrival)]
+	if showing or not build then
 		return nil
 	end
-	return ToastFx.capture(rank)
+	return build(rank)
 end
 
 function ToastFx.holdStart(plan)
 	if not plan then
 		return 0.3
 	end
-	return plan.open + plan.openTime
+	return plan.done
 end
 
 function ToastFx.motes(rank)
@@ -108,7 +216,14 @@ local function clamp(value)
 	return value
 end
 
-function ToastFx.lights(plan, random)
+local function side(random)
+	if random() < 0.5 then
+		return -1
+	end
+	return 1
+end
+
+local function captureLights(plan, random)
 	local lights = {}
 	for i = 1, plan.lights do
 		lights[i] = {
@@ -120,6 +235,61 @@ function ToastFx.lights(plan, random)
 		}
 	end
 	return lights
+end
+
+local function soulLights(plan, random)
+	local r = plan.rank
+	local lights = {
+		{
+			start = plan.back,
+			time = 0.45,
+			x0 = 324,
+			y = EMBLEM_Y,
+			x1 = 34,
+			y1 = EMBLEM_Y,
+			bend = 12 * side(random),
+			length = 40 + 9 * r,
+			width = 2 + 0.35 * r,
+		},
+	}
+	for i = 2, plan.lights do
+		lights[i] = {
+			start = plan.back + random() * 0.15,
+			time = 0.35 + random() * 0.15,
+			y = 4 + random() * 46,
+			length = 20 + random() * (10 + 5 * r),
+			width = 1,
+		}
+	end
+	return lights
+end
+
+local function vortexLights(plan, random)
+	local r = plan.rank
+	local spread = math.max(0, plan.open - 0.75)
+	local lights = {}
+	for i = 1, plan.lights do
+		lights[i] = {
+			start = 0.25 + random() * spread,
+			time = 0.5 + random() * 0.3,
+			y = 2 + random() * 50,
+			bend = (16 + random() * 4) * side(random),
+			length = 26 + random() * (14 + 7 * r),
+			width = 1 + random() * 0.2 * r,
+		}
+	end
+	return lights
+end
+
+local LIGHTS = {
+	capture = captureLights,
+	reel = soulLights,
+	trace = soulLights,
+	vortex = vortexLights,
+}
+
+function ToastFx.lights(plan, random)
+	return LIGHTS[plan.kind](plan, random)
 end
 
 function ToastFx.firstArrival(lights)
@@ -140,10 +310,15 @@ function ToastFx.lightAt(light, t)
 	local p = clamp((t - light.start) / light.time)
 	local eased = p * p
 	local alpha = math.min(1, p / 0.12, (1 - p) / 0.12)
-	return 336 + (46 - 336) * eased, light.y + (27 - light.y) * eased, math.max(0, alpha)
+	local x0, x1, y1 = light.x0 or 336, light.x1 or 46, light.y1 or 27
+	local y = light.y + (y1 - light.y) * eased + (light.bend or 0) * math.sin(math.pi * eased)
+	return x0 + (x1 - x0) * eased, y, math.max(0, alpha)
 end
 
 function ToastFx.glowAt(plan, first, t)
+	if not plan.glowSize then
+		return nil
+	end
 	first = math.min(first, plan.glowPeak - GLOW_GROW)
 	if t < first or t > plan.open + 0.15 then
 		return nil
@@ -162,23 +337,52 @@ function ToastFx.glowAt(plan, first, t)
 	return plan.glowSize * left, left
 end
 
-local function ease(f)
+local function ease(plan, f)
+	if plan.linear then
+		return f
+	end
 	return 1 - (1 - f) * (1 - f)
 end
 
-local function unease(open)
+local function unease(plan, open)
+	if plan.linear then
+		return open
+	end
 	return 1 - math.sqrt(1 - open)
+end
+
+local function revealFrom(plan)
+	return plan.tile or 0
 end
 
 function ToastFx.openAt(plan, t)
 	if not plan then
 		return 1
 	end
-	return ease(clamp((t - plan.open) / plan.openTime))
+	return ease(plan, clamp((t - plan.open) / plan.openTime))
+end
+
+function ToastFx.alphaAt(plan, t)
+	if not plan or not plan.tile then
+		return 1
+	end
+	return math.min(1, t / plan.emblemIn)
+end
+
+function ToastFx.revealAt(plan, t)
+	local open = ToastFx.openAt(plan, t)
+	if not plan then
+		return WIDTH
+	end
+	if not plan.tile and open <= 0 then
+		return nil
+	end
+	local from = revealFrom(plan)
+	return from + (WIDTH - from) * open
 end
 
 function ToastFx.ghostAt(plan, t)
-	if t <= 0 or ToastFx.openAt(plan, t) >= 1 then
+	if not plan or plan.tile or t <= 0 or ToastFx.openAt(plan, t) >= 1 then
 		return nil
 	end
 	local grow = math.min(1, t / plan.emblemIn)
@@ -194,11 +398,14 @@ function ToastFx.flareAt(plan, first, t)
 end
 
 function ToastFx.edgeAt(plan, t)
+	if not plan or not plan.edge then
+		return nil
+	end
 	local open = ToastFx.openAt(plan, t)
 	if open <= 0 or open >= 1 then
 		return nil
 	end
-	return 330 * open, plan.edge
+	return ToastFx.revealAt(plan, t), plan.edge
 end
 
 function ToastFx.innerAt(plan, t)
@@ -214,6 +421,7 @@ end
 
 function ToastFx.embers(plan, random)
 	local embers = {}
+	local from = revealFrom(plan)
 	for i = 1, plan.embers do
 		local x = 60 + random() * 262
 		embers[i] = {
@@ -222,10 +430,62 @@ function ToastFx.embers(plan, random)
 			dx = -(6 + random() * 20),
 			dy = -22 + random() * 30,
 			time = 0.5 + random() * 0.6,
-			born = plan.open + plan.openTime * unease(x / 330),
+			born = plan.open + plan.openTime * unease(plan, (x - from) / (WIDTH - from)),
 		}
 	end
 	return embers
+end
+
+function ToastFx.sparkAt(plan, index, t)
+	local spark = plan.sparks and plan.sparks[index]
+	if not spark or t < spark.at or t > spark.at + spark.time then
+		return nil
+	end
+	local p = clamp((t - spark.at) / spark.time)
+	local alpha
+	if p < SPARK_PEAK then
+		alpha = SPARK_ALPHA * p / SPARK_PEAK
+	else
+		alpha = SPARK_ALPHA * (1 - p) / (1 - SPARK_PEAK)
+	end
+	return spark.x, spark.y, spark.size * (0.2 + 0.8 * p), alpha
+end
+
+function ToastFx.ringAt(plan, t)
+	local ring = plan.ring
+	if not ring or t < ring.at or t > ring.at + RING_TIME then
+		return nil
+	end
+	local p = clamp((t - ring.at) / RING_TIME)
+	return RING_FROM + (RING_TO - RING_FROM) * p, RING_ALPHA * (1 - p)
+end
+
+function ToastFx.washAt(plan, t)
+	local wash = plan.wash
+	if not wash or t < wash.at or t > wash.at + WASH_TIME then
+		return nil
+	end
+	local p = clamp((t - wash.at) / WASH_TIME)
+	if p < WASH_RISE then
+		return wash.peak * p / WASH_RISE
+	end
+	return wash.peak * (1 - p) / (1 - WASH_RISE)
+end
+
+function ToastFx.tracerAt(plan, t)
+	local tracer = plan.tracer
+	if not tracer or t < plan.open or t > plan.open + tracer.time then
+		return nil
+	end
+	local p = clamp((t - plan.open) / tracer.time)
+	return TILE + (WIDTH - TILE) * p, tracer.length, math.min(1, (1 - p) / TRACER_FADE)
+end
+
+function ToastFx.arcsAt(plan, t)
+	if not plan.arcs or t < 0 then
+		return nil
+	end
+	return plan.arcs, -2 * math.pi * t / plan.turn, plan.arcAlpha * math.min(1, t / plan.emblemIn)
 end
 
 function ToastFx.emberAt(ember, t)

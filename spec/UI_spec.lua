@@ -796,8 +796,10 @@ describe("UI", function()
 		ns.Options.stepArrival(1)
 		assert.equal("capture", db.settings.arrival)
 		assert.equal(1, shows)
-		ns.Options.stepArrival(1)
-		assert.equal("plain", db.settings.arrival)
+		for _, expected in ipairs({ "reel", "trace", "vortex", "plain" }) do
+			ns.Options.stepArrival(1)
+			assert.equal(expected, db.settings.arrival)
+		end
 		assert.equal(0, sounds)
 		_G.PlaySound = playSound
 	end)
