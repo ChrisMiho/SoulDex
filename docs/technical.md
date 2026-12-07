@@ -55,12 +55,14 @@ this page in the same change when the "why" changes.
 | `Shards` | The item-GUID → soul map and its clean-up |
 | `Fights` | PvP fights with claimed players: live fights, results, the pending cache and its expiry, honor-kill parsing |
 | `UIFormat` | Line descriptors, cards, colours (`COLORS`), text helpers for the window |
+| `ToastFx` | The popup's arrival and mote rules by rank, and where every effect is at a given moment (see Popup effects) |
 
 **Game-facing modules** hold frames, events, timers, chat and every WoW call:
 
 | Module | Holds |
 |--------|-------|
 | `DebugLog` | The `SoulDexLog` table, `ns.log`, `/souldex log`, log-only events |
+| `ToastDraw` | The popup's effect textures: builds them once, places them where `ToastFx` says, hides them |
 | `Toast` | The new-soul and rank-up popups (its text builders are pure and tested) |
 | `Capture` | Secret-value guards, spell events, bag scans, recording, popups and sounds after a claim, guild announcements, the soul-name whisper wiring |
 | `FightWatch` | Fight detection: combat, target and death events feeding `Fights`; hands pending fights to a claimed player (an `onCatch` hook) |
@@ -478,6 +480,67 @@ repaints and redraws. Rarity, class, browse-blue and amber are hex on purpose.
 - The "No guild" row's value contains `~`, which a guild name can't.
 - The options' Settings page uses the game's global `Settings` table; SoulDex's own
   module is `ns.Settings`.
+
+## Popup effects
+
+The new-soul popup can play the **Capture** arrival (`db.settings.arrival`) and carry
+**drifting motes** (`db.settings.motes`). `ToastFx` decides everything about them (which
+rank gets what, every timing, where each light, ember and mote is at time `t`) in bar
+space: 330 × 54, origin top-left, y downward, the emblem's centre at (31, 27).
+`ToastDraw` only asks `ToastFx` and places textures; `Toast` runs the clock.
+
+**Frame structure of the new-soul popup:**
+
+- `holder`: a plain frame at the popup's position. It carries the scale (so every effect
+  scales with the popup size), the alpha, the `OnUpdate` clock and the slide. It is not
+  clipped, so lights can fly in from beyond the bar's right end.
+- `holder.glow`: a child frame set one level below `holder`, holding Capture's round
+  glow. The glow is wider than the bar is tall and passes into the rank-up bar's space,
+  so it sits on its own low level; the rank-up frame is set one level above `holder`,
+  which keeps the glow beneath it.
+- `holder.reveal`: clips its children. Its width is `330 × ToastFx.openAt(plan, t)`, so
+  the bar unrolls left to right. A frame or texture can't be 0 px wide, so it is hidden
+  while the bar is closed.
+- `holder.body`: the backdrop frame with the popup's textures and text, 330 × 54,
+  anchored to `holder` (not to `reveal`), so it stays put while `reveal` uncovers it.
+  `holder.icon`, `.title`, `.name` and the rest point at `body`'s parts.
+- `holder.ghost`: the bare emblem at the emblem's place on `holder`, scaled in over
+  the plan's `emblemIn`, shown until the bar is fully open (then `body`'s own emblem is in
+  the same place).
+- Lights, the glow's white core (the flare) and the ghost are textures on `holder`.
+  The bright unrolling edge is on a child frame one level above `body`, so both sides
+  of it glow over the bar instead of half of it being covered. Embers, motes and the
+  rank 7+ inside-edge glow are on `body` below its text, so they are clipped with it.
+
+**Textures** are made once per popup (32 lights, 24 embers and 16 motes, the most any rank
+needs) and reused; each start hides them all first. They are white files in `art/fx/`
+drawn with `ADD` blending and tinted with `SetVertexColor` in the popup's title colour
+(`Toast.accent`'s second value: the soul's colour, the theme's `TITLE` for an ordinary
+mob, the accent for a mastery star); the flare stays white. `light.tga` holds the streak
+in rows 29 to 34 with the bright head at the left, so it is cropped to those rows and
+travels left head first without rotating. `edge.tga` is cropped to columns 19 to 45, a
+core about 5 columns wide, so the texture is drawn 26/5 times the plan's edge width. The
+inside-edge glow uses the same file on four sides, mirrored and turned with
+`SetTexCoord` so the bright core lies on the border; it brightens and fades while the
+bar unrolls (`4 × open × (1 − open)`). Motes are drawn twice their size across, because
+the soft disc's visible core is about half the texture.
+
+**Timeline.** Without an arrival the popup runs as it always has: 0.3 s slide and fade-in,
+the band of light, 4 s hold, 0.5 s fade. With one there is no slide and no band of
+light, the alpha is 1 from the start, and the 4 s hold starts at `ToastFx.holdStart`
+(when the bar is fully open), followed by the same fade. Motes run from the moment the
+popup is shown, under either timeline.
+
+**A second popup while one is on screen** (arriving, holding or fading) replaces the text,
+restarts the clock and runs the plain timeline with the bar open: replaying an arrival
+would hide a bar the player is reading. Effects from the earlier arrival are stopped;
+motes restart if switched on.
+
+**Fallback.** `ToastDraw.supported` is false when the frame has no `SetClipsChildren` or a
+texture has no `SetBlendMode`; the popup is then plain with no effects. Every
+`ToastDraw` call runs under `pcall` from `Toast`; a failure stops the effects and leaves
+the bar open on the plain timeline, so no error escapes `Toast.show` or `OnUpdate`. The
+rank-up popup has no effects and keeps the plain timeline.
 
 ## Raid data
 

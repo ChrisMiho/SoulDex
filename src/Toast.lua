@@ -78,12 +78,10 @@ function Toast.offsets(scale)
 end
 
 local frames = {}
+local PARTS = { "tint", "bar", "icon", "pts", "ptsLabel", "title", "name", "sub", "shine" }
 
-local function build()
-	local frame = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
+local function decorate(frame)
 	frame:SetSize(WIDTH, HEIGHT)
-	frame:SetFrameStrata("FULLSCREEN_DIALOG")
-	frame:EnableMouse(false)
 	if frame.SetClipsChildren then
 		frame:SetClipsChildren(true)
 	end
@@ -129,36 +127,112 @@ local function build()
 	frame.shine:SetSize(SHINE_W, HEIGHT)
 	frame.shine:SetColorTexture(1, 1, 1, 0.12)
 	frame.shine:Hide()
+end
 
-	frame:SetScript("OnUpdate", function(self, elapsed)
-		self.t = (self.t or 0) + elapsed
-		local t = self.t
-		local offset = self.offset
-		local y, alpha = offset, 1
-		if t < SLIDE_IN then
-			local p = t / SLIDE_IN
-			y, alpha = offset + SLIDE_DISTANCE * (1 - p), p
-		elseif t > SLIDE_IN + HOLD then
-			alpha = 1 - (t - SLIDE_IN - HOLD) / FADE_OUT
-			if alpha <= 0 then
-				self:Hide()
-				return
-			end
+local function holdStart(frame)
+	if ns.ToastFx then
+		return ns.ToastFx.holdStart(frame.run.plan)
+	end
+	return SLIDE_IN
+end
+
+local function openBar(frame)
+	local run = frame.run
+	run.plan, run.drawing, run.arrival, run.motes = nil, false, "plain", 0
+	if run.reveal then
+		run.reveal:SetWidth(WIDTH)
+		run.reveal:Show()
+	end
+end
+
+local function halt(frame)
+	if frame.run.drawn then
+		pcall(ns.ToastDraw.stop, frame)
+	end
+	openBar(frame)
+end
+
+local function tick(self, elapsed)
+	self.t = (self.t or 0) + elapsed
+	local t = self.t
+	local hold = holdStart(self)
+	local offset = self.offset
+	local y, alpha = offset, 1
+	local run = self.run
+	if not run.plan and t < SLIDE_IN then
+		local p = t / SLIDE_IN
+		y, alpha = offset + SLIDE_DISTANCE * (1 - p), p
+	elseif t > hold + HOLD then
+		alpha = 1 - (t - hold - HOLD) / FADE_OUT
+		if alpha <= 0 then
+			halt(self)
+			self:Hide()
+			return
 		end
-		local s = (t - SLIDE_IN) / SHINE_TIME
-		if s >= 0 and s <= 1 then
-			self.shine:ClearAllPoints()
-			self.shine:SetPoint("LEFT", self, "LEFT", -SHINE_W + (WIDTH + SHINE_W) * s, 0)
-			self.shine:Show()
-		else
-			self.shine:Hide()
-		end
-		self:ClearAllPoints()
-		self:SetPoint("TOP", UIParent, "TOP", 0, y)
-		self:SetAlpha(alpha)
-	end)
+	end
+	local s = (t - SLIDE_IN) / SHINE_TIME
+	if not run.plan and s >= 0 and s <= 1 then
+		self.shine:ClearAllPoints()
+		self.shine:SetPoint("LEFT", run.panel, "LEFT", -SHINE_W + (WIDTH + SHINE_W) * s, 0)
+		self.shine:Show()
+	else
+		self.shine:Hide()
+	end
+	if run.drawing and not pcall(ns.ToastDraw.update, self, t) then
+		halt(self)
+	end
+	self:ClearAllPoints()
+	self:SetPoint("TOP", UIParent, "TOP", 0, y)
+	self:SetAlpha(alpha)
+end
+
+local function build()
+	local frame = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
+	frame:SetFrameStrata("FULLSCREEN_DIALOG")
+	frame:EnableMouse(false)
+	decorate(frame)
+	frame.run = { panel = frame, arrival = "plain", motes = 0 }
+	frame:SetScript("OnUpdate", tick)
 	frame:Hide()
 	return frame
+end
+
+local function buildHolder()
+	local holder = CreateFrame("Frame", nil, UIParent)
+	holder:SetSize(WIDTH, HEIGHT)
+	holder:SetFrameStrata("FULLSCREEN_DIALOG")
+	holder:EnableMouse(false)
+	holder:SetScript("OnUpdate", tick)
+	holder:Hide()
+	return holder
+end
+
+local function fill(holder)
+	local reveal = CreateFrame("Frame", nil, holder)
+	reveal:SetPoint("TOPLEFT", holder, "TOPLEFT", 0, 0)
+	reveal:SetSize(WIDTH, HEIGHT)
+	if reveal.SetClipsChildren then
+		reveal:SetClipsChildren(true)
+	end
+	local body = CreateFrame("Frame", nil, reveal, "BackdropTemplate")
+	body:SetPoint("TOPLEFT", holder, "TOPLEFT", 0, 0)
+	body:EnableMouse(false)
+	decorate(body)
+	holder.reveal, holder.body = reveal, body
+	holder.run = { panel = body, reveal = reveal, arrival = "plain", motes = 0 }
+	for _, key in ipairs(PARTS) do
+		holder[key] = body[key]
+	end
+	if ns.ToastDraw then
+		holder.run.drawn = pcall(ns.ToastDraw.attach, holder, body)
+	end
+end
+
+local function raise(rank, holder)
+	local level = holder:GetFrameLevel()
+	if type(level) == "number" then
+		rank:SetFrameLevel(level + 1)
+	end
 end
 
 local function applyScale()
@@ -171,8 +245,10 @@ end
 
 function Toast.prepare()
 	if not frames.soul then
-		frames.soul = build()
+		frames.soul = buildHolder()
 		frames.rank = build()
+		fill(frames.soul)
+		raise(frames.rank, frames.soul)
 		frames.soul.icon:SetTexture(ns.Ranks.emblem(1))
 		frames.rank.icon:SetTexture(ns.Ranks.emblem(1))
 		applyScale()
@@ -187,10 +263,11 @@ end
 
 local function present(frame, accent, title)
 	local C = colors()
-	frame:SetBackdropColor(rgb(C.BG))
+	local panel = frame.run.panel
+	panel:SetBackdropColor(rgb(C.BG))
 	frame.ptsLabel:SetTextColor(rgb(C.MUTED))
 	frame.sub:SetTextColor(rgb(C.MUTED))
-	frame:SetBackdropBorderColor(rgb(accent))
+	panel:SetBackdropBorderColor(rgb(accent))
 	frame.bar:SetColorTexture(rgb(accent))
 	if ns.UIList then
 		ns.UIList.gradient(frame.tint, "HORIZONTAL", accent, 0.24, accent, 0)
@@ -204,10 +281,51 @@ local function present(frame, accent, title)
 	frame:Show()
 end
 
-function Toast.show(result, info, ctx, color, emblem)
+local function launch(frame, emblem, rank, showing)
+	local Draw, Fx = ns.ToastDraw, ns.ToastFx
+	if not Draw.supported(frame) then
+		return false
+	end
+	local settings = ns.db and ns.db.settings or {}
+	local plan = Fx.plan(settings.arrival, rank, showing)
+	local motesOn = settings.motes == true
+	if not plan and not motesOn then
+		return false
+	end
+	if plan then
+		frame.ghost:SetTexture(emblem)
+	end
+	local count = Draw.start(frame, plan, frame.run.color, rank, motesOn)
+	Draw.update(frame, 0)
+	return true, plan, count
+end
+
+local function begin(frame, emblem, rank, showing)
+	halt(frame)
+	if not (ns.ToastDraw and ns.ToastFx and frame.run.drawn) then
+		return
+	end
+	local ok, drawing, plan, count = pcall(launch, frame, emblem, rank, showing)
+	if not ok then
+		halt(frame)
+		return
+	end
+	if drawing then
+		local run = frame.run
+		run.drawing, run.plan, run.motes = true, plan, count or 0
+		run.arrival = plan and plan.kind or "plain"
+		if plan then
+			frame:SetAlpha(1)
+		end
+	end
+end
+
+function Toast.show(result, info, ctx, color, emblem, rank)
 	Toast.prepare()
 	local frame = frames.soul
-	frame.icon:SetTexture(emblem or ns.Ranks.emblem(1))
+	local showing = frame:IsShown() and true or false
+	emblem = emblem or ns.Ranks.emblem(1)
+	frame.icon:SetTexture(emblem)
 	local border, title = Toast.accent(color, result.stars)
 	frame.title:SetText(Toast.title(info, result.stars, result.dungeonBoss))
 	frame.name:SetText("|cff" .. (color or "ffffff") .. Toast.nameLine(info) .. "|r")
@@ -215,6 +333,8 @@ function Toast.show(result, info, ctx, color, emblem)
 	frame.pts:SetText(Toast.pointsText(result))
 	frame.pts:SetTextColor(rgb(colors().GOOD))
 	present(frame, border, title)
+	frame.run.color = title
+	begin(frame, emblem, rank or 1, showing)
 end
 
 function Toast.state()
@@ -229,12 +349,17 @@ function Toast.state()
 			return nil
 		end
 		local ok, v = pcall(fn, target)
-		return ok and v or nil
+		if ok then
+			return v
+		end
+		return nil
 	end
 	return {
 		built = true, shown = read("IsShown"), visible = read("IsVisible"), alpha = read("GetAlpha"),
 		t = frame.t, top = read("GetTop"), scale = read("GetEffectiveScale"), strata = read("GetFrameStrata"),
 		parentVisible = read("IsVisible", UIParent),
+		arrival = frame.run.arrival, holdStart = holdStart(frame), fxColor = frame.run.color,
+		motes = frame.run.motes,
 	}
 end
 

@@ -1,0 +1,209 @@
+describe("Toast", function()
+	local STUBBED = { "CreateFrame", "UIParent", "GameFontNormal" }
+	local saved, created, missing, ns
+
+	local Stub = {}
+	local methods = {
+		Show = function(self) self.shown = true end,
+		Hide = function(self) self.shown = false end,
+		IsShown = function(self) return self.shown end,
+		SetScript = function(self, name, fn) self.scripts[name] = fn end,
+		SetText = function(self, text) self.text = text end,
+		GetText = function(self) return self.text end,
+		SetSize = function(self, w, h) self.w, self.h = w, h end,
+		SetWidth = function(self, w) self.w = w end,
+		SetHeight = function(self, h) self.h = h end,
+		SetScale = function(self, scale) self.scale = scale end,
+		SetAlpha = function(self, alpha) self.alpha = alpha end,
+		GetAlpha = function(self) return self.alpha end,
+		SetPoint = function(self, ...) self.point = { ... } end,
+		SetFrameLevel = function(self, level) self.level = level end,
+		GetFrameLevel = function(self) return rawget(self, "level") or 1 end,
+		SetClipsChildren = function(self, clips) self.clips = clips end,
+		SetBlendMode = function(self, mode) self.blend = mode end,
+		SetVertexColor = function(self, r, g, b) self.vertex = { r, g, b } end,
+		SetTexture = function(self, file) self.file = file end,
+	}
+	Stub.__index = function(_, key)
+		if missing[key] then
+			return nil
+		end
+		return methods[key] or function() end
+	end
+	local function stub(kind)
+		local s = setmetatable({ kind = kind, shown = true, scripts = {} }, Stub)
+		s.CreateTexture = function() return stub("Texture") end
+		s.CreateFontString = function() return stub("FontString") end
+		return s
+	end
+
+	local function near(expected, actual)
+		assert.is_true(math.abs(expected - actual) < 1e-9, "expected " .. expected .. " got " .. tostring(actual))
+	end
+
+	local function holder() return created[1] end
+	local function rankFrame() return created[2] end
+
+	local function run(frame, seconds)
+		for _ = 1, math.floor(seconds / 0.05 + 0.5) do
+			frame.scripts.OnUpdate(frame, 0.05)
+		end
+	end
+
+	local result, info, ctx
+
+	before_each(function()
+		saved = {}
+		for _, name in ipairs(STUBBED) do
+			saved[name] = _G[name]
+		end
+		created, missing = {}, {}
+		_G.CreateFrame = function(kind, _, parent)
+			local f = stub(kind)
+			f.parent = parent
+			created[#created + 1] = f
+			return f
+		end
+		_G.UIParent = stub("Frame")
+		_G.GameFontNormal = {}
+		ns = {}
+		for _, file in ipairs({
+			"Themes", "Settings", "Rarity", "Ranks", "View", "UIFormat", "UIList", "ToastFx", "ToastDraw", "Toast",
+		}) do
+			LoadAddonFile("src/" .. file .. ".lua", ns)
+		end
+		ns.db = { settings = ns.Settings.normalise({}) }
+		result = { isNew = true, points = 5, total = 1 }
+		info = { name = "Hogger", classification = "elite" }
+		ctx = { zone = "Elwynn Forest" }
+	end)
+
+	after_each(function()
+		for _, name in ipairs(STUBBED) do
+			_G[name] = saved[name]
+		end
+	end)
+
+	it("is today's popup when nothing is chosen", function()
+		ns.Toast.show(result, info, ctx, "ffd25a", "emblem", 8)
+		assert.equal("plain", ns.Toast.state().arrival)
+		near(0.3, ns.Toast.state().holdStart)
+		run(holder(), 0.15)
+		near(0.5, holder().alpha)
+		near(-140 + 15, holder().point[5])
+		assert.is_true(holder().reveal.shown)
+		assert.equal(330, holder().reveal.w)
+		run(holder(), 4.3)
+		assert.is_true(ns.Toast.state().shown)
+		run(holder(), 0.4)
+		assert.is_false(ns.Toast.state().shown)
+	end)
+
+	it("plays Capture at rank 8 and holds for 4 s after the bar is open", function()
+		ns.db.settings.arrival = "capture"
+		ns.Toast.show(result, info, ctx, "ffd25a", "emblem", 8)
+		local s = ns.Toast.state()
+		assert.equal("capture", s.arrival)
+		near(1.54, s.holdStart)
+		assert.equal(1, holder().alpha)
+		assert.is_false(holder().reveal.shown)
+		run(holder(), 0.5)
+		assert.is_false(holder().reveal.shown)
+		assert.is_true(holder().ghost.shown)
+		assert.equal("emblem", holder().ghost.file)
+		run(holder(), 1.1)
+		assert.is_true(holder().reveal.shown)
+		assert.equal(330, holder().reveal.w)
+		assert.is_false(holder().ghost.shown)
+		run(holder(), 3.8)
+		assert.is_true(ns.Toast.state().shown)
+		run(holder(), 0.8)
+		assert.is_false(ns.Toast.state().shown)
+	end)
+
+	it("is plain at rank 1 whatever is chosen", function()
+		ns.db.settings.arrival = "capture"
+		ns.Toast.show(result, info, ctx, "ffd25a", "emblem", 1)
+		assert.equal("plain", ns.Toast.state().arrival)
+		ns.Toast.show(result, info, ctx, "ffd25a", "emblem")
+		assert.equal("plain", ns.Toast.state().arrival)
+	end)
+
+	it("does not replay an arrival over a popup already on screen", function()
+		ns.db.settings.arrival = "capture"
+		ns.Toast.show(result, info, ctx, "ffd25a", "emblem", 8)
+		run(holder(), 0.5)
+		ns.Toast.show(result, { name = "Wolf" }, ctx, nil, "emblem", 8)
+		local s = ns.Toast.state()
+		assert.equal("plain", s.arrival)
+		assert.is_true(s.shown)
+		near(0, s.t)
+		assert.is_true(holder().reveal.shown)
+		assert.is_false(holder().ghost.shown)
+	end)
+
+	it("falls back to plain where the client cannot clip or blend", function()
+		missing.SetClipsChildren = true
+		ns.db.settings.arrival = "capture"
+		assert.has_no.errors(function() ns.Toast.show(result, info, ctx, "ffd25a", "emblem", 8) end)
+		assert.equal("plain", ns.Toast.state().arrival)
+		missing.SetClipsChildren, missing.SetBlendMode = nil, true
+		holder():Hide()
+		assert.has_no.errors(function() ns.Toast.show(result, info, ctx, "ffd25a", "emblem", 8) end)
+		assert.equal("plain", ns.Toast.state().arrival)
+	end)
+
+	it("falls back to the open bar when drawing fails", function()
+		ns.db.settings.arrival = "capture"
+		ns.db.settings.motes = true
+		ns.Toast.show(result, info, ctx, "ffd25a", "emblem", 8)
+		ns.ToastDraw.update = function() error("no such call") end
+		assert.has_no.errors(function() run(holder(), 0.1) end)
+		local s = ns.Toast.state()
+		assert.equal("plain", s.arrival)
+		assert.equal(0, s.motes)
+		assert.is_true(s.shown)
+		assert.is_true(holder().reveal.shown)
+		assert.equal(330, holder().reveal.w)
+		ns.ToastDraw.start = function() error("no such call") end
+		holder():Hide()
+		assert.has_no.errors(function() ns.Toast.show(result, info, ctx, "ffd25a", "emblem", 8) end)
+		assert.equal("plain", ns.Toast.state().arrival)
+		assert.is_true(holder().reveal.shown)
+	end)
+
+	it("shows the rank-up bar at once beside a Capture arrival", function()
+		ns.db.settings.arrival = "capture"
+		ns.Toast.show(result, info, ctx, "ffd25a", "emblem", 8)
+		ns.Toast.showRank({ index = 8, count = 8, name = "Lord of Souls", score = 25000 })
+		assert.is_true(rankFrame().shown)
+		assert.is_true(rankFrame():GetFrameLevel() > holder().glow:GetFrameLevel())
+	end)
+
+	it("colours the effects by the soul, and by the theme for an ordinary mob", function()
+		ns.db.settings.motes = true
+		ns.Toast.show(result, info, ctx, "ffd25a", "emblem", 8)
+		assert.equal("ffd25a", ns.Toast.state().fxColor)
+		ns.Toast.show(result, { name = "Wolf" }, ctx, nil, "emblem", 8)
+		assert.equal("c9a8ff", ns.Toast.state().fxColor)
+	end)
+
+	it("turns motes on with their switch, at any arrival, and never at rank 1", function()
+		ns.db.settings.motes = true
+		ns.Toast.show(result, info, ctx, "ffd25a", "emblem", 8)
+		assert.equal(16, ns.Toast.state().motes)
+		ns.Toast.show(result, info, ctx, "ffd25a", "emblem", 1)
+		assert.equal(0, ns.Toast.state().motes)
+		ns.db.settings.motes = false
+		ns.Toast.show(result, info, ctx, "ffd25a", "emblem", 8)
+		assert.equal(0, ns.Toast.state().motes)
+	end)
+
+	it("scales every effect with the popup", function()
+		ns.db.settings.popupScale = 1.4
+		ns.Toast.prepare()
+		assert.equal(1.4, holder().scale)
+		assert.equal(1.4, rankFrame().scale)
+		near(-100, holder().offset)
+	end)
+end)
