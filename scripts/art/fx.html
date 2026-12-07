@@ -6,11 +6,15 @@
 <!--
 	The popup's effect textures: pure white with only alpha varying, so the game tints them
 	(and blends them additively). scripts/art/render.sh shoots this at 256 x 256 with
-	?fx=glow, ?fx=light or ?fx=edge and turns each into art/fx/<name>.tga.
+	?fx=glow, light, edge, ring or arc and turns each into art/fx/<name>.tga.
 	glow:  round, opaque centre, transparent before the edge of the square.
 	light: a streak along the horizontal middle, brightest at the left, gone at the right.
 	edge:  a bar down the vertical middle, white core, soft to either side, gone before
 	       the top and bottom rows. All corners stay transparent.
+	ring:  a thin soft circle outline, radius 112 of 256, nothing inside or outside.
+	arc:   the ring's top 100 degrees (12 o'clock in the middle), fading to nothing at both
+	       ends; the bottom half and the centre stay empty, so copies rotated about the
+	       square's centre sweep round the ring.
 -->
 <style>
 	html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; }
@@ -42,6 +46,12 @@
 			var fade = Math.pow(1 - smooth((along - 0.04) / 0.9), 1.6);
 			var cap = smooth((along) / 0.03);
 			return (1 - smooth(across)) * fade * cap;
+		}
+		if (name === "ring" || name === "arc") {
+			var ringLine = 1 - smooth((Math.abs(Math.sqrt(dx * dx + dy * dy) - 112) - 2) / 6);
+			if (name === "ring") return ringLine;
+			var degrees = Math.abs(Math.atan2(dx, -dy)) * 180 / Math.PI;
+			return ringLine * smooth((50 - degrees) / 50);
 		}
 		var across = Math.abs(dx);
 		var core = 1 - smooth((across - 6) / 50);

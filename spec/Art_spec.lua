@@ -69,7 +69,7 @@ describe("Art", function()
 	end)
 
 	it("has 64x64 32-bit white effect textures", function()
-		for _, name in ipairs({ "glow", "light", "edge" }) do
+		for _, name in ipairs({ "glow", "light", "edge", "ring", "arc" }) do
 			local path = "art/fx/" .. name .. ".tga"
 			local data = bytes(path)
 			assert.is_truthy(data, path .. " is missing")
@@ -87,6 +87,29 @@ describe("Art", function()
 				end
 			end
 			assert.is_true(drawn > 100, path .. " is empty")
+		end
+	end)
+
+	it("draws the ring and the arc as outlines round an empty centre", function()
+		for _, name in ipairs({ "ring", "arc" }) do
+			local path = "art/fx/" .. name .. ".tga"
+			local data = bytes(path)
+			assert.is_truthy(data, path .. " is missing")
+			local topFirst = math.floor(data:byte(18) / 32) % 2 == 1
+			local function alphaAt(column, row)
+				local stored = topFirst and row or (63 - row)
+				return data:byte(18 + (stored * 64 + column) * 4 + 4)
+			end
+			assert.equal(0, alphaAt(32, 32), path .. ": centre")
+			assert.equal(0, alphaAt(31, 31), path .. ": centre")
+			if name == "arc" then
+				for row = 32, 63 do
+					for column = 0, 63 do
+						assert.equal(0, alphaAt(column, row), path .. ": bottom half " .. column .. "," .. row)
+					end
+				end
+				assert.is_true(alphaAt(32, 4) > 200 or alphaAt(31, 4) > 200, path .. ": top of the circle")
+			end
 		end
 	end)
 

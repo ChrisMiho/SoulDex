@@ -98,13 +98,13 @@ shoot "" 256 256 "$tmp/gear.png" "${gear#/}"
 "$python" "$here/to_tga.py" "$tmp/gear.png" "$root/art/gear.tga"
 echo "  art/gear.tga"
 
-# The popup's effect textures (glow, light, edge): white on transparent, tinted in game.
+# The popup's effect textures (glow, light, edge, ring, arc): white on transparent, tinted in game.
 fx="$here/fx.html"
 if command -v cygpath >/dev/null 2>&1; then
 	fx="$(cygpath -m "$fx")"
 fi
 mkdir -p "$root/art/fx"
-for name in glow light edge; do
+for name in glow light edge ring arc; do
 	shoot "?fx=$name" 256 256 "$tmp/fx-$name.png" "${fx#/}"
 	"$python" "$here/to_tga.py" --white "$tmp/fx-$name.png" "$root/art/fx/$name.tga"
 	echo "  art/fx/$name.tga"
