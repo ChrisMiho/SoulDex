@@ -128,28 +128,59 @@ them. Everything fits without scrolling.
 - **Rank up:** a second popup 8 px under the first: "RANK UP", the rank in the accent,
   "Rank 4 of 8 · next: Reaper at 2,500", the score on the right, the new rank's emblem.
 - Both stay the same distance from the top of the screen at every popup size.
-- **Arrivals** (Look tab). Plain is the slide and band of light above. **Capture**
-  tells one story, with times in seconds from the moment the popup is shown and `r` the
-  rank (2 to 8): the bare emblem appears where it will sit in the bar, with no box and no
-  glow (0 to 0.3). Lights fly in from the right through the space the bar will occupy
-  and into the emblem: `4r` of them, launched from 0.25 over a spread of `0.05r`, each
-  taking 0.3 to 0.5. A round glow behind the emblem starts when the first light lands,
-  swells as the rest land, peaks at `0.7 + 0.05r` and is `58 + 6r` px across; it is taller
-  than the bar, the one place an effect leaves the bar, and only before the bar exists.
-  The emblem flares, the glow collapses, and the bar unrolls left to right from behind the
-  emblem from `0.8 + 0.05r`, taking `0.5 - 0.02r`, behind a bright vertical edge
-  (`1 + 0.35r` px wide) that sheds `3r` embers. From rank 7 the bar's inside edge
-  glows once as soon as the bar is fully open, rising in 0.1 s and fading over 0.3 s. The popup then ends exactly as a plain one does; the 4-second hold starts
+- **Arrivals** (Look tab). Plain is the slide and band of light above. The others give
+  times in seconds from the moment the popup is shown and `r` for the rank (2 to 8).
+  Effects stay inside the bar's space (330 × 54), except Capture's glow, and only before
+  the bar exists.
+- **Capture** tells one story: the bare emblem appears where it will sit in the bar, with
+  no box and no glow (0 to 0.3). Lights fly in from the right through the space the bar
+  will occupy and into the emblem: `4r` of them, launched from 0.25 over a spread of
+  `0.05r`, each taking 0.3 to 0.5. A round glow behind the emblem starts when the first
+  light lands, swells as the rest land, peaks at `0.7 + 0.05r` and is `58 + 6r` px across;
+  it is taller than the bar, the one place an effect leaves the bar. The emblem flares,
+  the glow collapses, and the bar unrolls left to right from behind the emblem from
+  `0.8 + 0.05r`, taking `0.5 - 0.02r`, behind a bright vertical edge (`1 + 0.35r` px
+  wide) that sheds `3r` embers. From rank 7 the bar's inside edge glows once as soon as
+  the bar is fully open, rising in 0.1 s and fading over 0.3 s. The 4-second hold starts
   once the bar is fully open. Embers may still be fading for up to about a second after
   that.
+- **Cast and reel**: the emblem's square tile (the bar's left 54 px) fades in over 0.2,
+  with no bare emblem. From 0.2 the bar unrolls from it over `0.5 - 0.015r`, behind a
+  bright edge (`1 + 0.35r` px wide) that sheds `2r` embers. As the edge reaches the far
+  end it sparks (`20 + 7r` px, 0.4 s). Then the soul, a bright light with a tail, is
+  pulled back across the open bar, over the text, and lands in the emblem 0.47 s after
+  the bar is open; `2(r - 2)` thinner lights follow it. On landing the emblem flares
+  (`44 + 12r` px, 0.55 s). From rank 5 a ring expands from the emblem, from 30 to 260 px
+  across over 0.7 s, and is cut at the bar's top and bottom borders. From rank 7 the bar
+  washes in the soul's colour for 0.6 s, peaking at 16% (rank 7) or 28% (rank 8) and
+  staying see-through. The 4-second hold starts when the soul lands.
+- **Trace and pull**: the tile fades in over 0.2, as in Cast and reel. From 0.2 two
+  lights run the top and bottom borders from the tile, thin lines with the bright end
+  leading right and `(0.08 + 0.03r) × 303` px long, and the bar fills in beside them at
+  a steady pace over `0.62 - 0.02r`, the lines a little behind the fill's edge. There is no bright edge and there are no embers.
+  Where the lights meet at the far end there is a spark (`22 + 8r` px), and the soul
+  formed there is pulled back into the emblem 0.05 s after the bar is open, with
+  `2(r - 2)` thinner lights following, and the emblem flares as in Cast and reel. The
+  ring from rank 5 and the inside-edge glow from rank 7 are as above. The short vertical
+  run to the meeting point is not drawn; the spark is the meeting. The 4-second hold
+  starts when the soul lands.
+- **Vortex**: the bare emblem and a ring of arcs around it fade in together, with no box
+  (0 to 0.45). The ring has 2 arcs (3 from rank 5, 4 from rank 7), evenly spaced, about
+  44 px across just outside the emblem; it turns once every `3.1 - 0.3r` seconds and is
+  `0.3 + 0.085r` opaque, so it is faster and brighter at higher ranks. `3r` lights curve
+  in from the right and hook into the emblem. From rank 4 the emblem flares
+  (`36 + 10r` px) just before the bar unrolls from behind it, from `0.8 + 0.03r` over
+  `0.5 - 0.015r`, behind a bright edge that sheds `2r` embers. The ring keeps turning
+  behind the emblem until the popup fades, and the 4-second hold starts once the bar is
+  fully open.
 - **Drifting motes** (any arrival, Plain included): small motes rise slowly through the
-  bar (4 to 7 s each) and fade, under the text. Count by rank 1 to 8: 0, 2, 3, 5, 7, 9, 12, 16. At ranks 2 and 3 they rise only
-  over the left third of the bar.
+  bar (4 to 7 s each) and fade, under the text. Count by rank 1 to 8: 0, 2, 3, 5, 7, 9,
+  12, 16. At ranks 2 and 3 they rise only over the left third of the bar.
 - **One colour:** every effect is the soul's own colour, the one the popup's border and
   title use: the theme's title colour for an ordinary mob, the accent for a mastery star.
-  The heads of the lights and the centre of a flare are white.
+  The heads of the lights and tracers, the sparks and the centre of a flare are white.
 - The rank-up popup is never animated. If the client cannot draw an arrival, the popup
-  is plain.
+  is plain; if it cannot rotate textures, only Vortex is.
 - **Sounds:** the usual loot chime for a claim, the heavier legendary chime for a boss
   (a new creature soul worth 25 points or more; a star never plays it), the level-up
   fanfare for a rank-up.

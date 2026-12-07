@@ -395,22 +395,39 @@ rank-up popup, and from Reaper (rank 5, 2,500 points) on is announced to the gui
   first popup is doing.
 - The popup and the sound each have a switch; the first claim of a session never
   hitches.
-- **Arrival** (options, Look tab) is how the new-soul popup comes on screen. **Plain**,
-  the default, slides in. **Capture** plays a short story: the soul's lights fly into
-  the rank emblem, the emblem flares, and the bar unrolls from it. The 4-second hold
-  starts once the bar is fully open, so the name is readable for as long as on a plain
-  popup; a top-rank Capture keeps the popup up about 1.2 seconds longer in total.
+- **Arrival** (options, Look tab) is how the new-soul popup comes on screen. It has five
+  choices, and each ends with the popup as a plain one looks:
+  - **Plain**, the default, slides in.
+  - **Capture**: the soul's lights fly into the rank emblem, the emblem flares, and the
+    bar unrolls from it.
+  - **Cast and reel**: the emblem's square tile fades in and the bar unrolls from it
+    behind a bright edge that sheds embers. At the far end the edge sparks, and the soul
+    is pulled back across the open bar into the emblem, which flares.
+  - **Trace and pull**: the tile fades in, two lights run along the bar's top and bottom
+    borders and the bar fills in behind them. Where they meet there is a spark, and the
+    soul formed there is pulled back into the emblem, which flares.
+  - **Vortex**: the emblem appears with a ring of arcs turning around it, lights curve
+    in and hook into the emblem, the emblem flares and the bar unrolls from behind it.
+    The ring keeps turning until the popup fades.
+- The 4-second hold starts once the bar is fully open (Capture and Vortex) or once the
+  soul has landed in the emblem (Cast and reel and Trace and pull), so the name is
+  readable for as long as on a plain popup. A top-rank arrival keeps the popup up longer
+  in total, by about 1.2 seconds for Capture.
 - **Drifting motes** (options, Look tab, off by default) are small lights that rise
-  slowly under the text while the popup is up, with a plain or a Capture arrival.
-- Both grow with the player's rank after the claim: barely there at Acolyte (rank 2),
-  full strength at Lord of Souls (rank 8). Initiate (rank 1) is always plain, with no
-  arrival and no motes. Effects are drawn in the soul's own colour (the theme's title
-  colour for an ordinary mob, the accent for a mastery star).
+  slowly under the text while the popup is up, with any arrival, Plain included.
+- Every arrival and the motes grow with the player's rank after the claim: barely there
+  at Acolyte (rank 2), full strength at Lord of Souls (rank 8). Initiate (rank 1) is
+  always plain, with no arrival and no motes. Effects are drawn in the soul's own colour
+  (the theme's title colour for an ordinary mob, the accent for a mastery star), with
+  white cores. From rank 5 Cast and reel and Trace and pull add a ring that expands from
+  the emblem as the soul lands; from rank 7 Cast and reel washes the bar briefly in the
+  soul's colour and Trace and pull glows the bar's inside edge once.
 - An arrival plays only when no popup is on screen. A soul claimed while one is up
   replaces it at once, with no arrival, and its hold starts again. The sample popup (the
   Look tab's controls, Test popup and `/souldex test`) always plays the chosen arrival,
   even over a popup already on screen. If the game client cannot draw an arrival, the
-  popup is plain. Sounds are the same for every arrival.
+  popup is plain; a client that cannot rotate textures shows Vortex plain and plays the
+  other arrivals. Sounds are the same for every arrival.
 - Arrival and Drifting motes apply to the new-soul popup only, mastery stars included;
   they can be changed while the New-soul popup switch is off and take effect when it is
   on.
@@ -486,8 +503,8 @@ The Settings page has no tabs: it shows one column under two headings, GAME and 
 - **Look** tab, top to bottom:
   - **Theme** `<  Soul Shard  >`: Soul Shard, Fel, Shadow, Ember, applied at once with a
     silent sample popup.
-  - **POPUP**: **Arrival** `<  Plain  >` or `<  Capture  >`, with arrows like Theme's
-    (each step plays a silent sample popup), and the **Drifting motes** switch (a click
+  - **POPUP**: **Arrival** `<  Plain  >`, with arrows like Theme's that step Plain, Capture, Cast and
+    reel, Trace and pull, Vortex and round again (each step plays a silent sample popup), and the **Drifting motes** switch (a click
     plays a silent sample). While the character is rank 1, a muted line under them reads
     "Grows with your rank. Initiate is plain."; its (i) says "/souldex test 8 shows the
     top rank."

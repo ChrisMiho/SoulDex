@@ -156,28 +156,65 @@ restart; `/reload` is enough otherwise). With the diagnostic log on, the log aft
   once. A rank-up shows "RANK UP" just under it with a different sound; a boss plays a
   different sound too; the two popups never overlap, also at 160% popup size.
 - Options > Look tab, Arrival `>` to Capture: a silent sample plays. The bare emblem
-  appears, lights fly into it, a round glow starts only when the first light lands and is
-  never cut flat, the emblem flares, and the bar unrolls left to right behind a bright
-  edge. The name is readable for as long as on a plain popup.
-- `/souldex test 2` through `/souldex test 8` with Capture on: each stronger than the
-  last (more lights, a bigger glow, a brighter edge, more embers). `/souldex test 1` is
-  the plain slide. `/souldex test 9` prints the command list. Nothing is added to the dex.
+  appears, lights fly into it from beyond the bar's right end and are gone before the bar
+  unrolls, a round glow starts only when the first light lands and is never cut flat, the
+  emblem flares, and the bar unrolls left to right behind a bright edge. The name is
+  readable for as long as on a plain popup.
+- Arrival `>` through all five: Plain, Capture, Cast and reel, Trace and pull, Vortex,
+  then Plain again; each sample shows its own arrival with nothing left over from the
+  one before, and every name fits between the arrows.
+- Cast and reel at rank 8 (`/souldex test 8`): the emblem's square tile fades in with no
+  bare emblem; the bar unrolls from it behind a bright edge that sheds embers; at the far
+  end the edge sparks, cut cleanly at the bar's top and bottom borders; the soul, a bright
+  light with a tail and thinner lights behind it, is pulled back across the open bar,
+  over the text, and lands in the emblem, which flares; a ring expands from the emblem
+  and is cut cleanly at the bar's borders, never drawn outside the bar. The name stays up
+  for 4 seconds from the moment the soul lands.
+- Cast and reel at rank 7 or 8: as the soul lands the bar's background brightens briefly
+  in the soul's colour and stays see-through; a flat opaque block of colour over the bar
+  is wrong. Rank 8 is brighter than rank 7.
+- Trace and pull at rank 8: the tile fades in with no bare emblem; thin lines run along
+  the bar's top and bottom borders, bright end leading right, just behind the edge of the fill
+  that grows at a steady pace; there are no embers and no bright edge. Where they meet at
+  the far end a spark flashes, cut cleanly at the borders, and the soul is pulled back
+  into the emblem, which flares; a ring expands from the emblem and the bar's inside edge
+  glows once as it lands.
+- Cast and reel and Trace and pull at rank 5 or above: a ring expands from the emblem and
+  is cut cleanly at the bar's top and bottom borders. At rank 2 to 4 there is no ring; at
+  rank 2 the soul is a single light with none following, and it still lands in the emblem.
+- Vortex at rank 8: the bare emblem and four arcs appear together with no box; lights
+  curve in from the right and hook into the emblem, which flares as the bar unrolls from
+  behind it. The arcs turn smoothly round the emblem's centre with no corners of a square
+  showing, evenly spaced, until the popup fades with them. At rank 5 and 6 there are
+  three arcs, at rank 2 to 4 two; the ring turns faster and is brighter at higher ranks.
+- Vortex at rank 2: two faint, slow arcs, a few lights, no emblem flare; the bar still
+  unrolls and the name is readable.
+- `/souldex test 2` through `/souldex test 8` with each arrival: each stronger than the
+  last (Capture: more lights, a bigger glow, a brighter edge, more embers; Cast and reel
+  and Trace and pull: more following lights and bigger sparks; Vortex: more arcs and
+  lights). `/souldex test 1` is the plain slide. `/souldex test 9` prints the command
+  list. Nothing is added to the dex.
 - Drifting motes on: small lights rise under the text in the soul's colour; none at rank 1
   (`/souldex test 1`), few at rank 2, many at rank 8.
 - Embers and motes pass behind the text and do not hide the emblem.
-- Arrival and motes at popup size 60% and 160%: nothing is misplaced or cut off.
+- Each arrival at popup size 60% and 160%: nothing is misplaced or cut off, and the ring,
+  sparks and lines stay inside the bar.
 - Each theme: an ordinary mob's effects take the theme's title colour.
-- Two real new souls within a second or two: the second replaces the first at once, with
-  no second arrival.
-- With Capture on, press the Arrival arrows round to Capture again, or type
+- Two real new souls within a second or two, with each arrival chosen in turn: the second
+  replaces the first at once, plain, with no second arrival and no effect left on screen.
+- A real soul claimed during Cast and reel, Trace and pull and Vortex: it replaces the
+  arrival at once and none of the ring, sparks, lines, arcs or wash stays on screen.
+- With an arrival chosen, press the Arrival arrows round to it again, or type
   `/souldex test 8` twice, in quick succession: each sample replays the whole arrival
-  from the bare emblem.
-- With Capture chosen at rank 2 or above, a sample that shows plain means the client
+  from its start.
+- With an arrival chosen at rank 2 or above, a sample that shows plain means the client
   refused the effects: turn the diagnostic log on (`/souldex log on`), show the sample
   again, then read the `pop popup effects fell back` line and its `err=` reason in the
   log.
-- A claim that ranks you up with Capture on: "RANK UP" shows at once under the bar's space
-  and the glow never draws over it.
+- Vortex chosen and the sample shows plain: turn the diagnostic log on, show the sample
+  again, and the log's reason reads "no rotation". The other arrivals still play.
+- A claim that ranks you up with an arrival on: "RANK UP" shows at once under the bar's
+  space and Capture's glow never draws over it.
 - Arrival back to Plain, motes off: the popup looks as it did before arrivals existed, at
   60%, 100% and 160% popup size, in the same place and with the band of light.
 
@@ -195,8 +232,9 @@ restart; `/reload` is enough otherwise). With the diagnostic log on, the log aft
   rank. Initiate is plain." takes two lines inside the panel, with its (i) at the right
   edge; hovering the (i) reads "/souldex test 8 shows the top rank." Above rank 1 the line
   is gone.
-- Arrival `>` steps Plain, Capture and wraps; each step and each click on Drifting motes
-  plays a silent sample. With the New-soul popup switch off, both can still be changed.
+- Arrival `>` steps Plain, Capture, Cast and reel, Trace and pull, Vortex and wraps;
+  each step and each click on Drifting motes plays a silent sample. With the New-soul
+  popup switch off, both can still be changed.
 - Untick each switch, `/reload`: still unticked, and its behaviour stops.
 - SIZE: `+` on Window grows the window where it stands; `-` down to 60% dims; `+` on Popup
   shows a silent sample at the new size, the same distance from the top. "Reset" appears

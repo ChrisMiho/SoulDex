@@ -101,3 +101,31 @@ log in `SoulDexProbeLog`). Never shipped.
   `rosterClasses` and `presentNames` could be one.
 - **Test-only window API:** `UI.isBrowsing`, `UI.search`, `UI.meView` and
   `UI.openDetail` are called only by `spec/UI_spec.lua`.
+
+## Popup arrivals: tidy-ups
+
+Small items from reviews. None affects the default popup.
+
+- **Toast clock after a drawing error:** when an arrival fails part-way, the effects stop
+  and the bar opens, but the clock is not reset, so the band of light can show part-way
+  or the popup can fade early. Error path only.
+- **Ghost emblem texture:** `Toast.launch` sets the ghost emblem's texture; it belongs in
+  `ToastDraw.start`.
+- **Layer order:** embers and motes sit on texture sublevels above the emblem icon;
+  settle after an in-game check.
+- **Rank parsing:** `ToastFx.rank` accepts hex and exponent text.
+- **Wash tint:** the wash is tinted with `SetColorTexture` at each start, instead of
+  being a white texture tinted like the other effects.
+- **Light pattern:** `drawTracers` repeats the light-and-head pattern of `drawLights`;
+  one helper could serve both.
+- **Art test:** it does not assert that the ring is closed or the arc symmetric.
+- **Tracer path:** Trace and pull's tracers do not draw the short vertical run to the
+  meeting point; the spark stands for it.
+- **Options:** the `track` / `untracked` per-control show and hide exists only because
+  the test stub does not hide a hidden frame's children. Make the stub do that and remove
+  the mechanism. `fillLook` is long, and the Theme rule is drawn inline.
+- **Options layout:** the hint row keeps its 26 px above rank 1, leaving a gap over SIZE;
+  the tab strip ends where the first row starts; the game Settings page is about 518 px
+  tall with no scroll frame.
+- **Tests:** no assertion on light, edge or mote anchor coordinates; none for `sync()`
+  updating the Arrival name, the Settings page headings, or the popup switch being off.

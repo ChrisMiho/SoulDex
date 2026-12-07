@@ -5,7 +5,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-- A new look for the new-soul popup, if you want it: pick the Capture arrival and drifting motes on the options' new Look tab. Both grow with your rank; Initiate stays plain.
+- A new look for the new-soul popup, if you want it: pick an arrival (Capture, Cast and reel, Trace and pull or Vortex) and drifting motes on the options' new Look tab. All of them grow with your rank; Initiate stays plain.
 - `/souldex test <1-8>` shows the sample popup as any rank would see it.
 - The options are split into Game and Look tabs.
 - 29 new milestones, 48 in all. Players now run to 1,000 unique souls like mobs do. New Mastery milestones count every star you have earned, from 10 to 1,000. New Dungeon milestones: claim every boss of a dungeon inside it, and all 19 for Dungeon Master.
