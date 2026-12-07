@@ -1,6 +1,7 @@
 # Popup arrivals and the Look tab: design
 
-Status: awaiting approval. Nothing here is built.
+Status: approved. Round one (Capture, drifting motes, the Game and Look tabs,
+`/souldex test <1-8>`) is built; Cast and reel, Trace and pull and Vortex are round two.
 
 ## Intent
 
@@ -156,6 +157,9 @@ is releasable on its own: the Arrival picker lists only what is built.
   one is already showing or still arriving, the new soul replaces its content at once
   with the bar fully open and today's band of light, and the hold starts again. A name
   is never hidden behind a replayed arrival.
+- **Sample popups replay:** a sample popup (the Look tab's controls, Test popup,
+  `/souldex test`) always plays the chosen arrival, even over a popup already on screen;
+  only real claims skip it.
 - **Sound timing:** unchanged. The claim sound still plays at the moment of the claim,
   even though an arrival shows the name up to about 1.5 s later. To be judged in the
   game in round one; moving it to the flare would be a follow-up.

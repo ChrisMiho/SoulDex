@@ -83,9 +83,16 @@ local function innerEdges(body)
 end
 
 function ToastDraw.supported(frame)
-	local probe = frame and frame.ghost
-	return type(frame) == "table" and type(frame.SetClipsChildren) == "function" and type(probe) == "table"
-		and type(probe.SetBlendMode) == "function"
+	if type(frame) ~= "table" or type(frame.ghost) ~= "table" then
+		return false, "not attached"
+	end
+	if type(frame.SetClipsChildren) ~= "function" then
+		return false, "no clipping"
+	end
+	if type(frame.ghost.SetBlendMode) ~= "function" then
+		return false, "no blending"
+	end
+	return true
 end
 
 function ToastDraw.attach(holder, body)

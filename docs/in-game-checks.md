@@ -167,8 +167,15 @@ restart; `/reload` is enough otherwise). With the diagnostic log on, the log aft
 - Embers and motes pass behind the text and do not hide the emblem.
 - Arrival and motes at popup size 60% and 160%: nothing is misplaced or cut off.
 - Each theme: an ordinary mob's effects take the theme's title colour.
-- Two new souls within a second or two (`/souldex test 8` twice): the second replaces the
-  first at once, with no second arrival.
+- Two real new souls within a second or two: the second replaces the first at once, with
+  no second arrival.
+- With Capture on, press the Arrival arrows round to Capture again, or type
+  `/souldex test 8` twice, in quick succession: each sample replays the whole arrival
+  from the bare emblem.
+- With Capture chosen at rank 2 or above, a sample that shows plain means the client
+  refused the effects: turn the diagnostic log on (`/souldex log on`), show the sample
+  again, then read the `pop popup effects fell back` line and its `err=` reason in the
+  log.
 - A claim that ranks you up with Capture on: "RANK UP" shows at once under the bar's space
   and the glow never draws over it.
 - Arrival back to Plain, motes off: the popup looks as it did before arrivals existed, at

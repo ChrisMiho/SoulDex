@@ -539,13 +539,37 @@ popup is shown, under either timeline.
 **A second popup while one is on screen** (arriving, holding or fading) replaces the text,
 restarts the clock and runs the plain timeline with the bar open: replaying an arrival
 would hide a bar the player is reading. Effects from the earlier arrival are stopped;
-motes restart if switched on.
+motes restart if switched on. `Toast.show`'s seventh argument, `fresh`, treats the popup
+as not showing: the earlier effects are stopped and the chosen arrival starts from
+`t = 0`. `Options.testPopup` passes it, so every sample (the Arrival arrows, the Drifting
+motes switch, Test popup, the SIZE row, `/souldex test`) previews the arrival even when
+it comes seconds after another; a sample has no name to read. `Capture` does not pass
+it, so real claims keep the rule above.
 
-**Fallback.** `ToastDraw.supported` is false when the frame has no `SetClipsChildren` or a
-texture has no `SetBlendMode`; the popup is then plain with no effects. Every
-`ToastDraw` call runs under `pcall` from `Toast`; a failure stops the effects and leaves
-the bar open on the plain timeline, so no error escapes `Toast.show` or `OnUpdate`. The
-rank-up popup has no effects and keeps the plain timeline.
+**Edge glow and embers.** The bar opens on an ease-out, `open = 1 - (1 - f)²` with `f`
+the share of `openTime` gone. An ember at `x` is born when the edge reaches it: `ToastFx`
+inverts the same ease (`f = 1 - √(1 - x / 330)`), so embers leave the edge rather than
+trail it. The rank 7+ inside-edge glow starts at `ToastFx.holdStart` (bar fully open),
+rises to full in 0.1 s and fades out over 0.3 s; while the bar is still unrolling most of
+the inside edge is clipped, so a glow then would not be seen.
+
+**Fallback.** `ToastDraw.supported` returns false and a fixed reason when the frame has
+no `SetClipsChildren` ("no clipping"), a texture has no `SetBlendMode` ("no blending") or
+the effect textures were never made ("not attached"); when an arrival or motes were
+asked for, the popup is then plain with no effects. Every `ToastDraw` call runs under
+`pcall` from `Toast`; a failure stops the effects and leaves the bar open on the plain
+timeline, so no error escapes `Toast.show` or `OnUpdate`. The rank-up popup has no
+effects and keeps the plain timeline.
+
+A client can reject a call the test stubs accept, and the owner would only see a plain
+popup, so `Toast` keeps the first reason on the popup's run state: the refusal, or the
+error text of the failed `attach`, `start`, `update` or `stop`. `Toast.state().failed`
+returns it (nil when nothing failed). Each `Toast.show` clears it before trying again,
+so a later clean start leaves it nil; an `attach` error stays, as the effects can then
+never run. When the diagnostic log is on, the reason is written once as
+`pop popup effects fell back` with `err=`, through `ns.log`, the logger `Capture` uses;
+`Capture`'s `pop popup shown` line includes `Toast.state()` and so `failed` as well.
+Nothing goes to chat.
 
 ## Raid data
 

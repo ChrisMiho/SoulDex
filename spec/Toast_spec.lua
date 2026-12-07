@@ -84,19 +84,102 @@ describe("Toast", function()
 		end
 	end)
 
+	local function plainTimeline(frame)
+		run(frame, 0.15)
+		near(0.5, frame.alpha)
+		near(frame.offset + 15, frame.point[5])
+		run(frame, 0.1)
+		assert.is_false(frame.shine.shown)
+		run(frame, 0.25)
+		assert.is_true(frame.shine.shown)
+		run(frame, 0.3)
+		assert.is_false(frame.shine.shown)
+		run(frame, 3.4)
+		assert.is_true(frame.shown)
+		near(1, frame.alpha)
+		run(frame, 0.75)
+		assert.is_false(frame.shown)
+	end
+
 	it("is today's popup when nothing is chosen", function()
 		ns.Toast.show(result, info, ctx, "ffd25a", "emblem", 8)
 		assert.equal("plain", ns.Toast.state().arrival)
 		near(0.3, ns.Toast.state().holdStart)
-		run(holder(), 0.15)
-		near(0.5, holder().alpha)
-		near(-140 + 15, holder().point[5])
 		assert.is_true(holder().reveal.shown)
 		assert.equal(330, holder().reveal.w)
-		run(holder(), 4.3)
-		assert.is_true(ns.Toast.state().shown)
-		run(holder(), 0.4)
+		assert.is_nil(holder().draw.fx)
+		near(-140, holder().offset)
+		plainTimeline(holder())
 		assert.is_false(ns.Toast.state().shown)
+		assert.is_nil(holder().draw.fx)
+		assert.is_nil(ns.Toast.state().failed)
+	end)
+
+	it("plays the rank-up bar on the plain timeline with no effects", function()
+		ns.db.settings.arrival = "capture"
+		ns.db.settings.motes = true
+		ns.Toast.showRank({ index = 8, count = 8, name = "Lord of Souls", score = 25000 })
+		assert.is_nil(rawget(rankFrame(), "draw"))
+		assert.is_nil(rawget(rankFrame(), "ghost"))
+		plainTimeline(rankFrame())
+		assert.is_nil(rawget(rankFrame(), "draw"))
+	end)
+
+	it("replays the chosen arrival for a sample over a popup already on screen", function()
+		ns.db.settings.arrival = "capture"
+		ns.Toast.show(result, info, ctx, "ffd25a", "emblem", 8)
+		run(holder(), 1.35)
+		assert.is_true(holder().draw.edge.shown)
+		ns.Toast.show(result, info, ctx, "ffd25a", "emblem", 8, true)
+		local s = ns.Toast.state()
+		assert.equal("capture", s.arrival)
+		assert.is_true(s.shown)
+		near(0, s.t)
+		assert.is_false(holder().draw.edge.shown)
+		assert.is_false(holder().reveal.shown)
+		run(holder(), 0.1)
+		assert.is_true(holder().ghost.shown)
+		assert.is_false(holder().reveal.shown)
+	end)
+
+	it("records why the effects fell back, and logs it once", function()
+		local lines = {}
+		ns.logOn = function() return true end
+		ns.log = function(cat, msg, fields) lines[#lines + 1] = { cat, msg, fields } end
+		ns.db.settings.arrival = "capture"
+		ns.Toast.show(result, info, ctx, "ffd25a", "emblem", 8)
+		assert.is_nil(ns.Toast.state().failed)
+		ns.ToastDraw.update = function() error("no such call") end
+		assert.has_no.errors(function() run(holder(), 0.5) end)
+		local s = ns.Toast.state()
+		assert.equal("plain", s.arrival)
+		assert.is_truthy(s.failed and s.failed:find("no such call", 1, true))
+		assert.equal(1, #lines)
+		assert.is_truthy(tostring(lines[1][3].err):find("no such call", 1, true))
+	end)
+
+	it("records the error when starting the effects fails", function()
+		ns.db.settings.arrival = "capture"
+		ns.ToastDraw.start = function() error("start refused") end
+		assert.has_no.errors(function() ns.Toast.show(result, info, ctx, "ffd25a", "emblem", 8) end)
+		local s = ns.Toast.state()
+		assert.equal("plain", s.arrival)
+		assert.is_true(holder().reveal.shown)
+		assert.is_truthy(s.failed and s.failed:find("start refused", 1, true))
+	end)
+
+	it("records a refusal to draw, and clears it when an arrival starts cleanly", function()
+		ns.db.settings.arrival = "capture"
+		missing.SetClipsChildren = true
+		ns.Toast.show(result, info, ctx, "ffd25a", "emblem", 8)
+		assert.equal("no clipping", ns.Toast.state().failed)
+		missing.SetClipsChildren, missing.SetBlendMode = nil, true
+		ns.Toast.show(result, info, ctx, "ffd25a", "emblem", 8, true)
+		assert.equal("no blending", ns.Toast.state().failed)
+		missing.SetBlendMode = nil
+		ns.Toast.show(result, info, ctx, "ffd25a", "emblem", 8, true)
+		assert.equal("capture", ns.Toast.state().arrival)
+		assert.is_nil(ns.Toast.state().failed)
 	end)
 
 	it("plays Capture at rank 8 and holds for 4 s after the bar is open", function()

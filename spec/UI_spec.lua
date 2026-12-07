@@ -765,10 +765,11 @@ describe("UI", function()
 	it("the sample popup can be shown as another rank", function()
 		loadDb()
 		local got
-		ns.Toast = { show = function(_, _, _, _, emblem, rank) got = { emblem, rank } end }
+		ns.Toast = { show = function(_, _, _, _, emblem, rank, fresh) got = { emblem, rank, fresh } end }
 		ns.Options.testPopup(true, 5)
 		assert.equal(ns.Ranks.emblem(5), got[1])
 		assert.equal(5, got[2])
+		assert.is_true(got[3])
 		ns.Options.testPopup(true)
 		assert.equal(ns.Ranks.of(ns.dex:score()).index, got[2])
 	end)

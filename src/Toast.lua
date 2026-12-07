@@ -145,9 +145,23 @@ local function openBar(frame)
 	end
 end
 
+local function fail(frame, reason)
+	local run = frame.run
+	if run.failed then
+		return
+	end
+	run.failed = tostring(reason)
+	if ns.log and ns.logOn and ns.logOn() == true then
+		pcall(ns.log, "pop", "popup effects fell back", { err = run.failed })
+	end
+end
+
 local function halt(frame)
 	if frame.run.drawn then
-		pcall(ns.ToastDraw.stop, frame)
+		local ok, err = pcall(ns.ToastDraw.stop, frame)
+		if not ok then
+			fail(frame, err)
+		end
 	end
 	openBar(frame)
 end
@@ -178,8 +192,12 @@ local function tick(self, elapsed)
 	else
 		self.shine:Hide()
 	end
-	if run.drawing and not pcall(ns.ToastDraw.update, self, t) then
-		halt(self)
+	if run.drawing then
+		local ok, err = pcall(ns.ToastDraw.update, self, t)
+		if not ok then
+			fail(self, err)
+			halt(self)
+		end
 	end
 	self:ClearAllPoints()
 	self:SetPoint("TOP", UIParent, "TOP", 0, y)
@@ -224,7 +242,11 @@ local function fill(holder)
 		holder[key] = body[key]
 	end
 	if ns.ToastDraw then
-		holder.run.drawn = pcall(ns.ToastDraw.attach, holder, body)
+		local ok, err = pcall(ns.ToastDraw.attach, holder, body)
+		holder.run.drawn = ok
+		if not ok then
+			holder.run.broken = tostring(err)
+		end
 	end
 end
 
@@ -283,14 +305,15 @@ end
 
 local function launch(frame, emblem, rank, showing)
 	local Draw, Fx = ns.ToastDraw, ns.ToastFx
-	if not Draw.supported(frame) then
-		return false
-	end
 	local settings = ns.db and ns.db.settings or {}
 	local plan = Fx.plan(settings.arrival, rank, showing)
 	local motesOn = settings.motes == true
 	if not plan and not motesOn then
 		return false
+	end
+	local supported, refusal = Draw.supported(frame)
+	if not supported then
+		return false, refusal
 	end
 	if plan then
 		frame.ghost:SetTexture(emblem)
@@ -301,16 +324,20 @@ local function launch(frame, emblem, rank, showing)
 end
 
 local function begin(frame, emblem, rank, showing)
+	frame.run.failed = frame.run.broken
 	halt(frame)
 	if not (ns.ToastDraw and ns.ToastFx and frame.run.drawn) then
 		return
 	end
 	local ok, drawing, plan, count = pcall(launch, frame, emblem, rank, showing)
 	if not ok then
+		fail(frame, drawing)
 		halt(frame)
 		return
 	end
-	if drawing then
+	if not drawing and plan then
+		fail(frame, plan)
+	elseif drawing then
 		local run = frame.run
 		run.drawing, run.plan, run.motes = true, plan, count or 0
 		run.arrival = plan and plan.kind or "plain"
@@ -320,10 +347,10 @@ local function begin(frame, emblem, rank, showing)
 	end
 end
 
-function Toast.show(result, info, ctx, color, emblem, rank)
+function Toast.show(result, info, ctx, color, emblem, rank, fresh)
 	Toast.prepare()
 	local frame = frames.soul
-	local showing = frame:IsShown() and true or false
+	local showing = not fresh and frame:IsShown() and true or false
 	emblem = emblem or ns.Ranks.emblem(1)
 	frame.icon:SetTexture(emblem)
 	local border, title = Toast.accent(color, result.stars)
@@ -359,7 +386,7 @@ function Toast.state()
 		t = frame.t, top = read("GetTop"), scale = read("GetEffectiveScale"), strata = read("GetFrameStrata"),
 		parentVisible = read("IsVisible", UIParent),
 		arrival = frame.run.arrival, holdStart = holdStart(frame), fxColor = frame.run.color,
-		motes = frame.run.motes,
+		motes = frame.run.motes, failed = frame.run.failed,
 	}
 end
 

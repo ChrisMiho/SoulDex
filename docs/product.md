@@ -407,8 +407,10 @@ rank-up popup, and from Reaper (rank 5, 2,500 points) on is announced to the gui
   arrival and no motes. Effects are drawn in the soul's own colour (the theme's title
   colour for an ordinary mob, the accent for a mastery star).
 - An arrival plays only when no popup is on screen. A soul claimed while one is up
-  replaces it at once, with no arrival, and its hold starts again. If the game client
-  cannot draw an arrival, the popup is plain. Sounds are the same for every arrival.
+  replaces it at once, with no arrival, and its hold starts again. The sample popup (the
+  Look tab's controls, Test popup and `/souldex test`) always plays the chosen arrival,
+  even over a popup already on screen. If the game client cannot draw an arrival, the
+  popup is plain. Sounds are the same for every arrival.
 - Arrival and Drifting motes apply to the new-soul popup only, mastery stars included;
   they can be changed while the New-soul popup switch is off and take effect when it is
   on.
