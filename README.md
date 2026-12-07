@@ -42,7 +42,7 @@ relogs.
 
 ### ◆ The score: bigger prey, bigger points
 
-First claims score most (1 normal, 5 elite, 10 rare or player, 15 dungeon boss, 25 raid
+Every trophy is a potential point. First claims score most (1 normal, 5 elite, 10 rare or player, 15 dungeon boss, 25 raid
 boss). Every soul you claim again earns **mastery stars**: seven by 200 claims, then one
 every 100 (five times over for anything but a normal mob). Raid and world bosses also
 score on every claim; rares and dungeon bosses pay 10 again on a new day, players 3.
@@ -51,30 +51,40 @@ score on every claim; rares and dungeon bosses pay 10 again on a new day, player
 
 ### ◆ The rivals: outrank your friends
 
-**Friends** is a leaderboard of SoulDex users in your party, raid and guild, plus anyone
-you add by name. Browse their dex read-only; what you lack is highlighted.
+Your points feed a shared leaderboard of guildies, friends, and the warlocks you party
+with along the way: SoulDex users in your party, raid and guild join **Friends** on
+their own, plus anyone you add by name. Browse their dex read-only; what you lack is
+highlighted.
 
 ![Friends tab](docs/curseforge/images/feature-3-friends.png)
 
-### ◆ The climb: rise through the ranks
+### ◆ The deeds: milestones worth chasing
 
-Your score earns one of 8 warlock ranks, each with its own emblem; 19 named milestones track the
-rest, and a **Me** tab shows your rank crest, your progress to the next rank and
-your records (most-claimed mob, nemesis, rarest trophy, best day and more). Guild announcements are
+48 named milestones for the completionist in you: unique mobs and players up to 1,000, mastery
+stars, every boss of each dungeon, every raid drained, and one each for all the dungeons
+and all the raids. Guild announcements are
 optional and for big moments only.
 
-![Me and Milestones tabs](docs/curseforge/images/feature-4-me-milestones.png)
+![Milestones tab](docs/curseforge/images/feature-4-milestones.png)
+
+### ◆ The climb: rise through the ranks
+
+Your score earns one of 8 warlock ranks, each with its own emblem. The **Me** tab shows
+your rank crest, your progress to the next rank and your records (most-claimed mob,
+nemesis, rarest trophy, best day and more).
+
+![The eight ranks and the Me tab](docs/curseforge/images/feature-5-me-ranks.png)
 
 ### ◆ The grimoire: bend it to your will
 
-Turn the popup, the sound and guild announcements on or off, pick one of four colour
+Their souls. Your colours. Turn the popup, the sound and guild announcements on or off, pick one of four colour
 themes (Soul Shard, Fel, Shadow, Ember), and scale the window and the popups (60% to
 160%). The settings are also a page under the game's Settings >
 AddOns, and SoulDex has a key binding, a minimap button and an entry in the addon list
 by the minimap. Search, sort and filter every list, and browse a friend's dex to see
 what you're missing and what only you have.
 
-![Four colour themes](docs/curseforge/images/feature-5-themes.png)
+![Four colour themes](docs/curseforge/images/feature-6-themes.png)
 
 <sub>The images are illustrations of the in-game window.</sub>
 

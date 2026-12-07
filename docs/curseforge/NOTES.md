@@ -3,7 +3,7 @@
 Which images are drawn, how they were checked, and the in-game screenshots that could
 replace them. Upload steps are in `SUBMISSION.md`.
 
-## The five images
+## The six images
 
 One image per section of `description.md`, in the same order:
 
@@ -15,8 +15,12 @@ One image per section of `description.md`, in the same order:
    Brand art, not the UI, so no "Illustration" note.
 3. **The rivals** (`feature-3-friends.png`): the Friends leaderboard with one friend
    selected. Browsing a friend's dex is a bullet, not a picture.
-4. **The climb** (`feature-4-me-milestones.png`): the Me tab over the Milestones tab.
-5. **The grimoire** (`feature-5-themes.png`): the Me tab in all four themes, each with
+4. **The deeds** (`feature-4-milestones.png`): the Milestones tab with all five groups.
+   It shows one unearned row a group so that every group fits; the game lists them all
+   and scrolls.
+5. **The climb** (`feature-5-me-ranks.png`): the eight rank emblems with their names
+   and the score each starts at (`src/Ranks.lua`), over the Me tab.
+6. **The grimoire** (`feature-6-themes.png`): the Me tab in all four themes, each with
    its own emblem.
 
 The Raids and Players tabs, the mastery and rank-up popups and a claimed mob's own
@@ -50,7 +54,7 @@ popup matches.
 
 ## Real or mockup
 
-No image is an in-game screenshot. Feature images 1 and 3–5 are **mockups**, drawn in
+No image is an in-game screenshot. Feature images 1 and 3–6 are **mockups**, drawn in
 HTML from the layout and colours in `src/UI*.lua`, `src/Toast.lua`, `src/Options.lua`
 and `src/Init.lua`, and each says "Illustration" in its corner. The banner, logo, icons
 and `rank-emblems.png` are brand art, not the UI, and so is `feature-2-points.png`.
@@ -59,7 +63,7 @@ Places where a mockup is only an approximation:
 
 - Fonts: the game's own font is drawn as a serif (window) or Arial (chat).
 - How the game cuts off a long name ("Temple of Ahn'…") is a guess.
-- Window heights in images 3, 4 and 5 are cropped to fit the slide;
+- Window heights in images 3 and 6 are cropped to fit the slide;
   the real window is always 300 high (332 while browsing).
 - Mob names, counts, dates and players are made up.
 
@@ -74,8 +78,9 @@ fair dex (Shardbinder or higher) so the numbers look lived-in.
 | `feature-1-hunt.png` | The popup right after draining an **elite, rare or boss** (or `/dex test` for a sample Hogger) | Popup coloured by rarity with your rank emblem, "ELITE SOUL CLAIMED", "+5 PTS" |
 | `feature-1-hunt.png` | Hover a named **Soul Shard** in your bags | Tooltip title "Soul of <name>", zone and date below |
 | `feature-3-friends.png` | **Friends** tab with a guildie selected | The leaderboard; the friend's rank, score and "Browse dex" |
-| `feature-4-me-milestones.png` | **Me** tab; then **Milestones** with one group's earned rows folded | Rank emblem crest, score bar, six tiles, records; milestone progress bars |
-| `feature-5-themes.png` | The **Me** tab in each theme (gear > Theme `<  >`) | Four looks, each with its own emblem |
+| `feature-4-milestones.png` | **Milestones** tab, scrolled to show as many groups as fit | Group headers with "N of M", progress bars, "N earned" rows |
+| `feature-5-me-ranks.png` | **Me** tab, All view | Rank emblem crest, score bar, six tiles, records |
+| `feature-6-themes.png` | The **Me** tab in each theme (gear > Theme `<  >`) | Four looks, each with its own emblem |
 | (optional) | Esc > Options > AddOns > SoulDex | The same switches on the game's own Settings page |
 
 Once you have the screenshots, either upload them to the gallery in place of the

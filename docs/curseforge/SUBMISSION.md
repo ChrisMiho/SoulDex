@@ -8,7 +8,7 @@ Everything for the CurseForge project page is in this folder. `docs/` is already
 | `images/logo-400.png` | Project **avatar / logo** (square). `logo-800.png` if a bigger one is asked for |
 | `images/icon-256.png`, `icon-64.png` | Same mark without the word, for places where text would be too small |
 | `images/banner-1200x400.png` | Header image at the top of the description |
-| `images/feature-1-hunt.png` … `feature-5-themes.png` | **Images** tab (gallery), 1280×720 |
+| `images/feature-1-hunt.png` … `feature-6-themes.png` | **Images** tab (gallery), 1280×720 |
 | `description.md` | Project **description** |
 | `source/` | HTML the images are made from. Edit, then run `docs/curseforge/source/render.sh` (Git Bash on Windows) |
 
@@ -41,24 +41,25 @@ CurseForge reviews every new project by hand; that can take a few days.
 
 ## 3. Description
 
-1. Upload the banner and the five `feature-*.png` images on the Media tab, and copy each
+1. Upload the banner and the six `feature-*.png` images on the Media tab, and copy each
    one's URL.
 2. In `description.md`, replace the placeholders with those URLs: `HUNT_IMAGE_URL`
-   (feature 1), `SCORE_IMAGE_URL` (2), `FRIENDS_IMAGE_URL` (3), `ME_IMAGE_URL` (4) and
-   `THEMES_IMAGE_URL` (5). The banner's link is already the uploaded one.
+   (feature 1), `SCORE_IMAGE_URL` (2), `FRIENDS_IMAGE_URL` (3), `MILESTONES_IMAGE_URL` (4),
+   `ME_IMAGE_URL` (5) and `THEMES_IMAGE_URL` (6). The banner's link is already the uploaded one.
 3. Paste the whole file into the description, with the editor set to **Markdown**. If the
    project only offers the WYSIWYG editor, paste it into a Markdown previewer first
    (e.g. VS Code preview) and copy the rendered text across.
 
 ## 4. Images tab
 
-Upload the five `feature-*.png` files, in order, with these titles:
+Upload the six `feature-*.png` files, in order, with these titles:
 
 1. **The hunt** — Every kill a trophy
 2. **The score** — Bigger prey. Bigger points.
 3. **The rivals** — Outrank your friends
-4. **The climb** — Rise through the ranks
-5. **The grimoire** — Pick your poison
+4. **The deeds** — Milestones worth chasing
+5. **The climb** — Rise through the ranks
+6. **The grimoire** — Pick your poison
 
 These are drawn illustrations of the window, built from the addon's own colours and
 labels (each one says "Illustration" in the corner). **Add real in-game screenshots as
@@ -90,9 +91,9 @@ The zip must contain one top-level `SoulDex/` folder; the packager already does 
 
 ## Updating the page
 
-The gallery is five images, one per section of `description.md`:
+The gallery is six images, one per section of `description.md`:
 
-1. Media tab: upload the five `feature-*.png` files and delete the older ones.
+1. Media tab: upload the six `feature-*.png` files and delete the older ones.
 2. In `description.md`, replace each `*_IMAGE_URL` placeholder with the new upload's
    URL, then paste the file into the description.
 3. Images tab: replace the gallery images and their titles (step 4 above).
