@@ -121,7 +121,18 @@ restart; `/reload` is enough otherwise). With the diagnostic log on, the log aft
 - Raids: The Barrow Deeps and Hyjal Summit first, reading `TBD`; clicking one shows the
   "Roster still sealed" note (8 / 13 bosses). Other raids show claimed/total with a bar, or
   a tick when done; `? ? ?` rows do nothing on click.
-- Milestones: MOBS / PLAYERS / RAIDS with "N of M"; unearned first with bars; "N earned"
+- **New in this version:** the first login after updating prints "New milestones: N were
+  already yours. See the Milestones tab." once (not after `/reload`), with no popup and
+  no guild line; those milestones show as earned with today's date. A new character
+  does not see the line.
+- **New in this version:** Milestones lists five groups, MOBS / PLAYERS / MASTERY /
+  DUNGEONS / RAIDS; the title reads "N/48". PLAYERS runs to 1000. DUNGEONS lists 19
+  "<Dungeon> Conquered" rows with "claimed/total" bosses and "Dungeon Master" last, and
+  the list scrolls to RAIDS.
+- **New in this version:** claim the last unclaimed boss of a dungeon inside it: chat
+  prints "Milestone earned: <Dungeon> Conquered (every boss)", no guild line. A boss's
+  name claimed outside its dungeon does not move the count.
+- Milestones: MOBS / PLAYERS / MASTERY / DUNGEONS / RAIDS with "N of M"; unearned first with bars; "N earned"
   opens and closes the earned ones.
 - Me: the crest, six tiles, records, without scrolling; All / Mobs / PvP buttons switch
   the tiles and records and the choice survives `/reload`. Labels and the longest record

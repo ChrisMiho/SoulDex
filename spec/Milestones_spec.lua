@@ -41,7 +41,19 @@ describe("Milestones", function()
 				},
 				{ key = "EMPTY", name = "Empty Raid", instanceID = 1, mobs = {} },
 			},
+			DungeonData = {
+				{
+					key = "BRD", name = "Blackrock Depths", zone = "Blackrock Depths", instanceID = 230,
+					bosses = { { id = 9025, name = "Lord Roccor" }, { id = 9016, name = "Bael'Gar" } },
+				},
+				{
+					key = "DM", name = "The Deadmines", zone = "The Deadmines", instanceID = 36,
+					bosses = { { id = 639, name = "Edwin VanCleef" } },
+				},
+			},
 		}
+		LoadAddonFile("src/Dungeons.lua", ns)
+		ns.Dungeons.reset()
 		LoadAddonFile("src/Raids.lua", ns)
 		LoadAddonFile("src/Points.lua", ns)
 		LoadAddonFile("src/Dex.lua", ns)
@@ -75,8 +87,89 @@ describe("Milestones", function()
 		for _, item in ipairs(ns.Milestones.list(dex)) do
 			assert.equal("string", type(item.title), item.id)
 			assert.is_true(#item.title > 0, item.id)
-			assert.is_truthy(({ Mobs = true, Players = true, Raids = true })[item.group], item.id)
+			assert.is_truthy(({ Mobs = true, Players = true, Mastery = true, Dungeons = true, Raids = true })[item.group],
+				item.id)
 		end
+		assert.same({ "Mobs", "Players", "Mastery", "Dungeons", "Raids" }, ns.Milestones.GROUPS)
+	end)
+
+	it("takes players as far as mobs, to 1000", function()
+		local items = byId(ns.Milestones.list(dex))
+		assert.equal("250 player souls", items.players_250.text)
+		assert.equal(500, items.players_500.goal)
+		assert.equal(1000, items.players_1000.goal)
+		addPlayers(250)
+		local got = byId(ns.Milestones.check(dex, 5))
+		assert.is_true(got.players_250.announce)
+		assert.is_nil(got.players_500)
+	end)
+
+	it("earns mastery milestones from every star, players' included, and announces from 100", function()
+		db.mobs.Boar = { name = "Boar", classification = "normal", points = 1, places = { A = { count = 1000 } } }
+		db.players["Bob-R"] = { name = "Bob", count = 5, points = 10 }
+		local items = byId(ns.Milestones.list(dex))
+		assert.equal(16, items.mastery_10.progress)
+		assert.equal("10 mastery stars", items.mastery_10.text)
+		local got = byId(ns.Milestones.check(dex, 5))
+		assert.is_false(got.mastery_10.announce)
+		assert.is_nil(got.mastery_50)
+		db.mobs.Wolf = { name = "Wolf", classification = "normal", points = 1, places = { A = { count = 9000 } } }
+		got = byId(ns.Milestones.check(dex, 6))
+		assert.is_false(got.mastery_50.announce)
+		assert.is_true(got.mastery_100.announce)
+		assert.equal(1000, items.mastery_1000.goal)
+	end)
+
+	it("earns a dungeon when every boss was claimed inside it", function()
+		local function inside(zone)
+			local c = ctx()
+			c.zone = zone
+			return c
+		end
+		dex:recordMob(mob("Lord Roccor"), inside("Blackrock Depths"))
+		dex:recordMob(mob("Bael'Gar"), ctx())
+		local items = byId(ns.Milestones.list(dex))
+		assert.equal(1, items.dungeon_BRD.progress)
+		assert.equal(2, items.dungeon_BRD.goal)
+		assert.equal("every boss", items.dungeon_BRD.text)
+		assert.equal(2, items.dungeons_all.goal)
+		assert.is_nil(byId(ns.Milestones.check(dex, 5)).dungeon_BRD)
+		dex:recordMob(mob("Bael'Gar"), inside("Blackrock Depths"))
+		local got = byId(ns.Milestones.check(dex, 6))
+		assert.equal("Blackrock Depths Conquered", got.dungeon_BRD.title)
+		assert.is_false(got.dungeon_BRD.announce)
+		assert.is_nil(got.dungeons_all)
+		dex:recordMob(mob("Edwin VanCleef"), inside("The Deadmines"))
+		got = byId(ns.Milestones.check(dex, 7))
+		assert.equal("Dungeon Master", got.dungeons_all.title)
+		assert.equal("every dungeon conquered", got.dungeons_all.text)
+		assert.is_true(got.dungeons_all.announce)
+	end)
+
+	it("has no dungeon milestones without the dungeon module", function()
+		ns.Dungeons = nil
+		local items = byId(ns.Milestones.list(dex))
+		assert.is_nil(items.dungeon_BRD)
+		assert.is_nil(items.dungeons_all)
+	end)
+
+	describe("milestones added by an update", function()
+		it("are marked quietly when already reached, once", function()
+			db.mobs.Boar = { name = "Boar", classification = "normal", points = 1, places = { A = { count = 1000 } } }
+			db.milestoneSet = nil
+			assert.equal(1, ns.Milestones.backfill(dex, 50))
+			assert.equal(50, db.milestones.mastery_10)
+			assert.equal(ns.Milestones.SET, db.milestoneSet)
+			assert.same({}, ns.Milestones.check(dex, 60))
+			assert.equal(0, ns.Milestones.backfill(dex, 70))
+		end)
+
+		it("leaves a later milestone to be earned aloud", function()
+			assert.equal(0, ns.Milestones.backfill(dex, 50))
+			addMobs(10)
+			assert.equal(0, ns.Milestones.backfill(dex, 60))
+			assert.equal(1, #ns.Milestones.check(dex, 70))
+		end)
 	end)
 
 	it("returns several milestones crossed at once and announces from 100", function()

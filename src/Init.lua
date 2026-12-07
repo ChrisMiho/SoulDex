@@ -194,6 +194,14 @@ frame:SetScript("OnEvent", function(_, event, loaded)
 		if not (settings and settings.greeting == false) then
 			Print(ns.Greeting())
 		end
+		if ns.dex and ns.Milestones then
+			pcall(function()
+				local added = ns.Milestones.backfill(ns.dex, time())
+				if added > 0 then
+					Print("New milestones: |cff9dff3a" .. added .. "|r were already yours. See the Milestones tab.")
+				end
+			end)
+		end
 		if ns.dex and ns.Ranks then
 			pcall(function()
 				if ns.dex:takeRescoreNotice() then

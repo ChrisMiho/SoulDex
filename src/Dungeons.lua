@@ -48,6 +48,41 @@ function Dungeons.bossIn(zone, name)
 	return names ~= nil and names[normal(name)] == 1
 end
 
+function Dungeons.progress(mobs)
+	if not index then
+		build()
+	end
+	local claimed = {}
+	for _, entry in pairs(mobs or {}) do
+		if type(entry) == "table" and type(entry.name) == "string" and type(entry.places) == "table" then
+			for zone in pairs(entry.places) do
+				if Dungeons.bossIn(zone, entry.name) then
+					local key = normal(zone)
+					claimed[key] = claimed[key] or {}
+					claimed[key][normal(entry.name)] = true
+				end
+			end
+		end
+	end
+	local rows = {}
+	for _, dungeon in ipairs(ns.DungeonData or {}) do
+		if type(dungeon.zone) == "string" then
+			local key = normal(dungeon.zone)
+			local caught, total = 0, 0
+			for name, times in pairs(index[key] or {}) do
+				if times == 1 then
+					total = total + 1
+					if claimed[key] and claimed[key][name] then
+						caught = caught + 1
+					end
+				end
+			end
+			rows[#rows + 1] = { key = dungeon.key, name = dungeon.name, caught = caught, total = total }
+		end
+	end
+	return rows
+end
+
 function Dungeons.isBoss(entry)
 	if type(entry) ~= "table" or type(entry.places) ~= "table" then
 		return false

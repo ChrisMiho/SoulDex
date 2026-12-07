@@ -254,14 +254,27 @@ On Mobs, Players and Raids:
 
 ### Milestones
 
-Grouped under MOBS, PLAYERS and RAIDS, each header with "N of M" earned. Under it the
+Grouped under MOBS, PLAYERS, MASTERY, DUNGEONS and RAIDS, each header with "N of M"
+earned (48 in all). Under it the
 milestones still to earn (dimmed, with progress and a bar), then one row "N earned" that
 opens and closes the earned ones (name in the accent, with the date), newest first.
 Groups start closed each session.
 
-- Unique mobs: 10, 50, 100, 250, 500, 1000. Unique players: 1, 10, 25, 50, 100.
+- Unique mobs: 10, 50, 100, 250, 500, 1000. Unique players: 1, 10, 25, 50, 100, 250, 500,
+  1000 ("Soul Reaver", "Bane of Heroes", "A Thousand Screams" for the last three).
+- Mastery stars in total, every soul's together: 10, 50, 100, 250, 500, 1000 ("Practised
+  Hand", "Star Gatherer", "Constellation", "Master of Souls", "Grand Master", "A Thousand
+  Stars").
+- Each of the 19 dungeons with every boss claimed inside it: "<Dungeon> Conquered"
+  (every boss). All of them: "Dungeon Master". The bosses are the dungeon boss list of
+  the Points section, so names match in English only.
 - Each listed raid completed: "<Raid> Drained". All of them: "Raid Reaper".
 - Earning one prints "Milestone earned: <name> (<goal>)".
+- Announced to the guild: mobs and mastery from 100, players from 25, "Dungeon Master"
+  and every raid milestone. A single dungeon is not announced.
+- **Milestones added by an update** that a dex has already reached are marked earned at
+  the first login, with no popup or guild line, and one chat line: "New milestones: N
+  were already yours. See the Milestones tab." 
 
 ### Friends
 

@@ -4,7 +4,8 @@ local Milestones = {}
 ns.Milestones = Milestones
 
 local MOB_STEPS = { 10, 50, 100, 250, 500, 1000 }
-local PLAYER_STEPS = { 1, 10, 25, 50, 100 }
+local PLAYER_STEPS = { 1, 10, 25, 50, 100, 250, 500, 1000 }
+local MASTERY_STEPS = { 10, 50, 100, 250, 500, 1000 }
 local MOB_TITLES = {
 	[10] = "First Harvest",
 	[50] = "Soul Collector",
@@ -19,11 +20,24 @@ local PLAYER_TITLES = {
 	[25] = "Menace",
 	[50] = "Dreaded",
 	[100] = "Nemesis",
+	[250] = "Soul Reaver",
+	[500] = "Bane of Heroes",
+	[1000] = "A Thousand Screams",
 }
+local MASTERY_TITLES = {
+	[10] = "Practised Hand",
+	[50] = "Star Gatherer",
+	[100] = "Constellation",
+	[250] = "Master of Souls",
+	[500] = "Grand Master",
+	[1000] = "A Thousand Stars",
+}
+local MASTERY_ANNOUNCE_FROM = 100
 local MOB_ANNOUNCE_FROM = 100
 local PLAYER_ANNOUNCE_FROM = 25
 
-Milestones.GROUPS = { "Mobs", "Players", "Raids" }
+Milestones.GROUPS = { "Mobs", "Players", "Mastery", "Dungeons", "Raids" }
+Milestones.SET = 2
 
 local function definitions(dex)
 	local defs = {}
@@ -46,6 +60,25 @@ local function definitions(dex)
 	for _, n in ipairs(PLAYER_STEPS) do
 		local text = n == 1 and "First player soul" or (n .. " player souls")
 		add("players_" .. n, PLAYER_TITLES[n], text, n >= PLAYER_ANNOUNCE_FROM, players, n)
+	end
+
+	group = "Mastery"
+	local stars = dex:masteryStars()
+	for _, n in ipairs(MASTERY_STEPS) do
+		add("mastery_" .. n, MASTERY_TITLES[n], n .. " mastery stars", n >= MASTERY_ANNOUNCE_FROM, stars, n)
+	end
+
+	if ns.Dungeons then
+		group = "Dungeons"
+		local dungeons = ns.Dungeons.progress(dex.db.mobs)
+		local done = 0
+		for _, dungeon in ipairs(dungeons) do
+			add("dungeon_" .. dungeon.key, dungeon.name .. " Conquered", "every boss", false, dungeon.caught, dungeon.total)
+			if dungeon.total > 0 and dungeon.caught >= dungeon.total then
+				done = done + 1
+			end
+		end
+		add("dungeons_all", "Dungeon Master", "every dungeon conquered", true, done, #dungeons)
 	end
 
 	group = "Raids"
@@ -83,6 +116,23 @@ function Milestones.list(dex)
 		}
 	end
 	return items
+end
+
+function Milestones.backfill(dex, now)
+	local db = dex.db
+	if db.milestoneSet == Milestones.SET then
+		return 0
+	end
+	db.milestoneSet = Milestones.SET
+	local earned = db.milestones
+	local n = 0
+	for _, def in ipairs(definitions(dex)) do
+		if not earned[def.id] and reached(def) then
+			earned[def.id] = now
+			n = n + 1
+		end
+	end
+	return n
 end
 
 function Milestones.check(dex, now)

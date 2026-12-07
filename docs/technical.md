@@ -108,6 +108,7 @@ At `PLAYER_LOGIN` the one-time rescore line prints if `takeRescoreNotice` says t
 | `raids[npcID]` | `{ instanceID, name, count, first, last, myLevel, points, known, classification, ... }`; in a TBD raid the key can be `"<raidKey>:<name>"` (see Raid data) |
 | `unknown[zone]` | `{ count, first, last }` |
 | `milestones[id]` | the time it was earned |
+| `milestoneSet` | the `Milestones.SET` this dex was last checked against (see Milestones added later) |
 | `instances[raidKey]` | an instance ID learned in game for a TBD raid |
 | `today`, `best` | `{ day, count, time }` for the Me tab's Best day; `day` is the local calendar day as the number YYYYDDD (`date("%Y%j")`), taken once in `Capture.buildContext` as `ctx.day` because `Dex` is pure. An older save's `day` may be a UTC day number (about 20,000), which is always lower, so the next claim starts a fresh day and the old best stays. A claim whose ctx has no readable day counts towards no day |
 | `shardSouls[itemGUID]` | `{ soul = <soul table> or false, seen, pending = { token, ctx }? }` |
@@ -147,6 +148,17 @@ are deleted. Nothing in the dex is ever corrected downwards: points only go up.
   every kill of a dungeon that resets at will. `Points.base` and `Points.rule` check
   the list before the saved points or the classification, so one saved at 25 before
   this rule scores 15 now. A friend's dex (`flat`) is still face value.
+
+### Milestones added later
+
+`Milestones.check` runs after every claim and announces whatever is newly reached. A
+version that adds milestones would therefore print and announce, on the next claim,
+every new one an old dex already satisfies (a dozen guild lines for one wolf). So
+`Milestones.backfill` runs at login: when the saved `milestoneSet` differs from
+`Milestones.SET` it marks every reached, unearned milestone as earned now, silently, and
+Init prints one line with the count. Raise `Milestones.SET` whenever milestones are
+added. Dungeon progress (`Dungeons.progress`) is one pass over the mobs and their
+places for all dungeons, because it runs on every claim.
 
 ## Client restrictions
 

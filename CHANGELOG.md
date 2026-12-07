@@ -5,6 +5,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- 29 new milestones, 48 in all. Players now run to 1,000 unique souls like mobs do. New Mastery milestones count every star you have earned, from 10 to 1,000. New Dungeon milestones: claim every boss of a dungeon inside it, and all 19 for Dungeon Master.
+- Milestones you had already reached are marked as earned the first time you log in, quietly, with one chat line saying how many.
 - Every soul now earns mastery stars: raid bosses, world bosses and players too, at 5, 10, 25 claims and on, paying five times a normal mob's stars. A boss still scores 25 on every claim, and a player +3 on a new day. Your past claims count straight away, and one chat line tells you your new score and rank the first time you log in.
 - Players tab: a player's row and card show their mastery stars.
 - PvP fights: SoulDex now counts your fights, wins and losses against players whose soul you have claimed, shown on their card and as Rival, Most beaten and Toughest foe in the Me tab's PvP view. Fights with someone you claim within the next 24 hours count too.
