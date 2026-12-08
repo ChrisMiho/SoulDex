@@ -22,6 +22,19 @@ local TILE = 54
 local RING_TIME, RING_FROM, RING_TO, RING_ALPHA = 0.7, 30, 260, 0.9
 local WASH_TIME, WASH_RISE = 0.6, 0.12
 local SPARK_PEAK, SPARK_ALPHA = 0.15, 0.95
+local HOLD = 4
+local SEAL_SETTLE, SEAL_BEAT = 0.6, 1.6
+local BOUNTY_RANK = 8
+local BOUNTY = {
+	claimer = {
+		lights = 24, spread = 0.3, stamp = 0.9, glowSize = 96, edge = 3.8, embers = 12, flare = 110,
+		rest = 0.5, pulse = 0.15, washPeak = 0.34, washTime = 1.8, hold = 5.5, echo = 0.18, rain = 28, inner = true,
+	},
+	poster = {
+		lights = 8, spread = 0.1, stamp = 0.7, glowSize = 70, edge = 2.4, embers = 6, flare = 70,
+		rest = 0.35, pulse = 0, washPeak = 0.18, washTime = 0.8, hold = HOLD,
+	},
+}
 
 function ToastFx.arrival(value)
 	if type(value) == "string" and ToastFx.NAMES[value] then
@@ -168,6 +181,41 @@ function ToastFx.vortex(rank)
 	end)
 end
 
+function ToastFx.bounty(role)
+	local b = BOUNTY[role] or BOUNTY.claimer
+	return newPlan("bounty", BOUNTY_RANK, function()
+		local stamp = b.stamp
+		local plan = {
+			lights = b.lights,
+			launch = 0.15,
+			spread = b.spread,
+			flightMin = 0.3,
+			flightMax = 0.45,
+			emblemIn = 0.25,
+			glowPeak = stamp - 0.05,
+			glowSize = b.glowSize,
+			open = stamp + 0.05,
+			openTime = 0.4,
+			edge = b.edge,
+			embers = b.embers,
+			innerGlow = b.inner == true,
+			seal = { at = stamp, drop = 0.16, from = 3, size = 46, rest = b.rest, pulse = b.pulse },
+			sparks = { { x = EMBLEM_X, y = EMBLEM_Y, at = stamp, time = 0.55, size = b.flare } },
+			ring = { at = stamp },
+			wash = { at = stamp, peak = b.washPeak, time = b.washTime },
+			hold = b.hold,
+		}
+		plan.done = plan.open + plan.openTime
+		if b.echo then
+			plan.echo = { at = stamp + b.echo, time = 0.9 }
+		end
+		if b.rain then
+			plan.rain = { count = b.rain, from = plan.done, over = b.hold - 0.5 }
+		end
+		return plan
+	end)
+end
+
 local BUILDERS = {
 	capture = ToastFx.capture,
 	reel = ToastFx.reel,
@@ -188,6 +236,10 @@ function ToastFx.holdStart(plan)
 		return 0.3
 	end
 	return plan.done
+end
+
+function ToastFx.holdTime(plan)
+	return plan and plan.hold or HOLD
 end
 
 function ToastFx.motes(rank)
@@ -286,6 +338,7 @@ local LIGHTS = {
 	reel = soulLights,
 	trace = soulLights,
 	vortex = vortexLights,
+	bounty = captureLights,
 }
 
 function ToastFx.lights(plan, random)
@@ -441,6 +494,17 @@ function ToastFx.embers(plan, random)
 			born = plan.open + plan.openTime * unease(plan, (x - from) / (WIDTH - from)),
 		}
 	end
+	local rain = plan.rain
+	for _ = 1, rain and rain.count or 0 do
+		embers[#embers + 1] = {
+			x = 8 + random() * 314,
+			y = -4,
+			dx = -6 + random() * 12,
+			dy = 40 + random() * 24,
+			time = 0.9 + random() * 0.6,
+			born = rain.from + random() * rain.over,
+		}
+	end
 	return embers
 end
 
@@ -459,25 +523,46 @@ function ToastFx.sparkAt(plan, index, t)
 	return spark.x, spark.y, spark.size * (0.2 + 0.8 * p), alpha
 end
 
-function ToastFx.ringAt(plan, t)
+function ToastFx.ringAt(plan, t, index)
 	local ring = plan.ring
-	if not ring or t < ring.at or t > ring.at + RING_TIME then
+	if index == 2 then
+		ring = plan.echo
+	end
+	local time = ring and ring.time or RING_TIME
+	if not ring or t < ring.at or t > ring.at + time then
 		return nil
 	end
-	local p = clamp((t - ring.at) / RING_TIME)
+	local p = clamp((t - ring.at) / time)
 	return RING_FROM + (RING_TO - RING_FROM) * p, RING_ALPHA * (1 - p)
 end
 
 function ToastFx.washAt(plan, t)
 	local wash = plan.wash
-	if not wash or t < wash.at or t > wash.at + WASH_TIME then
+	local time = wash and wash.time or WASH_TIME
+	if not wash or t < wash.at or t > wash.at + time then
 		return nil
 	end
-	local p = clamp((t - wash.at) / WASH_TIME)
+	local p = clamp((t - wash.at) / time)
 	if p < WASH_RISE then
 		return wash.peak * p / WASH_RISE
 	end
 	return wash.peak * (1 - p) / (1 - WASH_RISE)
+end
+
+function ToastFx.sealAt(plan, t)
+	local seal = plan.seal
+	local from = seal and seal.at - seal.drop
+	if not seal or t < from then
+		return nil
+	end
+	if t < seal.at then
+		local p = clamp((t - from) / seal.drop)
+		return seal.size * (seal.from + (1 - seal.from) * p * p), p
+	end
+	local since = t - seal.at
+	local settle = clamp(since / SEAL_SETTLE)
+	local beat = seal.pulse * settle * math.sin(2 * math.pi * since / SEAL_BEAT)
+	return seal.size, clamp(1 + (seal.rest - 1) * settle + beat)
 end
 
 function ToastFx.tracerAt(plan, t)

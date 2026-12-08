@@ -27,6 +27,7 @@ local HELP = {
 	"/souldex reset - put the window back in the middle, at normal size",
 	"/souldex test - show a sample popup",
 	"/souldex test <1-8> - the sample as that rank would see it",
+	"/souldex test bounty - a sample bounty popup",
 	"/souldex version - the version you are running",
 	"/souldex log - the diagnostic log (on in alpha builds): on, off, clear, mark <note>",
 	"/dex works everywhere in place of /souldex",
@@ -125,6 +126,12 @@ function actions.test(arg)
 	end
 	if arg == nil then
 		ns.Options.testPopup()
+		return
+	end
+	if type(arg) == "string" and arg:lower() == "bounty" then
+		if ns.Options.testBounty then
+			ns.Options.testBounty()
+		end
 		return
 	end
 	local rank = ns.ToastFx and ns.ToastFx.rank(arg)

@@ -6,7 +6,7 @@
 <!--
 	The popup's effect textures: pure white with only alpha varying, so the game tints them
 	(and blends them additively). scripts/art/render.sh shoots this at 256 x 256 with
-	?fx=glow, light, edge, ring or arc and turns each into art/fx/<name>.tga.
+	?fx=glow, light, edge, ring, arc or seal and turns each into art/fx/<name>.tga.
 	glow:  round, opaque centre, transparent before the edge of the square.
 	light: a streak along the horizontal middle, brightest at the left, gone at the right.
 	edge:  a bar down the vertical middle, white core, soft to either side, gone before
@@ -15,6 +15,10 @@
 	arc:   the ring's top 100 degrees (12 o'clock in the middle), fading to nothing at both
 	       ends; the bottom half and the centre stay empty, so copies rotated about the
 	       square's centre sweep round the ring.
+	seal:  the bounty brand: the ring's circle (radius 112), a second circle inside it
+	       (radius 92), eight studs between the two and eight thorns pointing inward from
+	       the inner circle to radius 64. Nothing inside radius 60, so the emblem under it
+	       shows through.
 -->
 <style>
 	html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; }
@@ -52,6 +56,22 @@
 			if (name === "ring") return ringLine;
 			var degrees = Math.abs(Math.atan2(dx, -dy)) * 180 / Math.PI;
 			return ringLine * smooth((50 - degrees) / 50);
+		}
+		if (name === "seal") {
+			var radius = Math.sqrt(dx * dx + dy * dy);
+			var outer = 1 - smooth((Math.abs(radius - 112) - 2.5) / 5);
+			var inner = 1 - smooth((Math.abs(radius - 92) - 1.5) / 5);
+			var turn = Math.atan2(dx, -dy);
+			var step = Math.PI / 4;
+			var off = (turn - Math.round(turn / step) * step) * radius;
+			var thorn = 0;
+			if (radius >= 60 && radius <= 92) {
+				thorn = 1 - smooth((Math.abs(off) - 9 * (radius - 64) / 28) / 3);
+			}
+			var between = turn - step / 2;
+			var offStud = (between - Math.round(between / step) * step) * radius;
+			var stud = 1 - smooth((Math.abs(offStud) + Math.abs(radius - 102) - 3) / 4);
+			return Math.max(outer, inner, thorn, stud);
 		}
 		var across = Math.abs(dx);
 		var core = 1 - smooth((across - 6) / 50);

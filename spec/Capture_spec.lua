@@ -1339,6 +1339,191 @@ describe("Capture glue", function()
 			assert.same({ "hook", "show", "sound" }, log)
 		end)
 
+		describe("bounty popup", function()
+			local shows, bountyShows, ranks, sounds, toClaim
+
+			local function bootBounty(settings, db)
+				world.target = HOGGER
+				db = db or {}
+				db.settings = settings or { popup = true, sound = true, announce = false }
+				local ns = boot(db)
+				shows, bountyShows, ranks, sounds, toClaim = 0, {}, {}, {}, {}
+				ns.Toast.show = function() shows = shows + 1 end
+				ns.Toast.showBounty = function(card, emblem, rank)
+					bountyShows[#bountyShows + 1] = { card = card, emblem = emblem, rank = rank }
+				end
+				ns.Toast.showRank = function(rank) ranks[#ranks + 1] = rank end
+				_G.PlaySound = function(kit) sounds[#sounds + 1] = kit end
+				table.insert(ns.onCatch, function()
+					for _, bounty in ipairs(toClaim) do
+						ns.Capture.runHooks(ns.onBounty, error, bounty, "claimer")
+					end
+				end)
+				return ns, db
+			end
+
+			local function scan(cast, slot, guid)
+				world.clock = world.clock + 10
+				drain(cast, "Hogger")
+				putShard(slot, guid)
+				fire("BAG_UPDATE_DELAYED")
+				table.remove(timers, 1)()
+			end
+
+			local BOB = { target = "Hogger", poster = "Bob", claimedBy = "Me" }
+			local ZED = { target = "Hogger", poster = "Zed", claimedBy = "Me" }
+
+			it("listens to the bounty hook from the moment the file loads", function()
+				local ns = load()
+				assert.equal(1, #ns.onBounty)
+				assert.equal(ns.Capture.onBounty, ns.onBounty[1])
+			end)
+
+			it("takes the new-soul popup's place a frame after the claim, and carries its points", function()
+				local ns = bootBounty()
+				toClaim = { BOB, ZED }
+				scan("cast1", 1, "A")
+				assert.same({}, bountyShows)
+				assert.same({}, sounds)
+				flush()
+				assert.equal(0, shows)
+				assert.equal(1, #bountyShows)
+				local card = bountyShows[1].card
+				assert.equal("claimer", card.role)
+				assert.same({ BOB, ZED }, card.bounties)
+				assert.equal("Me", card.me)
+				assert.is_true(card.result.isNew)
+				assert.equal(5, card.result.points)
+				assert.equal(ns.Rarity.color("elite"), card.color)
+				assert.equal(ns.Ranks.emblem(1), bountyShows[1].emblem)
+				assert.equal(1, bountyShows[1].rank)
+				assert.same({ 8459 }, sounds)
+			end)
+
+			it("shows for a repeat claim too, which has no popup of its own", function()
+				bootBounty()
+				scan("cast1", 1, "A")
+				flush()
+				assert.equal(1, shows)
+				assert.same({}, bountyShows)
+				sounds = {}
+				toClaim = { BOB }
+				scan("cast2", 2, "B")
+				flush()
+				assert.equal(1, shows)
+				assert.equal(1, #bountyShows)
+				assert.is_false(bountyShows[1].card.result.isNew)
+				assert.same({ 8459 }, sounds)
+			end)
+
+			it("leaves an ordinary claim's popup and sound alone", function()
+				bootBounty()
+				scan("cast1", 1, "A")
+				flush()
+				assert.equal(1, shows)
+				assert.same({}, bountyShows)
+				assert.same({ 8959 }, sounds)
+			end)
+
+			it("keeps the rank-up popup and its fanfare beside it", function()
+				local ns = bootBounty()
+				ns.Ranks.LIST = { { min = 0, name = "Initiate" }, { min = 5, name = "Reaper" }, { min = 500, name = "Top" } }
+				toClaim = { BOB }
+				scan("cast1", 1, "A")
+				flush()
+				assert.equal(0, shows)
+				assert.equal(1, #bountyShows)
+				assert.equal(ns.Ranks.emblem(2), bountyShows[1].emblem)
+				assert.equal(2, bountyShows[1].rank)
+				assert.equal("Reaper", ranks[1].name)
+				assert.same({ 8459, 888 }, sounds)
+			end)
+
+			it("is not shown with the popup switched off, and still heard", function()
+				bootBounty({ popup = false, sound = true, announce = false })
+				toClaim = { BOB }
+				scan("cast1", 1, "A")
+				flush()
+				assert.same({}, bountyShows)
+				assert.same({ 8459 }, sounds)
+			end)
+
+			it("is silent with the sound switched off", function()
+				bootBounty({ popup = true, sound = false, announce = false })
+				toClaim = { BOB }
+				scan("cast1", 1, "A")
+				flush()
+				assert.equal(1, #bountyShows)
+				assert.same({}, sounds)
+			end)
+
+			it("uses the game's named sounds when the client has them", function()
+				local ns = bootBounty()
+				_G.SOUNDKIT = { PVP_THROUGH_QUEUE = 11, IG_QUEST_LIST_COMPLETE = 22 }
+				assert.equal(11, ns.Capture.bountySound("claimer"))
+				assert.equal(22, ns.Capture.bountySound("poster"))
+				_G.SOUNDKIT = {}
+				assert.equal(8459, ns.Capture.bountySound("claimer"))
+				assert.equal(878, ns.Capture.bountySound("poster"))
+			end)
+
+			it("shows the poster a popup at once, with the softer sound and the class colour it knows", function()
+				local ns = bootBounty()
+				_G.RAID_CLASS_COLORS = { ROGUE = { r = 1, g = 0.96, b = 0.41 } }
+				local paid = { target = "Stabby", poster = "Me", claimedBy = "Vex", class = "ROGUE" }
+				ns.Capture.runHooks(ns.onBounty, error, paid, "poster")
+				assert.equal(1, #bountyShows)
+				local card = bountyShows[1].card
+				assert.equal("poster", card.role)
+				assert.same({ paid }, card.bounties)
+				assert.is_nil(card.result)
+				assert.equal("fff569", card.color)
+				assert.same({ 878 }, sounds)
+				assert.equal(0, #timers)
+			end)
+
+			it("shows a witness nothing and plays nothing", function()
+				local ns = bootBounty()
+				ns.Capture.runHooks(ns.onBounty, error, { target = "Stabby", poster = "Bob", claimedBy = "Vex" }, "witness")
+				flush()
+				assert.same({}, bountyShows)
+				assert.same({}, sounds)
+			end)
+
+			it("shows one popup a frame later for claims made outside a recorded claim", function()
+				local ns = bootBounty()
+				ns.Capture.runHooks(ns.onBounty, error, BOB, "claimer")
+				ns.Capture.runHooks(ns.onBounty, error, ZED, "claimer")
+				assert.same({}, bountyShows)
+				flush()
+				assert.equal(1, #bountyShows)
+				assert.same({ BOB, ZED }, bountyShows[1].card.bounties)
+				assert.is_nil(bountyShows[1].card.result)
+				assert.is_nil(bountyShows[1].card.color)
+				assert.same({ 8459 }, sounds)
+				ns.Capture.runHooks(ns.onBounty, error, BOB, "claimer")
+				flush()
+				assert.equal(2, #bountyShows)
+				assert.same({ BOB }, bountyShows[2].card.bounties)
+			end)
+
+			it("lets no error out when the popup fails, and still plays the sound", function()
+				local ns = bootBounty()
+				local errors = {}
+				_G.geterrorhandler = function() return function(err) errors[#errors + 1] = err end end
+				ns.Toast.showBounty = function() error("popup broke") end
+				assert.has_no.errors(function()
+					ns.Capture.runHooks(ns.onBounty, error, { target = "Stabby", poster = "Me", claimedBy = "Vex" }, "poster")
+				end)
+				assert.equal(1, #errors)
+				assert.same({ 878 }, sounds)
+				assert.has_no.errors(function()
+					ns.Capture.runHooks(ns.onBounty, error, nil, "poster")
+					ns.Capture.runHooks(ns.onBounty, error, {}, "poster")
+				end)
+			end)
+		end)
+
 		describe("sound preload at login", function()
 			local played, stopped
 			before_each(function()

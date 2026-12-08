@@ -229,6 +229,22 @@ function Options.testPopup(quiet, rank)
 	end
 end
 
+function Options.testBounty(quiet)
+	local dex = ns.dex
+	if not (dex and ns.Toast and ns.Toast.showBounty and ns.Ranks and ns.Rarity) then
+		return
+	end
+	local index = ns.Ranks.of(dex:score()).index
+	ns.Toast.showBounty({
+		role = "claimer", me = "you", color = ns.Rarity.classHex("ROGUE", RAID_CLASS_COLORS),
+		result = { isNew = true, points = 10, total = dex:uniqueSouls() + 1, kind = "player" },
+		bounties = { { target = "Stabby", poster = "Morwen", claimedBy = "you" } },
+	}, ns.Ranks.emblem(index), index)
+	if not quiet and ns.db and ns.db.settings.sound and ns.Capture and ns.Capture.bountySound then
+		pcall(PlaySound, ns.Capture.bountySound("claimer"))
+	end
+end
+
 local function untracked(obj)
 	return obj
 end
@@ -396,10 +412,15 @@ local function fillLook(parent, set, left, top, width, track)
 	end
 
 	y = y - HEAD_H - #Options.SIZES * SIZE_ROW - BUTTON_GAP
-	local test = track(UI.button(parent, "Test popup", width - 8, BUTTON_H, function()
+	local half = (width - 8 - BUTTON_GAP) / 2
+	local test = track(UI.button(parent, "Test popup", half, BUTTON_H, function()
 		Options.testPopup()
 	end))
 	test:SetPoint("TOPLEFT", left + 4, y)
+	local bounty = track(UI.button(parent, "Test bounty", half, BUTTON_H, function()
+		Options.testBounty()
+	end))
+	bounty:SetPoint("TOPLEFT", left + 4 + half + BUTTON_GAP, y)
 end
 
 local function newSet()

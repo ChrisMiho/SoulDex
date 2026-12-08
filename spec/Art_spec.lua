@@ -69,7 +69,7 @@ describe("Art", function()
 	end)
 
 	it("has 64x64 32-bit white effect textures", function()
-		for _, name in ipairs({ "glow", "light", "edge", "ring", "arc" }) do
+		for _, name in ipairs({ "glow", "light", "edge", "ring", "arc", "seal" }) do
 			local path = "art/fx/" .. name .. ".tga"
 			local data = bytes(path)
 			assert.is_truthy(data, path .. " is missing")
@@ -90,8 +90,8 @@ describe("Art", function()
 		end
 	end)
 
-	it("draws the ring and the arc as outlines round an empty centre", function()
-		for _, name in ipairs({ "ring", "arc" }) do
+	it("draws the ring, the arc and the seal as outlines round an empty centre", function()
+		for _, name in ipairs({ "ring", "arc", "seal" }) do
 			local path = "art/fx/" .. name .. ".tga"
 			local data = bytes(path)
 			assert.is_truthy(data, path .. " is missing")
@@ -109,6 +109,16 @@ describe("Art", function()
 					end
 				end
 				assert.is_true(alphaAt(32, 4) > 200 or alphaAt(31, 4) > 200, path .. ": top of the circle")
+			end
+			if name == "seal" then
+				assert.is_true(alphaAt(32, 4) > 200 or alphaAt(31, 4) > 200, path .. ": top of the outer circle")
+				assert.is_true(alphaAt(32, 9) > 150 or alphaAt(31, 9) > 150, path .. ": top of the inner circle")
+				assert.is_true(alphaAt(32, 13) > 150 or alphaAt(31, 13) > 150, path .. ": the top thorn")
+				for row = 23, 40 do
+					for column = 23, 40 do
+						assert.equal(0, alphaAt(column, row), path .. ": centre " .. column .. "," .. row)
+					end
+				end
 			end
 		end
 	end)

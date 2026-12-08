@@ -5,6 +5,7 @@ ns.Capture = Capture
 
 ns.onLoaded = ns.onLoaded or {}
 ns.onCatch = ns.onCatch or {}
+ns.onBounty = ns.onBounty or {}
 
 local SHARD_ITEM_ID = ns.Shards.ITEM_ID
 local DRAIN_SOUL_ID = 1120
@@ -621,7 +622,92 @@ local function rankUp(db, rank)
 	end
 end
 
-local function popup(db, dex, result, entry, rank)
+local BOUNTY_SOUND, BOUNTY_PAID_SOUND = 8459, 878
+
+function Capture.bountySound(role)
+	if role == "poster" then
+		return SOUNDKIT and SOUNDKIT.IG_QUEST_LIST_COMPLETE or BOUNTY_PAID_SOUND
+	end
+	return SOUNDKIT and SOUNDKIT.PVP_THROUGH_QUEUE or BOUNTY_SOUND
+end
+
+local function bountyColor(db, bounty, entry)
+	if type(entry) == "table" and entry.color then
+		return entry.color
+	end
+	local class = bounty.class
+	if not class and ns.BlackBook and ns.BlackBook.dexEntry then
+		local known = ns.BlackBook.dexEntry(db, bounty.target)
+		class = type(known) == "table" and known.class or nil
+	end
+	return ns.Rarity.classHex(class, RAID_CLASS_COLORS)
+end
+
+local function showBounty(db, dex, role, bounties, result, entry, rank)
+	local first = bounties[1]
+	local index = dex and ns.Ranks.of(dex:score()).index or 1
+	ns.Toast.showBounty({
+		role = role, bounties = bounties, me = role == "claimer" and first.claimedBy or nil, result = result,
+		color = bountyColor(db, first, entry),
+	}, ns.Ranks.emblem(index), index)
+	if rank then
+		ns.Toast.showRank(rank)
+	end
+	if logOn() and ns.Toast.state then
+		log("pop", "bounty popup shown", ns.Toast.state())
+	end
+end
+
+local function bountyPopup(db, dex, role, bounties, result, entry, rank)
+	local settings = type(db) == "table" and db.settings
+	if type(settings) ~= "table" or type(bounties[1]) ~= "table" then
+		return
+	end
+	log("pop", "bounty popup asked for", {
+		on = settings.popup, toast = ns.Toast ~= nil, role = role, target = bounties[1].target, bounties = #bounties,
+		isNew = result and result.isNew, rank = rank and rank.name,
+	})
+	if settings.popup and ns.Toast and ns.Toast.showBounty then
+		Capture.protect(errorHandler(), showBounty, db, dex, role, bounties, result, entry, rank)
+	end
+	if settings.sound then
+		pcall(PlaySound, Capture.bountySound(role))
+		if rank then
+			pcall(PlaySound, Capture.soundFor(result, rank))
+		end
+	end
+end
+
+local claiming, loose
+
+function Capture.onBounty(bounty, role)
+	if type(bounty) ~= "table" then
+		return
+	end
+	if role == "poster" then
+		bountyPopup(ns.db, ns.dex, role, { bounty })
+	elseif role == "claimer" and claiming then
+		claiming.bounties[#claiming.bounties + 1] = bounty
+	elseif role == "claimer" then
+		if not loose then
+			local batch = {}
+			loose = batch
+			C_Timer.After(0, function()
+				loose = nil
+				Capture.protect(errorHandler(), bountyPopup, ns.db, ns.dex, "claimer", batch)
+			end)
+		end
+		loose[#loose + 1] = bounty
+	end
+end
+
+table.insert(ns.onBounty, Capture.onBounty)
+
+local function popup(db, dex, result, entry, rank, claim)
+	if claim and #claim.bounties > 0 then
+		bountyPopup(db, dex, "claimer", claim.bounties, result, entry, rank)
+		return
+	end
 	local settings = db.settings
 	log("pop", "popup asked for", {
 		on = settings.popup, toast = ns.Toast ~= nil, name = entry.info and entry.info.name, isNew = result.isNew,
@@ -650,9 +736,11 @@ local function afterCatch(db, dex, result, entry)
 	if not ok then
 		rank = nil
 	end
-	if result.isNew or result.stars then
+	local claim = { bounties = {} }
+	local own = result.isNew or result.stars
+	if own then
 		C_Timer.After(0, function()
-			Capture.protect(errorHandler(), popup, db, dex, result, entry, rank)
+			Capture.protect(errorHandler(), popup, db, dex, result, entry, rank, claim)
 		end)
 	end
 	if rank then
@@ -665,7 +753,14 @@ local function afterCatch(db, dex, result, entry)
 		end)
 	end
 	Capture.protect(errorHandler(), milestones, db, dex)
+	claiming = claim
 	Capture.runHooks(ns.onCatch, errorHandler(), result, entry)
+	claiming = nil
+	if #claim.bounties > 0 and not own then
+		C_Timer.After(0, function()
+			Capture.protect(errorHandler(), popup, db, dex, result, entry, rank, claim)
+		end)
+	end
 end
 
 function Capture.namedInfo(pend)

@@ -208,10 +208,14 @@ describe("Init", function()
 			ns.OnSlash("test 5")
 			ns.OnSlash("test")
 			assert.same({ "test 5", "test nil" }, calls)
+			ns.Options.testBounty = function() calls[#calls + 1] = "bounty" end
+			ns.OnSlash("test bounty")
+			ns.OnSlash("test BOUNTY")
+			assert.same({ "test 5", "test nil", "bounty", "bounty" }, calls)
 			for _, bad in ipairs({ "test 0", "test 9", "test 5.5", "test abc" }) do
 				printed = {}
 				ns.OnSlash(bad)
-				assert.equal(2, #calls)
+				assert.equal(4, #calls)
 				assert.truthy(printed[1]:find("commands:", 1, true))
 			end
 		end)
@@ -236,7 +240,10 @@ describe("Init", function()
 		it("lists every command in the help", function()
 			ns.OnSlash("help")
 			local all = table.concat(printed, "\n")
-			for _, word in ipairs({ "find <text>", "scale", "reset", "test", "version", "bounty <name>", "bounty -" }) do
+			local words = {
+				"find <text>", "scale", "reset", "test", "test bounty", "version", "bounty <name>", "bounty -",
+			}
+			for _, word in ipairs(words) do
 				assert.truthy(all:find("/souldex " .. word, 1, true), word)
 			end
 		end)

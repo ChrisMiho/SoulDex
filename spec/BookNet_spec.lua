@@ -5,7 +5,7 @@ describe("BookNet", function()
 		"GetNumGroupMembers", "GetNumGuildMembers", "GetGuildRosterInfo", "issecretvalue", "date", "UnitClass",
 		"GetGuildInfo", "C_ChatInfo", "IsEncounterInProgress", "GetServerTime", "UnitIsPlayer", "UnitCanAttack",
 		"UnitGUID", "UnitLevel", "UnitClassification", "UnitCreatureType", "UnitCreatureFamily", "UnitRace",
-		"GetRealmName", "geterrorhandler",
+		"GetRealmName", "geterrorhandler", "PlaySound",
 	}
 	local T = 1800000000
 	local saved, ns, sent, printed, clock, wall, timers, onEvent, tick, refuseSends, chatLock, bounties, errors
@@ -525,6 +525,79 @@ describe("BookNet", function()
 			assert.equal("poster", bounties[1].role)
 		end)
 
+		describe("the bounty popup", function()
+			local shown, sounds, savedPlay
+
+			before_each(function()
+				shown, sounds = {}, {}
+				savedPlay = _G.PlaySound
+				_G.PlaySound = function(kit) sounds[#sounds + 1] = kit end
+				ns.Toast = {
+					showBounty = function(card) shown[#shown + 1] = card end,
+					show = function() error("the soul popup is not the bounty's") end,
+				}
+			end)
+
+			after_each(function()
+				_G.PlaySound = savedPlay
+			end)
+
+			it("shows the claimer one popup for every bounty the soul settled", function()
+				start()
+				hear(bookOf({ { id = 5, target = "Stabby", posted = T - 5000 } }))
+				hear(bookOf({ { id = 9, target = "Stabby", posted = T - 4000 } }), "GUILD", "Zed-Realm")
+				wall = T + 10
+				claimed("Stabby")
+				assert.same({}, shown)
+				runTimers()
+				assert.equal(1, #shown)
+				assert.equal("claimer", shown[1].role)
+				assert.equal("Fel", shown[1].me)
+				assert.equal(2, #shown[1].bounties)
+				assert.equal("Stabby", shown[1].bounties[1].target)
+				assert.same({ 8459 }, sounds)
+			end)
+
+			it("shows the poster a popup when a friend claims their bounty", function()
+				start({ blackBook = { list = {
+					["Fel:5"] = { id = 5, target = "Stabby", poster = "Fel", posted = T - 5000 },
+				} } })
+				hear(claimText("Zed", T - 4000, "Fel"), "GUILD", "Zed-Realm")
+				hear(claimText("Zed", T - 4000, "Fel"), "GUILD", "Abe-Realm")
+				assert.equal(1, #shown)
+				assert.equal("poster", shown[1].role)
+				assert.equal("Zed", shown[1].bounties[1].claimedBy)
+				assert.equal("Stabby", shown[1].bounties[1].target)
+				assert.same({ 878 }, sounds)
+			end)
+
+			it("shows it with Black Book messages off, and not with the popup off", function()
+				start({ settings = { bookChat = false }, blackBook = { list = {
+					["Fel:5"] = { id = 5, target = "Stabby", poster = "Fel", posted = T - 5000 },
+					["Fel:6"] = { id = 6, target = "Gank", poster = "Fel", posted = T - 5000 },
+				} } })
+				hear(claimText("Zed", T - 4000, "Fel"), "GUILD", "Zed-Realm")
+				assert.same({}, printed)
+				assert.equal(1, #shown)
+				ns.db.settings.popup, ns.db.settings.sound = false, false
+				hear(Comm.encodeClaim({
+					id = 6, poster = "Fel", target = "Gank", posted = T - 5000, claimedBy = "Zed", claimedAt = T - 10,
+				}), "GUILD", "Zed-Realm")
+				assert.equal(1, #shown)
+				assert.same({ 878 }, sounds)
+			end)
+
+			it("shows a witness nothing", function()
+				start()
+				hear(bookOf({ { id = 5, target = "Stabby", posted = T - 5000 } }))
+				hear(claimText("Zed", T - 5), "GUILD", "Zed-Realm")
+				runTimers()
+				assert.equal("witness", bounties[1].role)
+				assert.same({}, shown)
+				assert.same({}, sounds)
+			end)
+		end)
+
 		it("fires the hook but prints nothing with Black Book messages off", function()
 			start({ settings = { bookChat = false } })
 			hear(bookOf({ { id = 5, target = "Stabby", posted = T - 5000 } }))
@@ -574,6 +647,7 @@ describe("BookNet", function()
 			local db = start()
 			hear(bookOf({ { id = 5, target = "Stabby", posted = T - 5000 } }))
 			claimed("Stabby")
+			runTimers()
 			sent = {}
 			clock = clock + 400
 			return db

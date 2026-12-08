@@ -72,6 +72,48 @@ function Toast.rankSub(rank)
 	return place .. " \194\183 the highest rank"
 end
 
+Toast.BOUNTY = "ff2d46"
+
+function Toast.bountyTitle(role)
+	if role == "poster" then
+		return "YOUR BOUNTY CLAIMED"
+	end
+	return "BOUNTY CLAIMED"
+end
+
+function Toast.bountySub(role, bounties, me, result)
+	local first = bounties[1]
+	if role == "poster" then
+		return "Claimed by " .. tostring(first.claimedBy)
+	end
+	local line
+	if #bounties > 1 then
+		line = #bounties .. " bounties"
+	elseif first.poster == me then
+		line = "Your own bounty"
+	else
+		line = "Posted by " .. tostring(first.poster)
+	end
+	if type(result) ~= "table" then
+		return line
+	end
+	if result.stars and not result.isNew then
+		return line .. " \194\183 " .. result.stars .. (result.stars == 1 and " star" or " stars")
+	end
+	if result.isNew and result.total then
+		return line .. " \194\183 Soul #" .. result.total
+	end
+	return line
+end
+
+function Toast.bountyPoints(result)
+	local points = type(result) == "table" and result.points or 0
+	if type(points) == "number" and points > 0 then
+		return "+" .. points
+	end
+	return nil
+end
+
 function Toast.offsets(scale)
 	local soul = TOP_OFFSET / scale
 	return soul, soul - HEIGHT - RANK_GAP
@@ -136,6 +178,13 @@ local function holdStart(frame)
 	return SLIDE_IN
 end
 
+local function holdTime(frame)
+	if ns.ToastFx then
+		return ns.ToastFx.holdTime(frame.run.plan)
+	end
+	return HOLD
+end
+
 local function openBar(frame)
 	local run = frame.run
 	run.plan, run.drawing, run.arrival, run.motes = nil, false, "plain", 0
@@ -166,21 +215,34 @@ local function halt(frame)
 	openBar(frame)
 end
 
+local function showNext(frame)
+	local run = frame.run
+	local waiting = run.waiting
+	run.bounty, run.waiting = nil, nil
+	if waiting then
+		local ok, err = pcall(Toast.show, unpack(waiting, 1, 6))
+		if not ok then
+			fail(frame, err)
+		end
+	end
+end
+
 local function tick(self, elapsed)
 	self.t = (self.t or 0) + elapsed
 	local t = self.t
-	local hold = holdStart(self)
+	local hold, stay = holdStart(self), holdTime(self)
 	local offset = self.offset
 	local y, alpha = offset, 1
 	local run = self.run
 	if not run.plan and t < SLIDE_IN then
 		local p = t / SLIDE_IN
 		y, alpha = offset + SLIDE_DISTANCE * (1 - p), p
-	elseif t > hold + HOLD then
-		alpha = 1 - (t - hold - HOLD) / FADE_OUT
+	elseif t > hold + stay then
+		alpha = 1 - (t - hold - stay) / FADE_OUT
 		if alpha <= 0 then
 			halt(self)
 			self:Hide()
+			showNext(self)
 			return
 		end
 	elseif run.plan and t < hold then
@@ -305,10 +367,15 @@ local function present(frame, accent, title)
 	frame:Show()
 end
 
-local function launch(frame, emblem, rank, showing)
+local function launch(frame, emblem, rank, showing, bounty)
 	local Draw, Fx = ns.ToastDraw, ns.ToastFx
 	local settings = ns.db and ns.db.settings or {}
-	local plan = Fx.plan(settings.arrival, rank, showing)
+	local plan
+	if bounty then
+		plan = Fx.bounty(bounty)
+	else
+		plan = Fx.plan(settings.arrival, rank, showing)
+	end
 	local motesOn = settings.motes == true
 	if not plan and not motesOn then
 		return false
@@ -325,13 +392,13 @@ local function launch(frame, emblem, rank, showing)
 	return true, plan, count
 end
 
-local function begin(frame, emblem, rank, showing)
+local function begin(frame, emblem, rank, showing, bounty)
 	frame.run.failed = frame.run.broken
 	halt(frame)
 	if not (ns.ToastDraw and ns.ToastFx and frame.run.drawn) then
 		return
 	end
-	local ok, drawing, plan, count = pcall(launch, frame, emblem, rank, showing)
+	local ok, drawing, plan, count = pcall(launch, frame, emblem, rank, showing, bounty)
 	if not ok then
 		fail(frame, drawing)
 		halt(frame)
@@ -352,7 +419,13 @@ end
 function Toast.show(result, info, ctx, color, emblem, rank, fresh)
 	Toast.prepare()
 	local frame = frames.soul
+	local run = frame.run
 	local showing = not fresh and frame:IsShown() and true or false
+	if showing and run.bounty then
+		run.waiting = { result, info, ctx, color, emblem, rank }
+		return
+	end
+	run.bounty, run.waiting = nil, nil
 	emblem = emblem or ns.Ranks.emblem(1)
 	frame.icon:SetTexture(emblem)
 	local border, title = Toast.accent(color, result.stars)
@@ -361,9 +434,33 @@ function Toast.show(result, info, ctx, color, emblem, rank, fresh)
 	frame.sub:SetText(Toast.subtitle(result, ctx.zone))
 	frame.pts:SetText(Toast.pointsText(result))
 	frame.pts:SetTextColor(rgb(colors().GOOD))
+	frame.ptsLabel:Show()
 	present(frame, border, title)
 	frame.run.color = title
 	begin(frame, emblem, rank or 1, showing)
+end
+
+function Toast.showBounty(card, emblem, rank)
+	Toast.prepare()
+	local frame = frames.soul
+	local first = card.bounties[1]
+	emblem = emblem or ns.Ranks.emblem(1)
+	frame.run.bounty = true
+	frame.icon:SetTexture(emblem)
+	frame.title:SetText(Toast.bountyTitle(card.role))
+	frame.name:SetText("|cff" .. (card.color or "ffffff") .. tostring(first.target) .. "|r")
+	frame.sub:SetText(Toast.bountySub(card.role, card.bounties, card.me, card.result))
+	local points = Toast.bountyPoints(card.result)
+	frame.pts:SetText(points or "")
+	frame.pts:SetTextColor(rgb(colors().GOOD))
+	if points then
+		frame.ptsLabel:Show()
+	else
+		frame.ptsLabel:Hide()
+	end
+	present(frame, Toast.BOUNTY, Toast.BOUNTY)
+	frame.run.color = Toast.BOUNTY
+	begin(frame, emblem, rank or 1, false, card.role == "poster" and "poster" or "claimer")
 end
 
 function Toast.state()
@@ -389,6 +486,7 @@ function Toast.state()
 		parentVisible = read("IsVisible", UIParent),
 		arrival = frame.run.arrival, holdStart = holdStart(frame), fxColor = frame.run.color,
 		motes = frame.run.motes, failed = frame.run.failed,
+		bounty = frame.run.bounty == true, waiting = frame.run.waiting ~= nil,
 	}
 end
 

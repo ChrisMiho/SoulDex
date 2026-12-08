@@ -831,6 +831,38 @@ describe("UI", function()
 		assert.is_true(db.settings.sound)
 	end)
 
+	it("shows a sample bounty popup without recording anything", function()
+		local db = loadDb()
+		local shown, played = {}, {}
+		local savedPlay = _G.PlaySound
+		_G.PlaySound = function(kit) played[#played + 1] = kit end
+		ns.Toast = { showBounty = function(card, emblem, rank) shown[#shown + 1] = { card, emblem, rank } end }
+		ns.Capture = { bountySound = function(role) return role == "claimer" and 7 or 0 end }
+		local souls = ns.dex:uniqueSouls()
+		ns.Options.testBounty()
+		local card = shown[1][1]
+		assert.equal("claimer", card.role)
+		assert.equal("Stabby", card.bounties[1].target)
+		assert.equal("Morwen", card.bounties[1].poster)
+		assert.equal(souls + 1, card.result.total)
+		local index = ns.Ranks.of(ns.dex:score()).index
+		assert.equal(ns.Ranks.emblem(index), shown[1][2])
+		assert.equal(index, shown[1][3])
+		assert.same({ 7 }, played)
+		ns.Options.testBounty(true)
+		assert.same({ 7 }, played)
+		db.settings.sound = false
+		ns.Options.testBounty()
+		assert.same({ 7 }, played)
+		assert.equal(3, #shown)
+		assert.equal(souls, ns.dex:uniqueSouls())
+		assert.same({}, db.blackBook and db.blackBook.list or {})
+		ns.Options.toggle()
+		button("Test bounty").scripts.OnClick(button("Test bounty"), "LeftButton")
+		assert.equal(4, #shown)
+		_G.PlaySound = savedPlay
+	end)
+
 	it("the sample popup can be shown as another rank", function()
 		loadDb()
 		local got

@@ -5,7 +5,7 @@ ns.ToastDraw = ToastDraw
 
 local HEIGHT = 54
 local EMBLEM_X, EMBLEM_Y, EMBLEM_SIZE = 31, 27, 38
-local LIGHTS, EMBERS, MOTES = 32, 24, 16
+local LIGHTS, EMBERS, MOTES = 32, 40, 16
 local EMBER_SIZE, SPOT_SPREAD = 4, 2
 local EDGE_SPAN, CORE_SPAN = 26 / 5, 8 / 5
 local HEAD_LENGTH = 0.25
@@ -15,6 +15,7 @@ local EDGE_LEFT, EDGE_RIGHT, EDGE_CORE = 19 / 64, 45 / 64, 34 / 64
 local CORE_LEFT, CORE_RIGHT = 30 / 64, 38 / 64
 local SPARKS, TRACERS, ARCS = 2, 2, 4
 local ARC_SIZE, RING_SPAN = 50, 64 / 56
+local SEAL_SPAN = 64 / 56
 local TRACER_HEIGHT = 2
 local TRACER_ROWS = { 0.5, HEIGHT - 0.5 }
 
@@ -53,7 +54,7 @@ end
 
 local function textures(holder)
 	local d = holder.draw
-	local all = { d.glow, d.flare, d.edge, d.core, d.ring, d.wash, holder.ghost }
+	local all = { d.glow, d.flare, d.edge, d.core, d.ring, d.echo, d.seal, d.wash, holder.ghost }
 	for _, list in ipairs({ d.lights, d.heads, d.embers, d.motes, d.inner, d.sparks, d.tracers, d.tracerHeads, d.arcs }) do
 		for _, tex in ipairs(list) do
 			all[#all + 1] = tex
@@ -123,6 +124,7 @@ local function attachInside(d, holder, body)
 	end
 	holder.clip = clip
 	d.ring = effect(clip, "ring", "OVERLAY")
+	d.echo = effect(clip, "ring", "OVERLAY")
 	d.arcs = pool(clip, ARCS, "arc", "OVERLAY")
 	d.tracers = pool(clip, TRACERS, "light", "OVERLAY", 1)
 	d.tracerHeads = pool(clip, TRACERS, "light", "OVERLAY", 2)
@@ -167,6 +169,7 @@ function ToastDraw.attach(holder, body)
 		d.heads[i]:SetVertexColor(1, 1, 1)
 	end
 
+	d.seal = effect(front, "seal", "OVERLAY", 4)
 	d.embers = pool(body, EMBERS, "glow", "ARTWORK", 3)
 	d.motes = pool(body, MOTES, "glow", "ARTWORK", 2)
 	d.inner = innerEdges(body)
@@ -195,7 +198,9 @@ function ToastDraw.start(holder, plan, hex, rank, motesOn)
 		fx.motes = Fx.moteList(rank, math.random)
 	end
 	local r, g, b = ns.UIFormat.hexRGB(hex)
-	local tinted = { { d.glow, d.edge, d.ring, d.wash }, d.lights, d.embers, d.motes, d.inner, d.tracers, d.arcs }
+	local tinted = {
+		{ d.glow, d.edge, d.ring, d.echo, d.seal, d.wash }, d.lights, d.embers, d.motes, d.inner, d.tracers, d.arcs,
+	}
 	for _, list in ipairs(tinted) do
 		for _, tex in ipairs(list) do
 			tex:SetVertexColor(r, g, b)
@@ -315,16 +320,30 @@ local function drawSparks(holder, plan, t)
 	end
 end
 
+local function drawRound(tex, holder, size, alpha, span)
+	if size and size > 0 and alpha > 0 then
+		place(tex, holder, "CENTER", EMBLEM_X, EMBLEM_Y, size * span, size * span)
+		shine(tex, alpha)
+	else
+		tex:Hide()
+	end
+end
+
+local function drawRing(tex, holder, plan, t, index)
+	local size, alpha = ns.ToastFx.ringAt(plan, t, index)
+	drawRound(tex, holder, size, alpha, RING_SPAN)
+end
+
+local function drawSeal(holder, plan, t)
+	local size, alpha = ns.ToastFx.sealAt(plan, t)
+	drawRound(holder.draw.seal, holder, size, alpha, SEAL_SPAN)
+end
+
 local function drawHit(holder, plan, t)
 	local Fx = ns.ToastFx
 	local d = holder.draw
-	local size, alpha = Fx.ringAt(plan, t)
-	if size and alpha > 0 then
-		place(d.ring, holder, "CENTER", EMBLEM_X, EMBLEM_Y, size * RING_SPAN, size * RING_SPAN)
-		shine(d.ring, alpha)
-	else
-		d.ring:Hide()
-	end
+	drawRing(d.ring, holder, plan, t, 1)
+	drawRing(d.echo, holder, plan, t, 2)
 	local wash = Fx.washAt(plan, t)
 	if wash and wash > 0 then
 		shine(d.wash, wash)
@@ -378,6 +397,7 @@ function ToastDraw.update(holder, t)
 		drawSpots(holder.draw.embers, fx.embers, ns.ToastFx.emberAt, body, t, EMBER_SIZE)
 		drawSparks(holder, plan, t)
 		drawHit(holder, plan, t)
+		drawSeal(holder, plan, t)
 		drawTracers(holder, plan, t)
 		drawArcs(holder, plan, t)
 	end
