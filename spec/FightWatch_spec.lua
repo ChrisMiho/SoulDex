@@ -4,7 +4,8 @@ local STUBBED = {
 	"CreateFrame", "time", "issecretvalue", "UnitAffectingCombat", "InCombatLockdown", "UnitIsPlayer",
 	"UnitCanAttack", "UnitFactionGroup", "UnitIsUnit", "UnitName", "UnitGUID", "UnitLevel", "UnitClassification",
 	"UnitCreatureType", "UnitCreatureFamily", "UnitClass", "UnitRace", "GetGuildInfo", "GetRealmName",
-	"UnitIsDeadOrGhost", "COMBATLOG_HONORGAIN", "UNKNOWN", "UNKNOWNOBJECT",
+	"UnitIsDeadOrGhost", "COMBATLOG_HONORGAIN", "UNKNOWN", "UNKNOWNOBJECT", "UnitSex", "UnitHonorLevel",
+	"UnitPVPName", "COMBATLOG_HONORGAIN_NO_RANK", "PVP_RANK_7_0", "PVP_RANK_7_0_FEMALE",
 }
 
 describe("FightWatch", function()
@@ -13,7 +14,8 @@ describe("FightWatch", function()
 	local function enemy(extra)
 		local t = {
 			name = "Stab", faction = "Horde", combat = true, attackable = true, player = true,
-			targetsMe = false, dead = false, guid = "Player-1-0001",
+			targetsMe = false, dead = false, guid = "Player-1-0001", sex = 3, honor = 3, pvpName = "Sergeant Stab",
+			guildRank = "Officer", raceToken = "Orc",
 		}
 		for k, v in pairs(extra or {}) do
 			t[k] = v
@@ -39,7 +41,7 @@ describe("FightWatch", function()
 		for _, k in ipairs(STUBBED) do
 			saved[k] = _G[k]
 		end
-		world = { epoch = 5000, inCombat = true, target = enemy() }
+		world = { epoch = 5000, inCombat = true, target = enemy(), myGuid = "Player-1-ME" }
 		_G.CreateFrame = function()
 			frame = { events = {}, unitEvents = {} }
 			function frame.RegisterEvent(f, event)
@@ -74,14 +76,25 @@ describe("FightWatch", function()
 			return a == "targettarget" and b == "player" and world.target ~= nil and world.target.targetsMe
 		end
 		_G.UnitName = function() return world.target and world.target.name end
-		_G.UnitGUID = function() return world.target and world.target.guid end
+		_G.UnitGUID = function(unit)
+			if unit == "player" then
+				return world.myGuid
+			end
+			return world.target and world.target.guid
+		end
+		_G.UnitSex = function() return world.target and world.target.sex end
+		_G.UnitHonorLevel = function() return world.target and world.target.honor end
+		_G.UnitPVPName = function() return world.target and world.target.pvpName end
+		_G.COMBATLOG_HONORGAIN_NO_RANK = "%s dies (Honorable Kill). You gain %d Honor."
+		_G.PVP_RANK_7_0 = "Sergeant"
+		_G.PVP_RANK_7_0_FEMALE = "Sergeant (f)"
 		_G.UnitLevel = function() return 40 end
 		_G.UnitClassification = function() return "normal" end
 		_G.UnitCreatureType = function() return "Humanoid" end
 		_G.UnitCreatureFamily = function() return nil end
 		_G.UnitClass = function() return "Rogue", "ROGUE" end
-		_G.UnitRace = function() return "Orc" end
-		_G.GetGuildInfo = function() return "Knives" end
+		_G.UnitRace = function() return "Orc", world.target and world.target.raceToken end
+		_G.GetGuildInfo = function() return "Knives", world.target and world.target.guildRank end
 		_G.GetRealmName = function() return "Forever" end
 		_G.UnitIsDeadOrGhost = function() return world.target and world.target.dead end
 		_G.COMBATLOG_HONORGAIN = "%s dies, honorable kill Rank: %s (Estimated Honor Points: %d)"
@@ -89,7 +102,7 @@ describe("FightWatch", function()
 		_G.UNKNOWNOBJECT = "Unknown"
 
 		ns = {}
-		for _, f in ipairs({ "Points", "Friends", "Shards", "Catch", "Whisper", "Fights" }) do
+		for _, f in ipairs({ "Points", "Friends", "Shards", "Catch", "Whisper", "Fights", "Foes" }) do
 			LoadAddonFile("src/" .. f .. ".lua", ns)
 		end
 		LoadAddonFile("src/Capture.lua", ns)
@@ -223,5 +236,140 @@ describe("FightWatch", function()
 
 	it("ignores claims of mobs", function()
 		assert.is_nil(ns.FightWatch.claimed({}, { kind = "mob", info = { name = "Boar" } }))
+	end)
+
+	describe("the richer soul card", function()
+		it("reads sex, race token, faction, guild rank, honour rank and PvP title with the soul", function()
+			local info = ns.Capture.readUnit("target")
+			assert.equal(3, info.sex)
+			assert.equal("Orc", info.raceToken)
+			assert.equal("Horde", info.faction)
+			assert.equal("Knives", info.guild)
+			assert.equal("Officer", info.guildRank)
+			assert.equal(3, info.honorLevel)
+			assert.equal("Sergeant (f)", info.honorTitle)
+			assert.equal("Sergeant", info.title)
+			assert.equal("Stab", ns.Foes.seen:find("Player-1-0001").name)
+		end)
+
+		it("uses the plain rank title for a male or unknown sex", function()
+			world.target.sex = 2
+			assert.equal("Sergeant", ns.Capture.readUnit("target").honorTitle)
+			world.target.sex = 1
+			local info = ns.Capture.readUnit("target")
+			assert.is_nil(info.sex)
+			assert.equal("Sergeant", info.honorTitle)
+		end)
+
+		it("leaves out every field that is secret", function()
+			world.target.sex, world.target.faction, world.target.honor = SECRET, SECRET, SECRET
+			world.target.pvpName, world.target.guildRank, world.target.raceToken = SECRET, SECRET, SECRET
+			local info = ns.Capture.readUnit("target")
+			assert.equal("Stab", info.name)
+			for _, field in ipairs({ "sex", "raceToken", "faction", "guildRank", "honorLevel", "honorTitle", "title" }) do
+				assert.is_nil(info[field])
+			end
+		end)
+
+		it("gives no rank title without a readable faction", function()
+			world.target.faction = SECRET
+			local info = ns.Capture.readUnit("target")
+			assert.equal(3, info.honorLevel)
+			assert.is_nil(info.honorTitle)
+		end)
+
+		it("skips what the client does not have", function()
+			_G.UnitSex, _G.UnitHonorLevel, _G.UnitPVPName = nil, nil, nil
+			local info = ns.Capture.readUnit("target")
+			assert.equal("Stab", info.name)
+			assert.equal("Horde", info.faction)
+			assert.is_nil(info.sex)
+			assert.is_nil(info.honorLevel)
+			assert.is_nil(info.title)
+		end)
+
+		it("has no title when the PvP name is the bare name, and no guild rank without a guild", function()
+			world.target.pvpName = "Stab"
+			_G.GetGuildInfo = function() return nil, "Officer" end
+			local info = ns.Capture.readUnit("target")
+			assert.is_nil(info.title)
+			assert.is_nil(info.guildRank)
+		end)
+
+		it("remembers nobody whose name is hidden", function()
+			world.target.name = SECRET
+			ns.Capture.readUnit("target")
+			assert.is_nil(ns.Foes.seen:find("Player-1-0001"))
+		end)
+	end)
+
+	describe("killing blows", function()
+		it("counts your own killing blow on a sharded player", function()
+			db.players["Stab-Forever"] = { name = "Stab", count = 1 }
+			fire("PLAYER_REGEN_DISABLED")
+			fire("PARTY_KILL", "Player-1-ME", "Player-1-0001")
+			assert.equal(1, db.players["Stab-Forever"].blows)
+			assert.equal("dex", lastLog("killing blow").kept)
+		end)
+
+		it("holds one for an unsharded player until the soul is claimed", function()
+			fire("PLAYER_REGEN_DISABLED")
+			fire("PARTY_KILL", "Player-1-ME", "Player-1-0001")
+			assert.equal(1, db.pendingFights["Stab-Forever"].blows)
+			world.epoch = 5020
+			fire("PLAYER_REGEN_ENABLED")
+			db.players["Stab-Forever"] = { name = "Stab", count = 1 }
+			ns.FightWatch.claimed({ isNew = true }, { kind = "player", info = { name = "Stab", realm = "Forever" } })
+			assert.equal(1, db.players["Stab-Forever"].blows)
+			assert.equal(1, db.players["Stab-Forever"].fights)
+		end)
+
+		it("counts nothing for someone else's blow, a creature, or a player SoulDex never read", function()
+			fire("PLAYER_REGEN_DISABLED")
+			fire("PARTY_KILL", "Player-1-OTHER", "Player-1-0001")
+			fire("PARTY_KILL", "Player-1-ME", "Creature-0-1-2-3-4-5")
+			fire("PARTY_KILL", "Player-1-ME", "Player-1-0999")
+			assert.same({}, db.pendingFights)
+			assert.is_not_nil(lastLog("killing blow: player never read"))
+		end)
+
+		it("counts nothing when a GUID is secret", function()
+			fire("PLAYER_REGEN_DISABLED")
+			fire("PARTY_KILL", "Player-1-ME", SECRET)
+			fire("PARTY_KILL", SECRET, "Player-1-0001")
+			world.myGuid = SECRET
+			fire("PARTY_KILL", "Player-1-ME", "Player-1-0001")
+			assert.same({}, db.pendingFights)
+			assert.is_not_nil(lastLog("killing blow unread"))
+		end)
+	end)
+
+	describe("the honor line's rank", function()
+		it("keeps the victim's rank title on a sharded player", function()
+			db.players["Stab-Forever"] = { name = "Stab", count = 1 }
+			fire("CHAT_MSG_COMBAT_HONOR_GAIN", "Stab dies, honorable kill Rank: Scout (Estimated Honor Points: 9)")
+			assert.equal("Scout", db.players["Stab-Forever"].killRank)
+		end)
+
+		it("reads the line without a rank too, and keeps the rank already known", function()
+			db.players["Stab-Forever"] = { name = "Stab", count = 1, killRank = "Scout" }
+			fire("PLAYER_REGEN_DISABLED")
+			fire("CHAT_MSG_COMBAT_HONOR_GAIN", "Stab dies (Honorable Kill). You gain 9 Honor.")
+			assert.equal("live", lastLog("honor kill").how)
+			assert.equal("Scout", db.players["Stab-Forever"].killRank)
+		end)
+
+		it("saves no rank for a player without a soul", function()
+			fire("CHAT_MSG_COMBAT_HONOR_GAIN", "Stab dies, honorable kill Rank: Scout (Estimated Honor Points: 9)")
+			assert.is_nil(db.players["Stab-Forever"])
+			assert.is_nil(next(db.pendingFights))
+		end)
+
+		it("finds a two-part name the line writes with a dash", function()
+			db.players["Stab Knives-Forever"] = { name = "Stab Knives", count = 1 }
+			fire("CHAT_MSG_COMBAT_HONOR_GAIN", "Stab-Knives dies, honorable kill Rank: Scout (Estimated Honor Points: 9)")
+			assert.equal("Stab Knives-Forever", lastLog("honor kill").who)
+			assert.equal("Scout", db.players["Stab Knives-Forever"].killRank)
+		end)
 	end)
 end)

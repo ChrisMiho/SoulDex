@@ -285,12 +285,32 @@ function Capture.readUnit(unit, sentName)
 	if isPlayer then
 		info.name = ns.Friends.fullName(name, str(realm)) or name
 		info.realm = str(call(GetRealmName))
-		info.guild = str(call(GetGuildInfo, unit))
+		local guild, guildRank = call(GetGuildInfo, unit)
+		info.guild = str(guild)
 		local _, classToken = call(UnitClass, unit)
 		info.class = str(classToken)
-		info.race = str(call(UnitRace, unit))
+		local race, raceToken = call(UnitRace, unit)
+		info.race = str(race)
+		if ns.Foes then
+			Capture.readFoe(unit, info, name, info.guild and guildRank, raceToken)
+		end
 	end
 	return info
+end
+
+function Capture.readFoe(unit, info, firstName, guildRank, raceToken)
+	local Foes = ns.Foes
+	info.guildRank = Foes.text(str(guildRank))
+	info.raceToken = Foes.text(str(raceToken))
+	info.sex = Foes.sex(num(call(UnitSex, unit)))
+	info.faction = Foes.text(str(call(UnitFactionGroup, unit)))
+	info.honorLevel = Foes.whole(num(call(UnitHonorLevel, unit)), 999)
+	local key, female = Foes.rankKeys(info.honorLevel, info.faction, info.sex)
+	if key then
+		info.honorTitle = Foes.text(str(female and _G[female])) or Foes.text(str(_G[key]))
+	end
+	info.title = Foes.title(str(call(UnitPVPName, unit)), info.name, firstName)
+	Foes.seen:note(info.guid, info.name, info.realm, info.class)
 end
 
 local function mapInfo(id)

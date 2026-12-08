@@ -7,7 +7,8 @@ Fights.TTL = 86400
 Fights.CAP = 100
 Fights.LINGER = 10
 
-local COUNTS = { "fights", "wins", "losses" }
+local COUNTS = { "fights", "wins", "losses", "blows" }
+Fights.RANK_MAX = 48
 
 local methods = {}
 local meta = { __index = methods }
@@ -85,7 +86,7 @@ function Fights.normalise(db, now)
 		if type(key) ~= "string" or type(p) ~= "table" or not stamp(p.last) or not count(p.fights) then
 			pending[key] = nil
 		else
-			for _, field in ipairs({ "wins", "losses" }) do
+			for _, field in ipairs({ "wins", "losses", "blows" }) do
 				p[field] = count(p[field])
 			end
 			p.first = stamp(p.first)
@@ -220,6 +221,20 @@ function methods:close(now)
 	return out, purged
 end
 
+function methods:blow(key, name, now)
+	local record, where = self:recordFor(key)
+	if not record then
+		record = { name = name, first = now, fights = 0, last = now }
+		self.db.pendingFights[key] = record
+		where = "pending"
+	end
+	record.blows = (count(record.blows) or 0) + 1
+	if where == "pending" and (stamp(record.last) or 0) < now then
+		record.last = now
+	end
+	return where, record.blows
+end
+
 function methods:claimed(key)
 	local entry = type(self.db.players) == "table" and self.db.players[key]
 	local p = self.db.pendingFights[key]
@@ -231,7 +246,7 @@ function methods:claimed(key)
 	return p
 end
 
-function Fights.honorName(text, format)
+local function honorParts(text, format)
 	if type(text) ~= "string" or type(format) ~= "string" then
 		return nil
 	end
@@ -239,7 +254,8 @@ function Fights.honorName(text, format)
 	if not at or format:find("%", 1, true) < at then
 		return nil
 	end
-	local after = format:sub(at + 2):match("^[^%%]*")
+	local rest = format:sub(at + 2)
+	local after = rest:match("^[^%%]*")
 	if after == "" then
 		return nil
 	end
@@ -255,7 +271,48 @@ function Fights.honorName(text, format)
 	if name == "" or name:find("[%s%p]") and not name:find("^[^%s]+%-[^%s]+$") then
 		return nil
 	end
-	return name
+	return name, stop + #after, rest:sub(#after + 1)
+end
+
+function Fights.honorName(text, format)
+	return (honorParts(text, format))
+end
+
+function Fights.honorRank(text, format)
+	local name, from, rest = honorParts(text, format)
+	if not name or rest:sub(1, 2) ~= "%s" then
+		return nil
+	end
+	local after = rest:sub(3):match("^[^%%]*")
+	if after == "" then
+		return nil
+	end
+	local stop = text:find(after, from, true)
+	if not stop then
+		return nil
+	end
+	local rank = text:sub(from, stop - 1)
+	if rank == "" or #rank > Fights.RANK_MAX or rank:find("[%c|]") then
+		return nil
+	end
+	return rank
+end
+
+function Fights.honorKill(text, formats)
+	for _, format in ipairs(formats) do
+		local name = Fights.honorName(text, format)
+		if name then
+			return name, Fights.honorRank(text, format)
+		end
+	end
+	return nil
+end
+
+function Fights.spaced(name)
+	if type(name) ~= "string" or not name:find("-", 1, true) then
+		return nil
+	end
+	return (name:gsub("%-", " ", 1))
 end
 
 function Fights.summary(entry)

@@ -828,4 +828,80 @@ describe("Dex", function()
 			assert.is_nil(dex:playerCaught(nil, "Realm"))
 		end)
 	end)
+
+	describe("a player's richer record", function()
+		local function stab(extra)
+			local info = { name = "Stab", realm = "Realm", class = "ROGUE", race = "Orc", guild = "Knives", level = 40 }
+			for k, v in pairs(extra or {}) do
+				info[k] = v
+			end
+			return info
+		end
+
+		it("saves what was read with the claim", function()
+			dex:recordPlayer(stab({
+				sex = 3, raceToken = "Orc", faction = "Horde", guildRank = "Officer", honorLevel = 5,
+				honorTitle = "First Sergeant", title = "the Insane",
+			}), ctx())
+			local entry = db.players["Stab-Realm"]
+			assert.equal(3, entry.sex)
+			assert.equal("Orc", entry.raceToken)
+			assert.equal("Horde", entry.faction)
+			assert.equal("Officer", entry.guildRank)
+			assert.equal(5, entry.honorLevel)
+			assert.equal("First Sergeant", entry.honorTitle)
+			assert.equal("the Insane", entry.title)
+		end)
+
+		it("keeps a known value when a later claim could not read it", function()
+			local full = stab({ sex = 2, faction = "Horde", guildRank = "Officer", honorLevel = 5, honorTitle = "X" })
+			dex:recordPlayer(full, ctx())
+			dex:recordPlayer(stab(), ctx(nil, { time = 3000 }))
+			local entry = db.players["Stab-Realm"]
+			assert.equal(2, entry.sex)
+			assert.equal("Horde", entry.faction)
+			assert.equal("Officer", entry.guildRank)
+			assert.equal(5, entry.honorLevel)
+			assert.equal("X", entry.honorTitle)
+		end)
+
+		it("takes the latest readable value", function()
+			dex:recordPlayer(stab({ honorLevel = 5, honorTitle = "Old", guildRank = "Member" }), ctx())
+			dex:recordPlayer(stab({ honorLevel = 6, honorTitle = "New", guildRank = "Officer" }), ctx(nil, { time = 3000 }))
+			local entry = db.players["Stab-Realm"]
+			assert.equal(6, entry.honorLevel)
+			assert.equal("New", entry.honorTitle)
+			assert.equal("Officer", entry.guildRank)
+		end)
+
+		it("drops a rank that belongs to an older guild or honour level", function()
+			dex:recordPlayer(stab({ honorLevel = 5, honorTitle = "Old", guildRank = "Member" }), ctx())
+			dex:recordPlayer(stab({ honorLevel = 6, guild = "Daggers" }), ctx(nil, { time = 3000 }))
+			local entry = db.players["Stab-Realm"]
+			assert.equal(6, entry.honorLevel)
+			assert.is_nil(entry.honorTitle)
+			assert.equal("Daggers", entry.guild)
+			assert.is_nil(entry.guildRank)
+		end)
+
+		it("never saves a value of the wrong type", function()
+			local bad = stab({ sex = 1, raceToken = 7, faction = "", honorLevel = 2.5, title = "a|b", guildRank = {} })
+			dex:recordPlayer(bad, ctx())
+			local entry = db.players["Stab-Realm"]
+			for _, field in ipairs({ "sex", "raceToken", "faction", "honorLevel", "title", "guildRank" }) do
+				assert.is_nil(entry[field])
+			end
+		end)
+
+		it("cleans damaged values on load and leaves old saves alone", function()
+			db.players["Old-Realm"] = { name = "Old", count = 2, places = {} }
+			db.players["Bad-Realm"] = {
+				name = "Bad", count = 1, places = {}, sex = "female", honorLevel = -1, title = 5, deaths = "many",
+				died = -5, killRank = {}, faction = "Horde",
+			}
+			ns.Dex.new(db)
+			assert.same({ name = "Old", count = 2, places = {} }, db.players["Old-Realm"])
+			assert.same({ name = "Bad", count = 1, places = {}, faction = "Horde" }, db.players["Bad-Realm"])
+		end)
+	end)
 end)

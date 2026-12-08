@@ -477,9 +477,17 @@ function F.playerCard(d, fmt, classColors, classNames)
 	local firstLv = d.firstLevel and ("Lv " .. d.firstLevel) or nil
 	local lastLv = d.lastLevel and ("Lv " .. d.lastLevel) or nil
 	local lines = {}
-	if d.fights then
-		lines[1] = { text = "Fights", color = C.HEADER, right = F.fightsText(d.fights) }
+	local function line(label, value)
+		if value then
+			lines[#lines + 1] = { text = label, color = C.HEADER, right = value }
+		end
 	end
+	line("Rank", F.join({ d.rankTitle, d.rankLevel and ("rank " .. d.rankLevel) }, DOT, 2))
+	line("Title", d.title ~= d.rankTitle and d.title or nil)
+	line("Guild rank", d.guildRank)
+	line("Fights", d.fights and F.fightsText(d.fights))
+	line("Killing blows", F.countText(d.blows))
+	line("Killed you", F.countText(d.deaths))
 	for _, p in ipairs(d.places or {}) do
 		lines[#lines + 1] = {
 			text = p.zone,

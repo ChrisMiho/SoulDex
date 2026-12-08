@@ -379,6 +379,16 @@ function View.mobDetail(dex, name, place, whole)
 	}
 end
 
+local SEX = { [2] = "Male", [3] = "Female" }
+
+local function known(v)
+	return type(v) == "string" and v ~= "" and v or nil
+end
+
+local function times(v)
+	return type(v) == "number" and v >= 1 and math.floor(v) or nil
+end
+
 function View.playerDetail(dex, key)
 	local player = dex.db.players[key]
 	if not player then
@@ -389,6 +399,7 @@ function View.playerDetail(dex, key)
 		parts[#parts + 1] = "Lv " .. player.lastLevel
 	end
 	if player.race and player.race ~= "" then
+		parts[#parts + 1] = SEX[player.sex]
 		parts[#parts + 1] = player.race
 	end
 
@@ -417,6 +428,13 @@ function View.playerDetail(dex, key)
 		mastery = mastery(dex, player),
 		places = places,
 		fights = ns.Fights and ns.Fights.summary(player) or nil,
+		rankTitle = known(player.honorTitle) or known(player.killRank),
+		rankLevel = known(player.honorTitle) and times(player.honorLevel)
+			or (not known(player.killRank) and times(player.honorLevel)) or nil,
+		title = known(player.title),
+		guildRank = known(player.guild) and known(player.guildRank),
+		blows = times(player.blows),
+		deaths = times(player.deaths),
 	}
 end
 

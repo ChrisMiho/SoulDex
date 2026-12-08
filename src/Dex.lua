@@ -21,6 +21,27 @@ function Dex.mobName(key, entry)
 	return type(entry) == "table" and entry.name or key
 end
 
+local function text(v)
+	return type(v) == "string" and v ~= "" and #v <= 48 and not v:find("[%c|]") and v or nil
+end
+
+local function whole(v)
+	return type(v) == "number" and v >= 1 and v < 1000000000 and v == math.floor(v) and v or nil
+end
+
+local function stamp(v)
+	return type(v) == "number" and v == v and v > 0 and v < math.huge and v or nil
+end
+
+local PLAYER_EXTRA = {
+	sex = function(v)
+		return (v == 2 or v == 3) and v or nil
+	end,
+	raceToken = text, faction = text, guildRank = text, honorLevel = whole, honorTitle = text, title = text,
+}
+
+local PLAYER_KEPT = { killRank = text, deaths = whole, died = stamp }
+
 function Dex.new(db)
 	for _, key in ipairs({ "mobs", "places", "players", "raids", "milestones", "unknown", "instances" }) do
 		if type(db[key]) ~= "table" then
@@ -42,8 +63,15 @@ function Dex.new(db)
 						place.count = 0
 					end
 				end
-				if key == "players" and type(entry.count) ~= "number" then
-					entry.count = 0
+				if key == "players" then
+					if type(entry.count) ~= "number" then
+						entry.count = 0
+					end
+					for _, fields in ipairs({ PLAYER_EXTRA, PLAYER_KEPT }) do
+						for field, clean in pairs(fields) do
+							entry[field] = clean(entry[field])
+						end
+					end
 				end
 			elseif type(entry.count) ~= "number" then
 				entry.count = 0
@@ -256,7 +284,19 @@ function methods:recordPlayer(info, ctx)
 	end
 	entry.class = info.class or entry.class
 	entry.race = info.race or entry.race
+	if info.guild and info.guild ~= entry.guild then
+		entry.guildRank = nil
+	end
 	entry.guild = info.guild or entry.guild
+	if info.honorLevel and info.honorLevel ~= entry.honorLevel then
+		entry.honorTitle = nil
+	end
+	for field, clean in pairs(PLAYER_EXTRA) do
+		local v = clean(info[field])
+		if v ~= nil then
+			entry[field] = v
+		end
+	end
 	entry.lastLevel = info.level or entry.lastLevel
 	entry.count = entry.count + 1
 	entry.last = ctx.time

@@ -214,4 +214,82 @@ describe("Fights", function()
 			assert.is_nil(ns.Fights.summary(nil))
 		end)
 	end)
+
+	describe("killing blows", function()
+		it("counts on a sharded player's entry", function()
+			db.players["Stab-Forever"] = { name = "Stab", count = 1 }
+			local where, n = fights:blow("Stab-Forever", "Stab", 2000)
+			assert.equal("dex", where)
+			assert.equal(1, n)
+			fights:blow("Stab-Forever", "Stab", 2010)
+			assert.equal(2, db.players["Stab-Forever"].blows)
+			assert.is_nil(db.pendingFights["Stab-Forever"])
+		end)
+
+		it("holds one for an unsharded player and hands it over with the soul", function()
+			assert.equal("pending", (fights:blow("Stab-Forever", "Stab", 2000)))
+			assert.same({ name = "Stab", first = 2000, fights = 0, last = 2000, blows = 1 }, db.pendingFights["Stab-Forever"])
+			db.players["Stab-Forever"] = { name = "Stab", count = 1 }
+			fights:claimed("Stab-Forever")
+			assert.equal(1, db.players["Stab-Forever"].blows)
+			assert.is_nil(db.players["Stab-Forever"].fights)
+			assert.is_nil(db.pendingFights["Stab-Forever"])
+		end)
+
+		it("joins a fight already pending and keeps it alive", function()
+			fights:engage(stab(), 1000)
+			fights:close(1030)
+			fights:blow("Stab-Forever", "Stab", 1040)
+			local p = db.pendingFights["Stab-Forever"]
+			assert.equal(1, p.fights)
+			assert.equal(1, p.blows)
+			assert.equal(1040, p.last)
+		end)
+
+		it("forgets a held one after a day and cleans a damaged count", function()
+			fights:blow("Stab-Forever", "Stab", 2000)
+			db.pendingFights["Bad-Forever"] = { name = "Bad", fights = 1, last = 2000, blows = "x" }
+			ns.Fights.normalise(db, 2000 + 100)
+			assert.is_nil(db.pendingFights["Bad-Forever"].blows)
+			ns.Fights.normalise(db, 2000 + ns.Fights.TTL + 1)
+			assert.is_nil(db.pendingFights["Stab-Forever"])
+		end)
+	end)
+
+	describe("the honor line", function()
+		local FOREVER = "%s dies (Honorable Kill: %s). You gain %d Honor."
+		local NO_RANK = "%s dies (Honorable Kill). You gain %d Honor."
+
+		it("gives the victim's rank title when the line carries one", function()
+			local rank = ns.Fights.honorRank
+			assert.equal("Knight-Captain", rank("Stab dies (Honorable Kill: Knight-Captain). You gain 9 Honor.", FOREVER))
+			assert.equal("First Sergeant", rank("Ab-Cd dies (Honorable Kill: First Sergeant). You gain 9 Honor.", FOREVER))
+			assert.equal("Scout", rank("Stab dies, honorable kill Rank: Scout (Estimated Honor Points: 9)", HONOR))
+		end)
+
+		it("gives no rank from a line or format without one", function()
+			assert.is_nil(ns.Fights.honorRank("Stab dies (Honorable Kill). You gain 9 Honor.", NO_RANK))
+			assert.is_nil(ns.Fights.honorRank("Stab dies (Honorable Kill). You gain 9 Honor.", FOREVER))
+			assert.is_nil(ns.Fights.honorRank("Stab dies (Honorable Kill: ). You gain 9 Honor.", FOREVER))
+			assert.is_nil(ns.Fights.honorRank("Stab dies (Honorable Kill: a|b). You gain 9 Honor.", FOREVER))
+			assert.is_nil(ns.Fights.honorRank(nil, FOREVER))
+		end)
+
+		it("tries each of the game's formats in turn", function()
+			local name, rank = ns.Fights.honorKill("Stab dies (Honorable Kill: Scout). You gain 9 Honor.", { FOREVER, NO_RANK })
+			assert.equal("Stab", name)
+			assert.equal("Scout", rank)
+			name, rank = ns.Fights.honorKill("Stab dies (Honorable Kill). You gain 9 Honor.", { FOREVER, NO_RANK })
+			assert.equal("Stab", name)
+			assert.is_nil(rank)
+			assert.is_nil(ns.Fights.honorKill("You gain 9 Honor.", { FOREVER, NO_RANK }))
+			assert.is_nil(ns.Fights.honorKill("Stab dies (Honorable Kill). You gain 9 Honor.", {}))
+		end)
+
+		it("turns a dashed two-part name into the spaced one", function()
+			assert.equal("Stab Knives", ns.Fights.spaced("Stab-Knives"))
+			assert.is_nil(ns.Fights.spaced("Stab"))
+			assert.is_nil(ns.Fights.spaced(nil))
+		end)
+	end)
 end)

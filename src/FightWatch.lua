@@ -8,7 +8,7 @@ ns.onCatch = ns.onCatch or {}
 
 local EVENTS = {
 	"PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_TARGET_CHANGED", "PLAYER_DEAD", "PLAYER_LOGOUT",
-	"CHAT_MSG_COMBAT_HONOR_GAIN",
+	"CHAT_MSG_COMBAT_HONOR_GAIN", "PARTY_KILL",
 }
 local TARGET_EVENTS = { "UNIT_HEALTH", "UNIT_FLAGS" }
 local PLAYER_EVENTS = { "UNIT_SPELLCAST_SUCCEEDED" }
@@ -38,6 +38,13 @@ local function sameFaction()
 	local mine = C().call(UnitFactionGroup, "player")
 	local theirs = C().call(UnitFactionGroup, "target")
 	return C().plainString(mine) and C().plainString(theirs) and mine == theirs
+end
+
+local function known(key)
+	local db = ns.db
+	return fights:isLive(key) or fights.closed[key] ~= nil
+		or (db and type(db.players) == "table" and db.players[key] ~= nil)
+		or (db and type(db.pendingFights) == "table" and db.pendingFights[key] ~= nil)
 end
 
 function FightWatch.check(now, why)
@@ -89,16 +96,54 @@ function FightWatch.honor(text, now)
 	if not fights or not C().plainString(text) then
 		return nil
 	end
-	local name = ns.Fights.honorName(text, COMBATLOG_HONORGAIN)
+	local formats = {}
+	for _, format in ipairs({ COMBATLOG_HONORGAIN, COMBATLOG_HONORGAIN_NO_RANK }) do
+		if C().plainString(format) then
+			formats[#formats + 1] = format
+		end
+	end
+	local name, rank = ns.Fights.honorKill(text, formats)
 	if not name then
 		log("honor kill unread", {})
 		return nil
 	end
 	local realm = C().call(GetRealmName)
-	local key = ns.Fights.key(name, C().plainString(realm) and realm or nil)
+	realm = C().plainString(realm) and realm or nil
+	local key = ns.Fights.key(name, realm)
+	local spaced = ns.Fights.spaced(name)
+	if spaced and not known(key) and known(ns.Fights.key(spaced, realm)) then
+		key = ns.Fights.key(spaced, realm)
+	end
 	local how = fights:enemyDied(key, now)
-	log("honor kill", { who = key, how = how or "not fought" })
+	local entry = ns.db and type(ns.db.players) == "table" and ns.db.players[key]
+	if rank and type(entry) == "table" then
+		entry.killRank = rank
+	end
+	log("honor kill", { who = key, how = how or "not fought", rank = rank, sharded = type(entry) == "table" })
 	return how
+end
+
+function FightWatch.partyKill(attacker, target, now)
+	if not fights then
+		return nil
+	end
+	if not (C().plainString(attacker) and C().plainString(target)) then
+		log("killing blow unread", {})
+		return nil
+	end
+	local mine = C().call(UnitGUID, "player")
+	if not C().plainString(mine) or attacker ~= mine or not C().isPlayerGuid(target) then
+		return nil
+	end
+	local seen = ns.Foes and ns.Foes.seen:find(target)
+	if not seen then
+		log("killing blow: player never read", {})
+		return nil
+	end
+	local key = ns.Fights.key(seen.name, seen.realm)
+	local where, n = fights:blow(key, seen.name, now)
+	log("killing blow", { who = key, kept = where, blows = n })
+	return where
 end
 
 function FightWatch.died()
@@ -165,6 +210,9 @@ function FightWatch.start(db)
 	handlers.UNIT_FLAGS = health
 	handlers.CHAT_MSG_COMBAT_HONOR_GAIN = function(text)
 		FightWatch.honor(text, time())
+	end
+	handlers.PARTY_KILL = function(attacker, target)
+		FightWatch.partyKill(attacker, target, time())
 	end
 	handlers.PLAYER_DEAD = function()
 		FightWatch.died()

@@ -222,6 +222,46 @@ describe("View", function()
 			assert.equal(2, View.starCount(dex, dex.db.players["Bob-Realm"]))
 		end)
 
+		it("folds a known sex into the race line", function()
+			dex.db.players["Bob-Realm"].sex = 3
+			assert.equal("Lv 38 Female Orc", View.playerDetail(dex, "Bob-Realm").levelRace)
+			dex.db.players["Bob-Realm"].sex = 2
+			assert.equal("Lv 38 Male Orc", View.playerDetail(dex, "Bob-Realm").levelRace)
+			dex.db.players["Bob-Realm"].race = nil
+			assert.equal("Lv 38", View.playerDetail(dex, "Bob-Realm").levelRace)
+		end)
+
+		it("gives rank, title, guild rank, killing blows and deaths only when known", function()
+			local d = View.playerDetail(dex, "Bob-Realm")
+			for _, field in ipairs({ "rankTitle", "rankLevel", "title", "guildRank", "blows", "deaths" }) do
+				assert.is_nil(d[field])
+			end
+			local entry = dex.db.players["Bob-Realm"]
+			entry.honorLevel, entry.honorTitle, entry.title, entry.guildRank = 5, "First Sergeant", "the Insane", "Officer"
+			entry.blows, entry.deaths = 4, 2
+			d = View.playerDetail(dex, "Bob-Realm")
+			assert.equal("First Sergeant", d.rankTitle)
+			assert.equal(5, d.rankLevel)
+			assert.equal("the Insane", d.title)
+			assert.equal("Officer", d.guildRank)
+			assert.equal(4, d.blows)
+			assert.equal(2, d.deaths)
+		end)
+
+		it("falls back to the rank an honor kill named, without a level that may not match", function()
+			local entry = dex.db.players["Bob-Realm"]
+			entry.killRank, entry.honorLevel = "Scout", 5
+			local d = View.playerDetail(dex, "Bob-Realm")
+			assert.equal("Scout", d.rankTitle)
+			assert.is_nil(d.rankLevel)
+			entry.killRank = nil
+			d = View.playerDetail(dex, "Bob-Realm")
+			assert.is_nil(d.rankTitle)
+			assert.equal(5, d.rankLevel)
+			entry.guild, entry.guildRank = nil, "Officer"
+			assert.is_nil(View.playerDetail(dex, "Bob-Realm").guildRank)
+		end)
+
 		it("gives a player's fights once they have been fought", function()
 			local entry = dex.db.players["Bob-Realm"]
 			entry.fights, entry.wins, entry.fought = 3, 2, 500

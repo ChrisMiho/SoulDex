@@ -545,6 +545,34 @@ describe("UIFormat", function()
 		assert.equal("Duskwood", card.lines[2].text)
 	end)
 
+	it("lists what is known about a player above their fights, and nothing that is not", function()
+		local card = F.playerCard({
+			name = "Stab", places = { { zone = "Duskwood", count = 1 } },
+			rankTitle = "First Sergeant", rankLevel = 5, title = "the Insane", guildRank = "Officer",
+			fights = { fights = 7, wins = 4, losses = 2 }, blows = 3, deaths = 2,
+		}, os.date, nil, nil)
+		local got = {}
+		for i, l in ipairs(card.lines) do
+			got[i] = l.text .. " | " .. l.right
+		end
+		assert.same({
+			"Rank | First Sergeant \194\183 rank 5", "Title | the Insane", "Guild rank | Officer",
+			"Fights | \195\1517  4 won \194\183 2 lost", "Killing blows | \195\1513", "Killed you | \195\1512",
+			"Duskwood | \195\1511",
+		}, got)
+		assert.equal(F.COLORS.HEADER, card.lines[1].color)
+	end)
+
+	it("shows a rank with only a title or only a level, and a title once", function()
+		local card = F.playerCard({ name = "Stab", rankTitle = "Scout", title = "Scout", places = {} }, os.date, nil, nil)
+		assert.equal(1, #card.lines)
+		assert.equal("Scout", card.lines[1].right)
+		card = F.playerCard({ name = "Stab", rankLevel = 4, blows = 1, places = {} }, os.date, nil, nil)
+		assert.equal("rank 4", card.lines[1].right)
+		assert.equal("Killing blows", card.lines[2].text)
+		assert.equal(2, #card.lines)
+	end)
+
 	describe("milestone groups", function()
 		local items = {
 			{ id = "a", group = "Mobs", title = "First Harvest", text = "10 mobs", earned = 100, progress = 12, goal = 10 },

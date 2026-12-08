@@ -31,6 +31,7 @@ src\Points.lua
 src\Rarity.lua
 src\Ranks.lua
 src\Flavour.lua
+src\Foes.lua
 src\Dex.lua
 src\Fights.lua
 src\Milestones.lua
