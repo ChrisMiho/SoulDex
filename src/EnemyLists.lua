@@ -48,6 +48,24 @@ function EnemyLists.spyName(key)
 	return ns.BlackBook.cleanName((key:gsub("%-", " ", 1)))
 end
 
+local function bare(realm)
+	return (realm:gsub("[%s%-]", ""))
+end
+
+function EnemyLists.listName(name, realm)
+	if type(name) ~= "string" then
+		return nil
+	end
+	local head, tail = name:match("^(.-)%-(.*)$")
+	if head then
+		if type(realm) ~= "string" or realm == "" or bare(tail) ~= bare(realm) then
+			return nil
+		end
+		name = head
+	end
+	return ns.BlackBook.cleanName(name)
+end
+
 function EnemyLists.spyReason(reason)
 	reason = tbl(reason)
 	if not reason then
@@ -106,11 +124,11 @@ function EnemyLists.spy(db)
 	return capped(rows)
 end
 
-function EnemyLists.naughty(db)
+function EnemyLists.naughty(db, realm)
 	local rows = {}
 	local lists = tbl(db) and tbl(db.lists)
 	for _, entry in pairs(lists and tbl(lists.naughty) or {}) do
-		local name = tbl(entry) and entry.isEnemy == true and ns.BlackBook.cleanName(entry.name)
+		local name = tbl(entry) and entry.isEnemy == true and EnemyLists.listName(entry.name, realm)
 		if name then
 			local note = words(entry.note)
 			rows[#rows + 1] = {
@@ -122,11 +140,11 @@ function EnemyLists.naughty(db)
 	return capped(rows)
 end
 
-function EnemyLists.killOnSight(db)
+function EnemyLists.killOnSight(db, realm)
 	local rows = {}
 	for _, scope in pairs(tbl(db) and tbl(db.scopes) or {}) do
 		for _, entry in pairs(tbl(scope) and tbl(scope.entries) or {}) do
-			local name = tbl(entry) and ns.BlackBook.cleanName(entry.name)
+			local name = tbl(entry) and EnemyLists.listName(entry.name, realm)
 			if name then
 				local text = words(entry.reason)
 				rows[#rows + 1] = {
@@ -174,7 +192,11 @@ function EnemyLists.rows(id, now)
 				if type(db) ~= "table" then
 					return {}
 				end
-				return addon.read(db)
+				local realm = GetRealmName and GetRealmName()
+				if ns.Capture and not ns.Capture.plainString(realm) then
+					realm = nil
+				end
+				return addon.read(db, realm)
 			end)
 			rows = ok and type(rows) == "table" and rows or {}
 			cache[id] = { at = type(now) == "number" and now or 0, rows = rows }

@@ -511,6 +511,31 @@ describe("FightWatch", function()
 			assert.is_nil(next(db.killers))
 		end)
 
+		it("knows an old recap by its killing blow, not by its newest row", function()
+			local graze = blow({ timestamp = 90, overkill = -1, sourceGUID = "Creature-0-1-2-3-4-5" })
+			local old = { graze, blow({ timestamp = 77 }) }
+			world.recap = { events = old }
+			for _, hook in ipairs(ns.onLoaded) do
+				hook(db)
+			end
+			assert.equal(77, lastLog("recap baseline").stamp)
+			fire("PLAYER_TARGET_CHANGED")
+			die(nil, old)
+			while tick() do
+			end
+			assert.equal("stale recap", lastLog("recap read").why)
+			assert.is_nil(next(db.killers))
+		end)
+
+		it("names the killer when the recap is stamped by the PC's clock, minutes off the server's", function()
+			fire("PLAYER_TARGET_CHANGED")
+			world.epoch = world.server - 400
+			die(5, { blow({ timestamp = world.epoch - 1 }) })
+			tick()
+			assert.equal("named", lastLog("recap read").why)
+			assert.equal(1, db.killers["Stab-Forever"].count)
+		end)
+
 		it("takes a recap that shows up after it gave up as old news at the next death", function()
 			fire("PLAYER_TARGET_CHANGED")
 			die(nil, {})

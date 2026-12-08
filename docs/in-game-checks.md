@@ -582,6 +582,17 @@ Then SoulDex itself, diagnostic log on, in the open world:
   twice in a row to the same player (each death counted once; the second read may log
   `why=stale recap again=true` before `why=named`). After a `/reload` while dead, the
   log has `pvp recap baseline` and no `killed by`.
+- **The right blow.** Let two enemy players hit you, one early and one for the kill:
+  the `recap read` line's `row` is the row whose `overkill` is above 0 and the decision
+  is the player who landed it, never the earlier one. Die, resurrect, and die again to
+  someone else within a minute: the second death names the second killer. The line's
+  `died` and `diedLocal` are both shown; `why=old recap` on every death means neither
+  clock matches the recap's `stamp`.
+- **Titles.** A player whose name is the start of their title ("Sergeant Ser") shows the
+  whole title on their card, or none; never a cut word.
+- **Dashed list names.** With Naughty or Nice or Kill on Sight holding a name written
+  "Name-YourRealm", the suggestion is "Name"; a name with any other dash is not
+  suggested.
 - **Battleground.** Die and kill in a battleground: no `killed by`, no `killing blow`,
   no Lua error; `recap read` lines name nobody.
 

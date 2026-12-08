@@ -160,6 +160,10 @@ are in [in-game-checks.md](in-game-checks.md#pvp-fights).
   the open world.
 - `PARTY_KILL`: does it fire for your own killing blows on players, with readable
   GUIDs, in the open world? Does a pet's kill carry the pet's GUID (not counted)?
+- `C_DeathRecap.GetRecapLink` is called with no argument. If this client wants a recap
+  id passed in, the link is never read, the recap has no id, and "stale" rests on the
+  killing blow's `timestamp` alone. The probe's recap line shows whether an id comes
+  back.
 - `C_DeathRecap`: is the link id readable, how late do the rows arrive after
   `PLAYER_DEAD`, is `timestamp` clock time (seconds since 1970) or something else, what
   does `overkill` read on the killing row and on the others, and is `sourceFlags`
@@ -171,6 +175,9 @@ are in [in-game-checks.md](in-game-checks.md#pvp-fights).
 - `GetPlayerInfoByGUID` could name a killer SoulDex never read. It is logged by the
   probe only; if it answers with the full name in the open world, use it in
   `FightWatch` where `Foes.seen` has no row.
+- Long names in the Black Book's suggestion list: a 48-byte two-part name beside a
+  22-character reason has not been seen in the 366 px window. If the name is cut, cut
+  the reason shorter.
 - A Me-tab record for killing blows ("Most killing blows") was left out: the PvP view
   already has ten records and the tab must not scroll. Measure in game first.
 - The remembered-players list (`Foes.seen`) lives in memory only. Saving GUIDs with

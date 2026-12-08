@@ -1,4 +1,4 @@
-local STUBBED = { "SpyPerCharDB", "NaughtyOrNiceDB", "KillOnSightDB", "time" }
+local STUBBED = { "SpyPerCharDB", "NaughtyOrNiceDB", "KillOnSightDB", "time", "GetRealmName" }
 
 describe("EnemyLists", function()
 	local ns, E, B, saved, logs
@@ -19,6 +19,7 @@ describe("EnemyLists", function()
 		end
 		_G.SpyPerCharDB, _G.NaughtyOrNiceDB, _G.KillOnSightDB = nil, nil, nil
 		_G.time = function() return 1000 end
+		_G.GetRealmName = function() return "My Realm" end
 		ns = {}
 		LoadAddonFile("src/Friends.lua", ns)
 		LoadAddonFile("src/BlackBook.lua", ns)
@@ -129,6 +130,21 @@ describe("EnemyLists", function()
 			}, byName(rows))
 		end)
 
+		it("never cuts a dashed name down to another player's: only your own realm is dropped", function()
+			local rows = E.naughty({ lists = { naughty = {
+				k1 = { name = "Stab-Knives", isEnemy = true },
+				k2 = { name = "Gank-Other Realm", isEnemy = true },
+				k3 = { name = "Lurk-MyRealm", isEnemy = true },
+				k4 = { name = "Camp-My Realm", isEnemy = true },
+				k5 = { name = "Rat-", isEnemy = true },
+			} } }, "My Realm")
+			assert.same({
+				"Camp | Naughty or Nice list | nil | nil",
+				"Lurk | Naughty or Nice list | nil | nil",
+			}, byName(rows))
+			assert.same({}, E.naughty({ lists = { naughty = { k1 = { name = "Lurk-MyRealm", isEnemy = true } } } }))
+		end)
+
 		it("survives any shape", function()
 			assert.same({}, E.naughty(nil))
 			assert.same({}, E.naughty({ lists = 7 }))
@@ -154,6 +170,14 @@ describe("EnemyLists", function()
 				"Lurk | Kill on Sight list | 90 | DRUID",
 				"Stab Knives | KoS: camper | 70 | ROGUE",
 			}, byName(rows))
+		end)
+
+		it("never cuts a dashed name down to another player's: only your own realm is dropped", function()
+			local rows = E.killOnSight({ scopes = { a = { entries = {
+				["Player-1-01"] = { name = "Stab-Knives" },
+				["Player-1-02"] = { name = "Lurk-MyRealm" },
+			} } } }, "My Realm")
+			assert.same({ "Lurk | Kill on Sight list | nil | nil" }, byName(rows))
 		end)
 
 		it("survives any shape", function()
@@ -182,6 +206,20 @@ describe("EnemyLists", function()
 			local rows = B.suggestions(book, "Fel", { db = {} })
 			assert.same({ "Lurk", "Gank", "Stab Knives" }, { rows[1].name, rows[2].name, rows[3].name })
 			assert.equal("Spy: Kill on Sight", rows[3].reason)
+		end)
+
+		it("drops your own realm from a listed name and skips a name from any other", function()
+			_G.NaughtyOrNiceDB = { lists = { naughty = {
+				a = { name = "Gank-MyRealm", isEnemy = true, added = 600 },
+				b = { name = "Camp-Elsewhere", isEnemy = true, added = 700 },
+			} } }
+			_G.KillOnSightDB = { scopes = { s = { entries = { g = { name = "Lurk-My Realm", at = 500 } } } } }
+			local rows = B.suggestions(book, "Fel", { db = {} })
+			assert.same({ "Gank", "Lurk" }, { rows[1].name, rows[2].name })
+			assert.equal(2, #rows)
+			E.reset()
+			_G.GetRealmName = function() return nil end
+			assert.same({}, B.suggestions(book, "Fel", { db = {} }))
 		end)
 
 		it("shows a name once: your own killer first, then Spy's, then a list", function()

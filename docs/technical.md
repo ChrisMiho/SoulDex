@@ -421,9 +421,12 @@ and `UnitPVPName`.
   Blizzard's own inspect frame uses, `PVP_RANK_<4 + level>_<1 Alliance | 0 Horde>`
   (`_FEMALE` added for sex 3, falling back to the plain one), for levels 1 to 14 only
   and only with a readable faction. No key, no title; the level is still kept.
-- **PvP title:** `Foes.title` returns what `UnitPVPName` adds to the name: the full name
-  (or, failing that, the first part) is cut out and the rest trimmed. A PvP name equal
-  to the name, or one that does not contain it, gives nothing.
+- **PvP title:** `Foes.title` returns what `UnitPVPName` adds to the name. The name
+  (the full name, or failing that the first part) must be a whole word at the end of
+  the PvP name, or failing that at its start, with a space or comma beside it; the rest
+  is trimmed. A PvP name equal to the name, or one that holds the name anywhere else,
+  gives nothing: cutting the first match out of "Sergeant Ser" for a player named Ser
+  would save the title "geant Ser".
 - **Saving** (`Dex:recordPlayer`): a field is written only when `info` has it, so an
   unreadable read never erases a known value. Two exceptions keep pairs honest: a
   different readable guild clears `guildRank` unless the new rank was read too, and a
@@ -470,12 +473,18 @@ prev, died, me)` (pure) then names a killer or gives a reason. Every rule errs t
 naming nobody:
 
 - **No recap** (no API, no rows): nobody, try again.
-- **Which row:** the first row whose `overkill` is 0 or more, else row 1.
+- **Which row** (`Foes.killingRow`, the one pick used by the decision and by the
+  baseline): the first row whose `overkill` is above 0, as Blizzard's own recap window
+  tests it, else row 1. An `overkill` of 0 is an ordinary hit and never the killing
+  blow. A row that is hidden, or whose `overkill` is secret, before the pick is made
+  means the killing blow cannot be told from the others: nobody, try again.
 - **Stale:** the recap's id (the number in `GetRecapLink`'s `death:<id>`) or the row's
   `timestamp` equals the last one seen (`prev`): it is an earlier death's recap, which
   the game keeps showing until the new one arrives. Try again.
 - **Dated:** when `timestamp` is clock time (above 1,000,000,000), it must be within
-  30 s of the moment `PLAYER_DEAD` fired (`GetServerTime` when readable, else `time`),
+  30 s of the moment `PLAYER_DEAD` fired by either clock (`died` holds both
+  `GetServerTime`, when readable, and `time`: the recap may be stamped by the PC's
+  clock, and a PC more than 30 s off the server would otherwise never name anyone),
   or it is old. When it is not clock time, the recap must differ from a known `prev` by
   id or timestamp; with nothing to tell it apart ("cannot date the recap"), nobody.
 - **The source:** `hideCaster` true or secret: nobody. `sourceGUID` must be a plain
@@ -493,7 +502,9 @@ again; a final reason, a name, or the fourth try ends it. A client without `C_Ti
 gets one try at once. The recap consulted then becomes `prev`.
 
 **The baseline.** `prev` is also read at start-up and whenever the player is alive again
-(`PLAYER_ALIVE`, `PLAYER_UNGHOST`, not dead, no tries running). So a recap that was
+(`PLAYER_ALIVE`, `PLAYER_UNGHOST`, not dead, no tries running), from the same row
+`Foes.killingRow` picks for the decision, so the two timestamps compared are always the
+killing blow's. So a recap that was
 already there after a `/reload`, or one that arrived after SoulDex gave up, is known as
 old before the next death and can never be blamed on it. If that read is unreadable,
 `prev` is marked unknown and only a clock-time row can name anyone.
@@ -517,7 +528,8 @@ pending row and `count` on the killers row, so one death is never counted twice.
 undercount a mix of the two; that is the safe side.
 
 **Log.** Every read writes `pvp recap read` with the try, whether the API and table were
-readable, the recap id, row count, the row picked, its timestamp and the death's, the
+readable, the recap id, row count, the row picked, its timestamp and the death's by both
+clocks (`died`, `diedLocal`), the
 names of that row's secret fields, the short source GUID, flags and overkill, the
 decision (a `Name-Realm` or `nobody`), `why`, and whether it will try again. Also `recap
 baseline`, `killed by` (with `how=recap` or `read later`), `death skipped: not dead`,
@@ -758,6 +770,11 @@ nothing is ever written into another addon's table, and nothing read is stored i
   thousands of players. Log `book enemy list read` when an addon's row count changes.
 - Every name goes through `BlackBook.cleanName` (letters, at most one space, 48 bytes);
   a name that fails is skipped.
+- `cleanName` drops everything from the first dash as a realm. In Naughty or Nice and
+  Kill on Sight a name with a dash is therefore taken only when the part after the dash
+  is your own realm (`EnemyLists.listName`, compared without spaces and dashes;
+  `GetRealmName` unreadable: skipped). Anything else is skipped: it could be a two-part
+  name written with a dash, and its first part alone is a different player.
 
 | Addon | Global | Shape read | Rows |
 |-------|--------|------------|------|

@@ -224,10 +224,11 @@ local function baseline(why)
 	elseif recap.unreadable then
 		prev = { unknown = true }
 	else
-		local row = recap.rows[1]
+		local at = ns.Foes.killingRow(recap)
+		local row = at and recap.rows[at] or nil
 		local stamp = type(row) == "table" and row.timestamp or nil
 		prev = { id = recap.id, stamp = type(stamp) == "number" and stamp or nil }
-		if type(row) == "table" and (row.hidden or (row.secret and row.secret.timestamp)) and not recap.id then
+		if (not at or (type(row) == "table" and row.secret and row.secret.timestamp)) and not recap.id then
 			prev = { unknown = true }
 		end
 	end
@@ -301,7 +302,8 @@ function FightWatch.recap(seq, try)
 	local again = not killer and ns.Foes.retry(reason) and try < #RETRIES
 	log("recap read", {
 		try = try, api = recap ~= nil, tableUnreadable = recap and recap.unreadable or nil, id = detail.id,
-		rows = recap and #recap.rows or 0, row = detail.row, stamp = detail.stamp, died = death.died,
+		rows = recap and #recap.rows or 0, row = detail.row, stamp = detail.stamp,
+		died = death.died[1], diedLocal = death.died[2],
 		rowHidden = type(row) == "table" and row.hidden or nil, secret = secretFields(row),
 		source = detail.guid and ns.Log and ns.Log.shortGuid(detail.guid) or detail.guid,
 		flags = type(row) == "table" and row.sourceFlags or nil, overkill = type(row) == "table" and row.overkill or nil,
@@ -350,7 +352,7 @@ function FightWatch.death(now)
 		return nil
 	end
 	deathSeq = deathSeq + 1
-	death = { seq = deathSeq, died = clock(), at = now }
+	death = { seq = deathSeq, died = { clock(), time() }, at = now }
 	schedule(deathSeq, 1)
 	return deathSeq
 end

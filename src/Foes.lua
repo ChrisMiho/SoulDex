@@ -45,9 +45,24 @@ function Foes.rankKeys(level, faction, sex)
 	return key, sex == 3 and (key .. "_FEMALE") or nil
 end
 
-local function without(text, at, stop)
-	local rest = (text:sub(1, at - 1) .. " " .. text:sub(stop + 1)):gsub("^[%s,]+", ""):gsub("[%s,]+$", "")
-	return Foes.text(rest)
+local function trimmed(text)
+	return Foes.text((text:gsub("^[%s,]+", ""):gsub("[%s,]+$", "")))
+end
+
+local function before(pvpName, name)
+	local rest = pvpName:sub(1, -#name - 1)
+	if #name < #pvpName and pvpName:sub(-#name) == name and rest:match("[%s,]$") then
+		return rest
+	end
+	return nil
+end
+
+local function after(pvpName, name)
+	local rest = pvpName:sub(#name + 1)
+	if #name < #pvpName and pvpName:sub(1, #name) == name and rest:match("^[%s,]") then
+		return rest
+	end
+	return nil
 end
 
 function Foes.title(pvpName, fullName, firstName)
@@ -57,14 +72,19 @@ function Foes.title(pvpName, fullName, firstName)
 	if pvpName == fullName or pvpName == firstName then
 		return nil
 	end
-	local at, stop = pvpName:find(fullName, 1, true)
-	if not at and type(firstName) == "string" and firstName ~= "" then
-		at, stop = pvpName:find(firstName, 1, true)
+	local names = { fullName }
+	if type(firstName) == "string" and firstName ~= "" then
+		names[2] = firstName
 	end
-	if not at then
-		return nil
+	for _, cut in ipairs({ before, after }) do
+		for _, name in ipairs(names) do
+			local rest = cut(pvpName, name)
+			if rest then
+				return trimmed(rest)
+			end
+		end
 	end
-	return without(pvpName, at, stop)
+	return nil
 end
 
 local seenMethods = {}
@@ -139,6 +159,27 @@ local function hid(row, field)
 	return type(row.secret) == "table" and row.secret[field] == true
 end
 
+function Foes.killingRow(recap)
+	for i, row in ipairs(recap.rows) do
+		if type(row) ~= "table" or row.hidden or hid(row, "overkill") then
+			return nil, i
+		end
+		if number(row.overkill) and row.overkill > 0 then
+			return i
+		end
+	end
+	return 1
+end
+
+local function near(died, stamp)
+	for _, at in ipairs(type(died) == "table" and died or { died }) do
+		if number(at) and math.abs(at - stamp) <= Foes.RECAP_WINDOW then
+			return true
+		end
+	end
+	return false
+end
+
 function Foes.decide(recap, seen, prev, died, me)
 	local detail = {}
 	if type(recap) ~= "table" or type(recap.rows) ~= "table" or #recap.rows == 0 then
@@ -146,15 +187,9 @@ function Foes.decide(recap, seen, prev, died, me)
 	end
 	prev = type(prev) == "table" and prev or { unknown = true }
 	detail.id = Foes.whole(recap.id)
-	local at = 1
-	for i, row in ipairs(recap.rows) do
-		if type(row) == "table" and number(row.overkill) and row.overkill >= 0 then
-			at = i
-			break
-		end
-	end
-	local row = recap.rows[at]
-	detail.row = at
+	local at, blocked = Foes.killingRow(recap)
+	detail.row = at or blocked
+	local row = at and recap.rows[at]
 	if type(row) ~= "table" or row.hidden then
 		return nil, "row unreadable", detail
 	end
@@ -164,7 +199,7 @@ function Foes.decide(recap, seen, prev, died, me)
 		return nil, "stale recap", detail
 	end
 	if stamp and stamp > Foes.EPOCH_LIKE then
-		if not number(died) or math.abs(died - stamp) > Foes.RECAP_WINDOW then
+		if not near(died, stamp) then
 			return nil, "old recap", detail
 		end
 	elseif prev.unknown or not (detail.id or stamp) then
