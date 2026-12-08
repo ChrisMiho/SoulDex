@@ -1,4 +1,4 @@
-## 💜 SoulDex 1.11.0-alpha.2: The Black Book
+## 💜 SoulDex 1.11.0-alpha.3: The Black Book
 
 *A test build: nothing in it has been seen in game yet. Some names deserve to be written down.*
 
@@ -9,8 +9,9 @@
 - **Suggestions.** The players who killed you, plus your enemy lists in Spy, Naughty or Nice and Kill on Sight. Nothing is posted without your click.
 - **Richer player cards.** Honour rank, title, guild rank, killing blows and "Killed you", when the game lets SoulDex see them.
 - **Leaderboard views.** All, Mobs and PvP buttons on the Friends tab.
+- **Bounty hunters.** The Black Book ranks who has claimed the most bounties, and has one Post button: a typed name posts at once, your target asks first.
 - **Banked shards.** Soul Shards in the bank keep their names for as long as they stay there. Open the bank once after updating.
 
-**Install:** download `SoulDex-v1.11.0-alpha.2-forever.zip` below and unzip it into `Interface\AddOns`, replacing your old `SoulDex` folder. This build adds files, so quit the game fully and start it again.
+**Install:** download `SoulDex-v1.11.0-alpha.3-forever.zip` below and unzip it into `Interface\AddOns`, replacing your old `SoulDex` folder. This build adds files, so quit the game fully and start it again.
 
 *Write the name. The shard will do the rest.*
