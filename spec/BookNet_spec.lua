@@ -152,9 +152,9 @@ describe("BookNet", function()
 			assert.is_true(N.bookDue("group", false, 50, 350))
 		end)
 
-		it("whispers the book to an asker when it changed, or every 15 minutes, never an empty first one", function()
+		it("whispers the book to an asker once a session even when empty, when it changed, or every 15 minutes", function()
 			local N = ns.BookNet
-			assert.is_false(N.whisperDue(nil, 0, 100, 0))
+			assert.is_true(N.whisperDue(nil, 0, 100, 0))
 			assert.is_true(N.whisperDue(nil, 0, 100, 2))
 			assert.is_false(N.whisperDue({ rev = 3, at = 100 }, 3, 500, 2))
 			assert.is_true(N.whisperDue({ rev = 3, at = 100 }, 4, 101, 0))
@@ -174,6 +174,19 @@ describe("BookNet", function()
 				assert.is_true(delay >= 1 and delay <= 5)
 			end
 			assert.equal(1, N.gossipDelay(nil))
+		end)
+
+		it("spreads the answers to a newcomer over ten seconds by name", function()
+			local N = ns.BookNet
+			assert.equal(N.newcomerDelay("Fel"), N.newcomerDelay("Fel"))
+			local seen = {}
+			for _, name in ipairs({ "Fel", "Bob", "Zed", "Abe", "Forgot Shards", "Vex", "Mal", "Kor" }) do
+				local delay = N.newcomerDelay(name)
+				assert.is_true(delay >= 0 and delay <= 10)
+				seen[delay] = true
+			end
+			assert.is_truthy(next(seen, next(seen)))
+			assert.equal(0, N.newcomerDelay(nil))
 		end)
 
 		it("trusts a claim on a bounty it knows, on the sender's own, or on a friend's; never a new one of yours", function()
@@ -382,6 +395,52 @@ describe("BookNet", function()
 			hear("B\t1\nx\tStabby\t5\t\t\t0")
 			assert.is_truthy(db.blackBook.list["Bob:5"])
 			assert.equal(1, #printed)
+		end)
+
+		it("refuses rows posted or claimed more than 10 minutes in the future", function()
+			local db = start()
+			hear(bookOf({
+				{ id = 5, target = "Stabby", posted = T + 5000 },
+				{ id = 6, target = "Gank", posted = T - 5000, claimedBy = "Zed", claimedAt = T + 5000 },
+			}))
+			assert.same({}, db.blackBook.list)
+			assert.same({}, printed)
+			assert.same({}, bounties)
+		end)
+
+		it("says several fresh claims from one book in one line", function()
+			local db = start()
+			hear(bookOf({
+				{ id = 5, target = "Stabby", posted = T - 5000, claimedBy = "Zed", claimedAt = T - 30 },
+				{ id = 6, target = "Gank", posted = T - 5000, claimedBy = "Zed", claimedAt = T - 20 },
+				{ id = 7, target = "Camper", posted = T - 5000, claimedBy = "Abe", claimedAt = T - 10 },
+				{ id = 8, target = "Rat", posted = T - 9000, claimedBy = "Abe", claimedAt = T - 7000 },
+			}))
+			assert.same({ "3 of Bob's bounties were claimed." }, printed)
+			assert.equal(3, #bounties)
+			assert.is_true(db.blackBook.list["Bob:8"].told)
+			hear(bookOf({
+				{ id = 9, target = "Lurk", posted = T - 5000, claimedBy = "Zed", claimedAt = T - 30 },
+			}))
+			assert.equal("Bounty claimed: Zed took the soul of Lurk.", printed[2])
+		end)
+
+		it("replaces a row that disagrees with the poster's own, and does not gossip about it", function()
+			local db = start()
+			hear(Comm.encodeClaim({
+				id = 5, poster = "Bob", target = "Wrong", posted = T - 5000, claimedBy = "Zed", claimedAt = T - 4000,
+			}), "GUILD", "Zed-Realm")
+			db.friends.Bob = db.friends.Bob or {}
+			hear(Comm.encodeClaim({
+				id = 5, poster = "Bob", target = "Wrong", posted = T - 5000, claimedBy = "Zed", claimedAt = T - 4000,
+			}), "GUILD", "Zed-Realm")
+			assert.equal("Wrong", db.blackBook.list["Bob:5"].target)
+			clock = clock + 400
+			hear(bookOf({ { id = 5, target = "Stabby", posted = T - 5000 } }))
+			assert.equal("Stabby", db.blackBook.list["Bob:5"].target)
+			assert.is_nil(db.blackBook.list["Bob:5"].claimedBy)
+			runTimers()
+			assert.equal(0, #kinds("C"))
 		end)
 
 		it("withdraws what the poster no longer lists", function()
@@ -632,6 +691,32 @@ describe("BookNet", function()
 			assert.equal(1, #bounties)
 		end)
 
+		it("ignores a claim dated more than 10 minutes in the future", function()
+			local db = start()
+			hear(bookOf({ { id = 5, target = "Stabby", posted = T - 5000 } }))
+			hear(claimText("Zed", T + 700), "GUILD", "Zed-Realm")
+			assert.is_nil(db.blackBook.list["Bob:5"].claimedBy)
+			hear(Comm.encodeClaim({
+				id = 9, poster = "Bob", target = "Rat", posted = T + 700, claimedBy = "Zed", claimedAt = T + 800,
+			}), "GUILD", "Bob-Realm")
+			assert.is_nil(db.blackBook.list["Bob:9"])
+			assert.same({}, printed)
+			assert.same({}, bounties)
+		end)
+
+		it("ignores a claim that names you as the claimer: you know your own claims", function()
+			local db = start()
+			hear(bookOf({ { id = 5, target = "Stabby", posted = T - 5000 } }))
+			hear(claimText("Fel", T - 5), "GUILD", "Zed-Realm")
+			assert.is_nil(db.blackBook.list["Bob:5"].claimedBy)
+			hear(Comm.encodeClaim({
+				id = 9, poster = "Bob", target = "Rat", posted = T - 5000, claimedBy = "Fel", claimedAt = T - 5,
+			}), "GUILD", "Bob-Realm")
+			assert.is_nil(db.blackBook.list["Bob:9"])
+			assert.same({}, printed)
+			assert.same({}, bounties)
+		end)
+
 		it("ignores a damaged claim", function()
 			local db = start()
 			hear(bookOf({ { id = 5, target = "Stabby", posted = T - 5000 } }))
@@ -690,6 +775,49 @@ describe("BookNet", function()
 			assert.equal(2, #kinds("C"))
 		end)
 
+		it("answers a poster who comes back soon after your claim", function()
+			start()
+			hear(bookOf({ { id = 5, target = "Stabby", posted = T - 5000 } }))
+			claimed("Stabby")
+			runTimers()
+			sent = {}
+			clock = clock + 30
+			hear(bookOf({ { id = 5, target = "Stabby", posted = T - 5000 } }))
+			runTimers()
+			assert.equal(1, #kinds("C"))
+		end)
+
+		it("answers a poster who comes back soon after a claim you only heard", function()
+			start()
+			hear(bookOf({ { id = 5, target = "Stabby", posted = T - 5000 } }))
+			hear(Comm.encodeClaim({
+				id = 5, poster = "Bob", target = "Stabby", posted = T - 5000, claimedBy = "Zed", claimedAt = T - 5,
+			}), "GUILD", "Zed-Realm")
+			clock = clock + 5
+			hear(bookOf({ { id = 5, target = "Stabby", posted = T - 5000 } }))
+			runTimers()
+			assert.equal(0, #kinds("C"))
+			clock = clock + 25
+			hear(bookOf({ { id = 5, target = "Stabby", posted = T - 5000 } }))
+			runTimers()
+			assert.equal(1, #kinds("C"))
+		end)
+
+		it("a claim heard does not shorten the wait after your own gossip", function()
+			claimedBook()
+			hear(bookOf({ { id = 5, target = "Stabby", posted = T - 5000 } }))
+			runTimers()
+			assert.equal(1, #kinds("C"))
+			clock = clock + 10
+			hear(Comm.encodeClaim({
+				id = 5, poster = "Bob", target = "Stabby", posted = T - 5000, claimedBy = "Fel", claimedAt = T,
+			}), "GUILD", "Zed-Realm")
+			clock = clock + 30
+			hear(bookOf({ { id = 5, target = "Stabby", posted = T - 5000 } }))
+			runTimers()
+			assert.equal(1, #kinds("C"))
+		end)
+
 		it("stays quiet when someone else answered first, or chat locked meanwhile", function()
 			claimedBook()
 			hear(bookOf({ { id = 5, target = "Stabby", posted = T - 5000 } }))
@@ -724,10 +852,19 @@ describe("BookNet", function()
 			assert.equal(2, #kinds("B", "WHISPER"))
 		end)
 
-		it("is not whispered while you have nothing to list, nor during a chat lock", function()
+		it("is whispered once even when empty, so a withdrawal made before a relog still arrives", function()
 			start()
 			hear(Comm.encodeRequest("Q"), "WHISPER", "Zed-Realm")
-			assert.equal(0, #kinds("B"))
+			local books = kinds("B", "WHISPER")
+			assert.equal(1, #books)
+			assert.equal("B\t1", books[1].text)
+			clock = clock + 60
+			hear(Comm.encodeRequest("Q"), "WHISPER", "Zed-Realm")
+			assert.equal(1, #kinds("B", "WHISPER"))
+		end)
+
+		it("is not whispered during a chat lock", function()
+			start()
 			ns.BookNet.post("Stabby")
 			sent = {}
 			chatLock = true
@@ -738,16 +875,35 @@ describe("BookNet", function()
 	end)
 
 	describe("with the summary broadcast", function()
-		it("goes out at login, and to a newcomer", function()
+		it("goes out at login, and to a newcomer a few seconds later", function()
 			start()
+			ns.BookNet.post("Stabby")
+			clock = clock + 100
 			onEvent(nil, "PLAYER_ENTERING_WORLD")
 			runTimers()
 			assert.equal(1, #kinds("S", "GUILD"))
+			assert.equal(2, #kinds("B", "GUILD"))
+			clock = clock + 100
+			hear(Comm.encodeSummary({ score = 1, mobs = 1, players = 0, raids = 0 }), "GUILD", "New-Realm")
+			assert.equal(2, #kinds("S", "GUILD"))
+			assert.equal(2, #kinds("B", "GUILD"))
+			assert.equal(1, #timers)
+			assert.equal(ns.BookNet.newcomerDelay("Fel"), timers[1].delay)
+			runTimers()
+			assert.equal(3, #kinds("B", "GUILD"))
+		end)
+
+		it("does not answer a newcomer with an empty book", function()
+			start()
+			onEvent(nil, "PLAYER_ENTERING_WORLD")
+			runTimers()
 			assert.equal(1, #kinds("B", "GUILD"))
 			assert.equal("B\t1", kinds("B")[1].text)
 			clock = clock + 100
 			hear(Comm.encodeSummary({ score = 1, mobs = 1, players = 0, raids = 0 }), "GUILD", "New-Realm")
-			assert.equal(2, #kinds("B", "GUILD"))
+			runTimers()
+			assert.equal(2, #kinds("S", "GUILD"))
+			assert.equal(1, #kinds("B", "GUILD"))
 		end)
 
 		it("not with every heartbeat", function()

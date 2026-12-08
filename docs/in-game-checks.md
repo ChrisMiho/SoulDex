@@ -471,6 +471,15 @@ Two warlocks, A and B, on this build, same guild or group, each with an enemy pl
 - **Offline poster.** A posts E and logs out. B claims E. A logs in: within about a
   minute A sees the line "..., as you asked." once and the bounty under CLAIMED. A
   `/reload`s: no second line.
+- **Quick return.** A posts E and logs out. B claims E; A logs back in within a minute
+  or two: A still gets the "..., as you asked." line (B's log has `gossip`).
+- **Withdrawn before a relog.** C is an added friend outside the guild and group. A
+  posts E, C sees it, C logs out, A withdraws E and `/reload`s. C logs in: within about
+  a minute E's bounty is gone from C's board (A's log has `book whispered` with
+  `rows=0`).
+- **Newcomer.** With bounties posted, a guild warlock logs in: A's log shows one
+  `book sent why="newcomer"` up to 10 seconds after their `recv`. With an empty Black
+  Book it shows none.
 - **Login sync.** B has several old bounties. A third warlock logs in: the bounties
   appear, with no chat lines for the old ones.
 - **Limit.** Post 15 names: "15 / 15"; a 16th says "Your Black Book is full: 15 open

@@ -15,6 +15,8 @@ local GROUP_GAP = 300
 local WHISPER_GAP = 900
 local GOSSIP_GAP = 300
 local GOSSIP_SPREAD = 5
+local HEARD_GAP = GOSSIP_SPREAD + 1
+local NEWCOMER_SPREAD = 10
 local OWED_MAX = 50
 
 local ALWAYS = { login = true, newcomer = true, change = true }
@@ -26,19 +28,27 @@ function BookNet.bookDue(why, dirty, last, now)
 	return now - last >= (why == "group" and GROUP_GAP or BOOK_HEARTBEAT)
 end
 
-function BookNet.whisperDue(sent, rev, now, rows)
+function BookNet.whisperDue(sent, rev, now)
 	if not sent then
-		return rows > 0
+		return true
 	end
 	return sent.rev ~= rev or now - sent.at >= WHISPER_GAP
 end
 
-function BookNet.gossipDelay(name)
+local function nameSum(name)
 	local sum = 0
 	for i = 1, #(name or "") do
 		sum = sum + name:byte(i)
 	end
-	return 1 + sum % GOSSIP_SPREAD
+	return sum
+end
+
+function BookNet.gossipDelay(name)
+	return 1 + nameSum(name) % GOSSIP_SPREAD
+end
+
+function BookNet.newcomerDelay(name)
+	return nameSum(name) % (NEWCOMER_SPREAD + 1)
 end
 
 function BookNet.trusts(claim, sender, me, friends, known)
@@ -55,6 +65,7 @@ local state = {
 	dirty = false,
 	lastBook = nil,
 	queued = false,
+	answering = false,
 	rev = 0,
 	whispered = {},
 	gossiped = {},
@@ -173,6 +184,13 @@ local function oweClaim(bounty)
 	state.owed[key] = bounty
 end
 
+local function quiet(key, seconds)
+	local stamp = GetTime() - GOSSIP_GAP + seconds
+	if not state.gossiped[key] or state.gossiped[key] < stamp then
+		state.gossiped[key] = stamp
+	end
+end
+
 local function sendClaim(bounty)
 	local msg = Comm.encodeClaim(bounty)
 	if not msg then
@@ -188,7 +206,7 @@ local function sendClaim(bounty)
 		return
 	end
 	state.owed[key] = nil
-	state.gossiped[key] = GetTime()
+	quiet(key, HEARD_GAP)
 	local function sent(_, done, total, result)
 		if Net.sendOutcome(done, total, result) == "failed" then
 			oweClaim(bounty)
@@ -236,16 +254,19 @@ local function gossip(bounty, distribution, target)
 	end)
 end
 
-local function learned(bounty, wasOpen)
+local function news(bounty, wasOpen)
 	if bounty.told then
-		return
+		return false
 	end
 	bounty.told = true
-	local mine = me()
-	if not (wasOpen or now() - bounty.claimedAt <= B.FRESH) or bounty.claimedBy == mine then
+	return (wasOpen or math.abs(now() - bounty.claimedAt) <= B.FRESH) and bounty.claimedBy ~= me()
+end
+
+local function learned(bounty, wasOpen)
+	if not news(bounty, wasOpen) then
 		return
 	end
-	local role = V.role(bounty, mine)
+	local role = V.role(bounty, me())
 	if chatOn() then
 		ns.Print(V.claimedLine(bounty, role))
 	end
@@ -257,14 +278,14 @@ local function onBook(name, target, rows, distribution)
 	if not store then
 		return
 	end
-	local result = B.mergeBook(store, name, rows)
+	local result = B.mergeBook(store, name, rows, now())
 	if not result then
 		log("merge", { from = name, result = "refused" })
 		return
 	end
 	log("merge", {
 		from = name, via = distribution, rows = #rows, added = #result.added, claimed = #result.claimed,
-		withdrawn = result.withdrawn, stale = #result.stale, ignored = result.ignored,
+		withdrawn = result.withdrawn, stale = #result.stale, ignored = result.ignored, replaced = result.replaced,
 	})
 	local at, fresh = now(), {}
 	for _, bounty in ipairs(result.added) do
@@ -275,8 +296,17 @@ local function onBook(name, target, rows, distribution)
 	if #fresh > 0 and chatOn() then
 		ns.Print(V.friendPosted(fresh))
 	end
+	local told = {}
 	for _, item in ipairs(result.claimed) do
-		learned(item.bounty, item.wasOpen)
+		if news(item.bounty, item.wasOpen) then
+			told[#told + 1] = item.bounty
+		end
+	end
+	if #told > 0 and chatOn() then
+		ns.Print(#told == 1 and V.claimedLine(told[1], V.role(told[1], me())) or V.friendsClaimed(told))
+	end
+	for _, bounty in ipairs(told) do
+		fire(bounty, V.role(bounty, me()))
 	end
 	for _, bounty in ipairs(result.stale) do
 		gossip(bounty, distribution, target)
@@ -300,6 +330,20 @@ local function onClaim(name, _, claim, distribution)
 	local key = B.key(claim.poster, claim.id)
 	local known = store.list[key] ~= nil
 	local via = claim.claimedBy == name and "claim" or "gossip"
+	if B.ahead(claim, now()) then
+		log("claim heard", { from = name, via = via, on = distribution, result = "from the future", poster = claim.poster })
+		return
+	end
+	if claim.claimedBy == mine then
+		local own = known and store.list[key].claimedBy == mine
+		if own then
+			quiet(key, HEARD_GAP)
+		end
+		log("claim heard", {
+			from = name, via = via, on = distribution, result = own and "known" or "not your claim", poster = claim.poster,
+		})
+		return
+	end
 	if not BookNet.trusts(claim, name, mine, ns.db.friends or {}, known) then
 		log("claim heard", { from = name, via = via, on = distribution, result = "not trusted", poster = claim.poster })
 		return
@@ -311,7 +355,7 @@ local function onClaim(name, _, claim, distribution)
 	if not how then
 		return
 	end
-	state.gossiped[key] = GetTime()
+	quiet(key, HEARD_GAP)
 	if how == "claimed" then
 		learned(bounty, wasOpen)
 		B.retain(store, mine)
@@ -457,7 +501,7 @@ end
 
 local function start(db)
 	db.blackBook = B.normalise(db.blackBook)
-	state.dirty, state.lastBook, state.queued, state.rev = false, nil, false, 0
+	state.dirty, state.lastBook, state.queued, state.answering, state.rev = false, nil, false, false, 0
 	state.whispered, state.gossiped, state.owed = {}, {}, {}
 	tidy(db)
 	local open, total = 0, 0
@@ -470,7 +514,17 @@ local function start(db)
 	Net.handle("B", onBook)
 	Net.handle("C", onClaim)
 	table.insert(Net.hooks.announce, function(why)
-		if BookNet.bookDue(why, state.dirty, state.lastBook, GetTime()) then
+		if why == "newcomer" then
+			local mine = me()
+			if state.answering or not mine or #B.ownRows(db.blackBook, mine, now()) == 0 then
+				return
+			end
+			state.answering = true
+			C_Timer.After(BookNet.newcomerDelay(mine), function()
+				state.answering = false
+				requestBook(why)
+			end)
+		elseif BookNet.bookDue(why, state.dirty, state.lastBook, GetTime()) then
 			requestBook(why)
 		end
 	end)
@@ -495,7 +549,7 @@ local function start(db)
 		end
 		local rows = B.ownRows(db.blackBook, mine, now())
 		local clock = GetTime()
-		if not BookNet.whisperDue(state.whispered[name], state.rev, clock, #rows) then
+		if not BookNet.whisperDue(state.whispered[name], state.rev, clock) then
 			return
 		end
 		state.whispered[name] = { rev = state.rev, at = clock }

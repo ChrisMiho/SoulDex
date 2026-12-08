@@ -129,7 +129,8 @@ row once the Me tab carries a browsed friend's name. It uses the Friends tab's s
   Book.", "<Poster> added N names to the Black Book.", "Bounty claimed: you took the soul
   of <name>, wanted by <poster>." (or "wanted by A and B.", "wanted by N warlocks.",
   "your own bounty."), "Bounty claimed: <claimer> took the soul of <name>.", "Bounty
-  claimed: <claimer> took the soul of <name>, as you asked.", "You already have a bounty
+  claimed: <claimer> took the soul of <name>, as you asked.", "N of <Poster>'s bounties
+  were claimed.", "You already have a bounty
   on <name>.", "You can't put a bounty on yourself.", "That isn't a character name.",
   "Your Black Book is full: 15 open bounties. Withdraw one first.", "Target an enemy
   player whose name you can read first."

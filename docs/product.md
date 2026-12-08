@@ -450,7 +450,8 @@ browsing a friend's dex it is still your own board.
   - "Bounty claimed: <claimer> took the soul of <name>." when a friend does, and
     "..., as you asked." when the bounty was yours. Once per bounty; a claim you only
     learn of later is announced if you knew the bounty as open, or the claim is under
-    10 minutes old.
+    10 minutes old. Several such claims arriving in one friend's book print one line:
+    "N of <Poster>'s bounties were claimed."
   - The switch **Black Book messages in chat** (on by default) silences the lines about
     what friends posted and claimed. Your own post, withdrawal and claim always print.
 - **Who sees what.** Only warlocks send and are listed. Your bounties go to your guild

@@ -10,6 +10,7 @@ BlackBook.REASON_MAX = 40
 BlackBook.NAME_MAX = 48
 BlackBook.SHARE_CLAIMED = 14 * 86400
 BlackBook.FRESH = 600
+BlackBook.AHEAD = 600
 BlackBook.MAX_ID = 999999999
 BlackBook.MAX_SUGGESTIONS = 50
 BlackBook.OWN = 3
@@ -24,7 +25,7 @@ function BlackBook.cleanName(text)
 	if type(text) ~= "string" then
 		return nil
 	end
-	text = text:match("^%s*(.-)%s*$"):gsub("%-.*$", ""):gsub(" +", " ")
+	text = text:gsub("%-.*$", ""):match("^%s*(.-)%s*$"):gsub(" +", " ")
 	if text == "" or #text > BlackBook.NAME_MAX or not text:match("^[%a\128-\255 ]+$") then
 		return nil
 	end
@@ -239,6 +240,15 @@ function BlackBook.claim(book, target, claimer, now)
 	return out
 end
 
+function BlackBook.ahead(row, now)
+	if type(now) ~= "number" or type(row) ~= "table" then
+		return false
+	end
+	local limit = now + BlackBook.AHEAD
+	return (type(row.posted) == "number" and row.posted > limit)
+		or (type(row.claimedAt) == "number" and row.claimedAt > limit)
+end
+
 local function earlier(at, by, b)
 	return at < b.claimedAt or (at == b.claimedAt and by < b.claimedBy)
 end
@@ -272,36 +282,55 @@ function BlackBook.applyClaim(book, claim, allowNew)
 	return "known", b, false
 end
 
-function BlackBook.mergeBook(book, poster, rows)
+function BlackBook.mergeBook(book, poster, rows, now)
 	poster = cleanName(poster)
 	if not poster or type(rows) ~= "table" then
 		return nil
 	end
-	local result = { added = {}, claimed = {}, stale = {}, withdrawn = 0, ignored = 0 }
+	local result = { added = {}, claimed = {}, stale = {}, withdrawn = 0, ignored = 0, replaced = 0 }
 	local clean, seen = {}, {}
 	for _, row in ipairs(rows) do
 		local c = cleanRow(row, poster)
 		if c and not seen[c.id] then
 			seen[c.id] = true
 			c.told, c.class = nil, nil
-			clean[#clean + 1] = c
+			if BlackBook.ahead(c, now) then
+				result.ignored = result.ignored + 1
+			else
+				clean[#clean + 1] = c
+			end
 		end
 	end
 	table.sort(clean, function(a, b)
 		return a.id < b.id
 	end)
+	local trophies = {}
+	for _, c in ipairs(clean) do
+		if c.claimedBy ~= nil then
+			trophies[#trophies + 1] = c
+		end
+	end
+	table.sort(trophies, function(a, b)
+		if a.claimedAt ~= b.claimedAt then
+			return a.claimedAt > b.claimedAt
+		end
+		return a.id > b.id
+	end)
+	local late = {}
+	for i = BlackBook.MAX_TROPHIES + 1, #trophies do
+		late[trophies[i]] = true
+	end
 	local listed, open = {}, 0
 	for _, c in ipairs(clean) do
-		local accepted = true
+		local accepted = not late[c]
 		if c.claimedBy == nil then
 			open = open + 1
-			if open > BlackBook.MAX_OPEN then
-				accepted = false
-				result.ignored = result.ignored + 1
-			end
+			accepted = open <= BlackBook.MAX_OPEN
 		end
 		if accepted then
 			listed[c.id] = c
+		else
+			result.ignored = result.ignored + 1
 		end
 	end
 	local gone = {}
@@ -324,6 +353,17 @@ function BlackBook.mergeBook(book, poster, rows)
 					result.claimed[#result.claimed + 1] = { bounty = c, wasOpen = false }
 				else
 					result.added[#result.added + 1] = c
+				end
+			elseif b.target ~= c.target or b.posted ~= c.posted then
+				book.list[key] = c
+				result.replaced = result.replaced + 1
+				if c.claimedBy == nil then
+					result.added[#result.added + 1] = c
+				else
+					if b.claimedBy == c.claimedBy and b.claimedAt == c.claimedAt then
+						c.told = b.told
+					end
+					result.claimed[#result.claimed + 1] = { bounty = c, wasOpen = false }
 				end
 			elseif c.claimedBy == nil then
 				if b.claimedBy ~= nil then

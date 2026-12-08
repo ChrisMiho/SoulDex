@@ -25,6 +25,13 @@ describe("BlackBook", function()
 			assert.equal("\195\137lise", B.cleanName("\195\169LISE"))
 		end)
 
+		it("drops the realm before trimming, so a space before the dash leaves no trailing space", function()
+			assert.equal("Stabby", B.cleanName("Stabby -Realm"))
+			assert.equal("Stabby", B.cleanName(" stabby - Realm "))
+			assert.equal("Forgot Shards", B.cleanName("forgot shards -Realm"))
+			assert.is_nil(B.cleanName(" -Realm"))
+		end)
+
 		it("refuses anything that is not a plain character name", function()
 			for _, bad in ipairs({ "", "  ", "a|cff", "two more words", "Bob2", "a\tb", "a\nb", "{rt8}", "x:y", 42,
 				string.rep("a", 49) }) do
@@ -329,6 +336,65 @@ describe("BlackBook", function()
 			}, T + 10)
 			assert.equal(1, #result.added)
 			assert.equal(1, count(book.list))
+		end)
+
+		it("refuses rows posted or claimed more than 10 minutes ahead of now", function()
+			local result = B.mergeBook(book, "Bob", {
+				row(5, "Stabby", T + 500),
+				row(6, "Gank", T + 700),
+				row(7, "Camper", T - 50, { claimedBy = "Zed", claimedAt = T + 600 }),
+				row(8, "Rat", T - 50, { claimedBy = "Zed", claimedAt = T + 601 }),
+			}, T)
+			assert.equal(1, #result.added)
+			assert.equal(1, #result.claimed)
+			assert.equal(2, result.ignored)
+			assert.is_truthy(book.list[B.key("Bob", 5)])
+			assert.is_nil(book.list[B.key("Bob", 6)])
+			assert.is_truthy(book.list[B.key("Bob", 7)])
+			assert.is_nil(book.list[B.key("Bob", 8)])
+			assert.is_true(B.ahead({ posted = T + 601 }, T))
+			assert.is_true(B.ahead({ posted = T, claimedAt = T + 601 }, T))
+			assert.is_false(B.ahead({ posted = T + 600, claimedAt = T + 600 }, T))
+			assert.is_false(B.ahead({ posted = T + 9000 }, nil))
+		end)
+
+		it("takes only the newest 100 claimed rows of one book", function()
+			local rows = {}
+			for i = 1, 130 do
+				rows[#rows + 1] = row(i, "Stabby", T - 9000, { claimedBy = "Zed", claimedAt = T - 5000 + i })
+			end
+			local result = B.mergeBook(book, "Bob", rows, T)
+			assert.equal(100, #result.claimed)
+			assert.equal(30, result.ignored)
+			assert.equal(100, count(book.list))
+			assert.is_nil(book.list[B.key("Bob", 30)])
+			assert.is_truthy(book.list[B.key("Bob", 31)])
+		end)
+
+		it("the poster's own row replaces a local row that disagrees on the name or the posting time", function()
+			B.applyClaim(book, {
+				id = 5, poster = "Bob", target = "Wrong", posted = T - 100, claimedBy = "Zed", claimedAt = T - 50,
+			}, true)
+			B.applyClaim(book, {
+				id = 6, poster = "Bob", target = "Gank", posted = T - 100, claimedBy = "Zed", claimedAt = T - 50,
+			}, true)
+			local result = B.mergeBook(book, "Bob", {
+				row(5, "Stabby", T - 100),
+				row(6, "Gank", T - 200, { claimedBy = "Abe", claimedAt = T - 20 }),
+			}, T)
+			assert.same({}, result.stale)
+			assert.same({ id = 5, target = "Stabby", poster = "Bob", posted = T - 100 }, book.list[B.key("Bob", 5)])
+			assert.same({ book.list[B.key("Bob", 5)] }, result.added)
+			assert.same({ id = 6, target = "Gank", poster = "Bob", posted = T - 200, claimedBy = "Abe", claimedAt = T - 20 },
+				book.list[B.key("Bob", 6)])
+			assert.equal(1, #result.claimed)
+			local again = B.mergeBook(book, "Bob", {
+				row(5, "Stabby", T - 100),
+				row(6, "Gank", T - 200, { claimedBy = "Abe", claimedAt = T - 20 }),
+			}, T)
+			assert.same({}, again.stale)
+			assert.same({}, again.added)
+			assert.same({}, again.claimed)
 		end)
 
 		it("never merges a book without a poster", function()

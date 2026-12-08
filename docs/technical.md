@@ -98,7 +98,7 @@ Several game files also expose pure helpers for tests (e.g. `Capture.npcID`,
   `"poster"` (someone else claimed a bounty you posted) or `"witness"` (someone else
   claimed someone else's). It fires once per bounty per client, at the moment the claim
   is made or first heard, and only for a claim that is news: one you knew as open, or
-  one under 10 minutes old. The "Black Book messages in chat" switch does not silence
+  one claimed within 10 minutes of now. The "Black Book messages in chat" switch does not silence
   it. `Capture.onBounty` listens (added when `Capture.lua` loads) and shows the bounty
   popup: see "The bounty popup" under Popup effects.
 - `Net.hooks` (`announce(why)`, `unlocked()`, `tick()`, `answered(name, target)`) and
@@ -628,17 +628,28 @@ Every `send` and `sent` log line carries `locked`; a held broadcast logs
   name and a 16th open bounty. `withdraw` removes your own open bounty. `claim(book,
   name, claimer, now)` marks every open bounty on that name whose `posted` is earlier
   than `now`.
-- `mergeBook(book, poster, rows)` applies a poster's whole book: an open bounty of
+- `mergeBook(book, poster, rows, now)` applies a poster's whole book: an open bounty of
   theirs that the book no longer lists is removed (withdrawn); only the 15 oldest open
-  rows are taken (the limit is enforced on both ends); a claim in the book is applied;
-  a bounty known here as claimed stays claimed whatever the book says (reported as
-  `stale`, which starts gossip); their trophies the book no longer lists stay.
+  rows and the 100 most recently claimed rows are taken (the limits are enforced on both
+  ends, so one book can never push more than a full trophy list); a claim in the book is
+  applied; a bounty known here as claimed stays claimed whatever the book says (reported
+  as `stale`, which starts gossip); their trophies the book no longer lists stay.
+- The poster is the authority on their own bounty: when a row of their book disagrees
+  with the row held here on `target` or `posted` (a row first learned from someone
+  else's `C`), the book's row replaces it, claimed or open. Otherwise such a row would
+  be answered with gossip at every book, for ever.
+- `BlackBook.ahead(row, now)`: a `posted` or `claimedAt` more than 10 minutes
+  (`BlackBook.AHEAD`) after the receiver's `now` is refused, in a book row and in a
+  `C`. `retain` keeps the newest trophies, so a row dated in the future would otherwise
+  push real ones out and count as fresh news.
 - Two claims on one bounty: the earlier `claimedAt` wins, ties go to the claimer whose
   name sorts first, so every client settles on the same one whatever order they arrive.
 - `retain` keeps 100 trophies, dropping the oldest of other people's claims before any
   of your own. `dropStrangers` removes open bounties whose poster is not in
   `db.friends` (at load and on the one-minute tick); a book from that poster brings
   them back if they are listed again.
+- `cleanName` cuts the realm (everything from the first dash) before it trims, so
+  "Name -Realm" is "Name" and never a name with a trailing space.
 - Every row read from saved data or the wire goes through one check (`cleanRow`): a
   whole id from 1 to 999,999,999, plain names (letters and at most one space, 48 bytes),
   a positive `posted`, a claim only as claimer plus a time later than `posted`, and a
@@ -682,17 +693,25 @@ for whispers.
 
 | What | When |
 |------|------|
-| Book to guild and group | at once on a post or withdrawal, at most every 30 s (a throttled one waits); with the summary at login and when a newcomer is heard; with a group change at most every 300 s; otherwise every 900 s |
-| Book by whisper | after a `Q` answer, when the book changed since that asker last got it or 900 s passed; never a first empty one |
+| Book to guild and group | at once on a post or withdrawal, at most every 30 s (a throttled one waits); with the summary at login; 0 to 10 s after a newcomer's summary (`BookNet.newcomerDelay`, by your own name, so a guild's answers spread out), and only when the book has rows; with a group change at most every 300 s; otherwise every 900 s |
+| Book by whisper | after a `Q` answer: the first time that asker asks this session, even when the book is empty; after that when the book changed since they last got it or 900 s passed |
 | Claim | at once to guild and group, and by whisper to each added friend heard in the last 10 minutes |
-| Gossip | a `C` on the channel a stale book came in on, 1 to 5 s later (by the sender's name, so answers spread out), at most once per bounty per 300 s, and not if a `C` for that bounty was heard meanwhile |
+| Gossip | a `C` on the channel a stale book came in on, 1 to 5 s later (by the sender's name, so answers spread out), at most once per bounty per 300 s counted from this client's own gossip, and not within 6 s of a `C` for that bounty sent or heard here |
 
 - `Capture.chatLocked` is checked before every send. A book held or refused stays
   `dirty` and goes out on the unlock events and the tick; a claim held or refused is
   kept (up to 50) and sent the same way. Owed claims live in memory: after a reload a
   claim of someone else's bounty reaches the poster through gossip instead.
 - **Gossip** is how an offline poster learns of a claim: their next book lists the
-  bounty as open, and everyone who knows better answers with the claim.
+  bounty as open, and everyone who knows better answers with the claim. Only gossip
+  this client sent itself starts the 300 s wait. A claim it sent or merely heard holds
+  gossip back for 6 s (just over the 5 s spread, enough to let one answer stand for
+  all): a poster who logs in a minute after the claim still gets an answer.
+- The first whispered book of a session goes out even when empty, because the asker may
+  still hold a bounty that was withdrawn before a relog, and an empty book is the only
+  thing that removes it. An empty book is not sent to a newcomer on the guild channel:
+  with every client answering every login that is most of the guild's Black Book
+  traffic, and the 900 s heartbeat carries the same news.
 
 ### Trust
 
@@ -700,8 +719,11 @@ These are friends, so the rule is simple. A `B` is the sender's own book: the po
 the sender, never a field. A `C` is taken from any accepted sender, whether they name
 themselves as the claimer (a claim) or someone else (gossip), when the bounty is known
 here, or its poster is the sender or someone in `db.friends`. A claim on a bounty of
-your own that you don't hold (withdrawn, or lost with the saved data) is ignored. The
-claimed time must be later than the posting time. A false claim can therefore only come
+your own that you don't hold (withdrawn, or lost with the saved data) is ignored. So is
+a `C` that names you as the claimer: you know your own claims, and nobody else can make
+a trophy yours (one that repeats a claim you hold only holds gossip back). The
+claimed time must be later than the posting time, and neither time more than 10 minutes
+ahead of this client's clock. A false claim can therefore only come
 from a friend, and the earliest-claim rule keeps every client on the same answer.
 
 ### After a claim
@@ -710,7 +732,10 @@ from a friend, and the earliest-claim rule keeps every client on the same answer
 `Friends.normalise`, claims the matching open bounties, prints one line, sends a `C` for
 each, and runs `ns.onBounty` as `"claimer"`. A claim heard from someone else prints one
 line and runs the hook as `"poster"` or `"witness"`, once (`told`), and only when it is
-news (see Hooks). `Capture` turns the hook into the bounty popup and its sound (see
+news (see Hooks). Several claims that are news in one book print one line together
+(`BookView.friendsClaimed`), as several fresh posts do; the hook still runs for each
+(a book comes only from its poster and your own messages are dropped, so these are
+always `"witness"`). `Capture` turns the hook into the bounty popup and its sound (see
 "The bounty popup" under Popup effects). Log category `book`: `start`, `post`, `post target`, `withdraw`, `book
 sent`, `book held`, `book refused`, `book whispered`, `merge` (with what changed),
 `claim`, `claim sent`, `claim owed`, `claim heard` (with `via` claim or gossip and a

@@ -57,6 +57,10 @@ function V.claimedLine(b, role)
 	return text .. "."
 end
 
+function V.friendsClaimed(bounties)
+	return #bounties .. " of " .. bounties[1].poster .. "'s bounties were claimed."
+end
+
 function V.youClaimed(bounties, me)
 	local posters = {}
 	for _, b in ipairs(bounties) do
