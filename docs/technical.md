@@ -99,7 +99,8 @@ Several game files also expose pure helpers for tests (e.g. `Capture.npcID`,
   claimed someone else's). It fires once per bounty per client, at the moment the claim
   is made or first heard, and only for a claim that is news: one you knew as open, or
   one under 10 minutes old. The "Black Book messages in chat" switch does not silence
-  it. Nothing listens to it yet; it is there for a claim animation.
+  it. `Capture.onBounty` listens (added when `Capture.lua` loads) and shows the bounty
+  popup: see "The bounty popup" under Popup effects.
 - `Net.hooks` (`announce(why)`, `unlocked()`, `tick()`, `answered(name, target)`) and
   `Net.handle(kind, fn)` let another game file ride on Friends' sending rules without
   editing `Net`: `BookNet` is the only user. Each hook runs under `pcall`.
@@ -361,7 +362,8 @@ neither lands on that frame. The popup frames are built when the world first loa
 when the popup is switched on), and the claim sound is played and stopped at once then,
 behind the loading screen, because the game reads a sound file from disk on first play
 and stalls that frame. Skipped when the sound is off or `StopSound` is missing (it would
-be heard). Only the usual chime is preloaded.
+be heard). Only the usual chime is preloaded: the two bounty sounds are rare, and a
+preload that the game failed to stop would sound a horn at every login.
 
 **Guild announcements** wait in `db.announceQueue` while chat is locked
 (`InChatMessagingLockdown`, `IsEncounterInProgress`, or a secret answer from either) or
@@ -708,7 +710,8 @@ from a friend, and the earliest-claim rule keeps every client on the same answer
 `Friends.normalise`, claims the matching open bounties, prints one line, sends a `C` for
 each, and runs `ns.onBounty` as `"claimer"`. A claim heard from someone else prints one
 line and runs the hook as `"poster"` or `"witness"`, once (`told`), and only when it is
-news (see Hooks). Log category `book`: `start`, `post`, `post target`, `withdraw`, `book
+news (see Hooks). `Capture` turns the hook into the bounty popup and its sound (see
+"The bounty popup" under Popup effects). Log category `book`: `start`, `post`, `post target`, `withdraw`, `book
 sent`, `book held`, `book refused`, `book whispered`, `merge` (with what changed),
 `claim`, `claim sent`, `claim owed`, `claim heard` (with `via` claim or gossip and a
 `result`), `gossip`, `bounty hook`, `tidy`. `Net` logs the `send`, `sent` and `recv`
@@ -807,7 +810,7 @@ space: 330 × 54, origin top-left, y downward, the emblem's centre at (31, 27).
 arrival at one rank: the common fields (`kind`, `rank`, `emblemIn`, `open`, `openTime`,
 `done`) and only the parts that arrival has (`tile`, `linear`, `edge`, `embers`,
 `innerGlow`, `glowSize`, `sparks`, `ring`, `wash`, `tracer`, `arcs` with `turn` and
-`arcAlpha`). Each `ToastFx.…At` function answers nil for a plan without its part, so
+`arcAlpha`, and the bounty plan's `seal`, `echo`, `rain` and `hold`). Each `ToastFx.…At` function answers nil for a plan without its part, so
 `ToastDraw.update` draws every part for every plan and hides a part on nil; neither
 `ToastDraw` nor `Toast` looks at `plan.kind`. `Toast.state().arrival` reports it.
 
@@ -840,7 +843,9 @@ arrival at one rank: the common fields (`kind`, `rank`, `emblemIn`, `open`, `ope
 - `holder.clip`: a child frame at the same level as `front` that clips its children to
   the bar's 330 × 54. It holds the parts that must stay inside the bar: the ring (which
   grows to about 260 px across around the emblem), the two sparks (one sits at the bar's
-  right end), the two tracers and the arcs.
+  right end), the two tracers, the arcs and the second ring (`echo`).
+- The seal is a texture on `front`, above the lights, so it is not clipped while it
+  drops onto the emblem from three times its size.
 - Embers, motes, the rank 7+ inside-edge glow and the wash are on `body` below its text,
   so they are clipped with it.
 
@@ -872,8 +877,26 @@ arrival at one rank: the common fields (`kind`, `rank`, `emblemIn`, `open`, `ope
   count)`; the rest are hidden. They keep turning through the hold and fade with the
   popup's alpha, and are hidden when the popup hides.
 
-**Textures** are made once per popup (32 lights with 32 heads, 24 embers and 16 motes,
-the most any rank needs, plus the sparks, ring, wash, tracers and arcs) and reused; each
+- Second ring (`ringAt(plan, t, 2)`): one more tinted `ring.tga` on `holder.clip`, drawn
+  like the first from the plan's `echo` (`{ at, time }`). `ringAt(plan, t)` and
+  `ringAt(plan, t, 1)` read `plan.ring`; a ring's own `time` replaces the usual 0.7 s.
+- Seal (`sealAt`): one tinted `seal.tga` on `front`, centred on the emblem, drawn
+  `size × 64 / 56` px across like the ring (the file's outer circle has the ring's
+  radius). `plan.seal` is `{ at, drop, from, size, rest, pulse }`. From `at - drop` to
+  `at` it shrinks from `from × size` to `size` (as the square of the share of the drop
+  gone) while its alpha rises from 0 to 1. After `at` the size stays and the alpha
+  settles from 1 to `rest` over 0.6 s, with `pulse × sin(2π × since / 1.6)` added
+  (scaled in over the same 0.6 s). It is shown until the popup hides.
+- A wash's own `time` replaces the usual 0.6 s (`plan.wash.time`).
+- Falling embers (`plan.rain = { count, from, over }`): `ToastFx.embers` adds `count`
+  embers after the edge's, each born at a random moment in `from` to `from + over`, at
+  y = -4 and a random x from 8 to 322, falling 40 to 64 px and drifting up to 6 px
+  either way over 0.9 to 1.5 s. They use the ember textures, on `body`, so the bar clips
+  them.
+- `ToastFx.holdTime(plan)` is the hold: the plan's `hold`, or 4 s.
+
+**Textures** are made once per popup (32 lights with 32 heads, 40 embers and 16 motes,
+the most any plan needs, plus the sparks, two rings, seal, wash, tracers and arcs) and reused; each
 start hides them all first, and the per-frame drawing creates no tables. They are white
 files in `art/fx/` drawn with `ADD` blending and tinted with `SetVertexColor` in the
 popup's title colour (`Toast.accent`'s second value: the soul's colour, the theme's
@@ -894,7 +917,9 @@ beyond the bar's right end, before the bar has unrolled. A Vortex light takes 0.
 0.5 s and starts between 0.25 and `open - 0.1 - time`, so every one has landed by
 `open - 0.1`, when the rank 4+ flare starts. `ring.tga` is a thin circle and `arc.tga`
 one arc of the same circle, about 100 degrees, centred on the top, so rotating it about
-its centre sweeps the arc round the circle.
+its centre sweeps the arc round the circle. `seal.tga` is the same circle with a second
+one inside it (radius 92 of 256), eight studs between the two, and eight thorns pointing
+in from the inner circle; nothing is drawn inside radius 60, so the emblem shows through.
 `edge.tga` is cropped to columns 19 to 45, a core about 5 columns wide, so the tinted bar
 is drawn 26/5 times the plan's edge width; an untinted crop of columns 30 to 38 (8/5
 times the width) lies on it as the white core. The inside-edge glow uses the same file
@@ -950,6 +975,69 @@ never run. When the diagnostic log is on, the reason is written once as
 `pop popup effects fell back` with `err=`, through `ns.log`, the logger `Capture` uses;
 `Capture`'s `pop popup shown` line includes `Toast.state()` and so `failed` as well.
 Nothing goes to chat.
+
+### The bounty popup
+
+`ToastFx.bounty(role)` builds the bounty plan (`kind = "bounty"`): the claimer's for any
+role but `"poster"`, a lighter one for `"poster"`. It takes no rank and no setting, so it
+is the same for every player; `plan.rank` is fixed at 8 only because the lights' sizes
+are computed from it. It is not in `ToastFx.ARRIVALS`, so it can't be chosen or saved as
+an Arrival and `ToastFx.plan` never returns it. It is made of Capture's parts (lights
+from beyond the bar's right end, the glow and flare behind the bare emblem, the bar
+unrolling behind an edge that sheds embers, the inside-edge glow for the claimer) plus a
+spark and a ring at the stamp, the long wash, and the three parts only it has: the seal,
+the second ring and the falling embers. Times, sizes and counts are in
+[look-and-feel.md](look-and-feel.md#the-popups); in the plan the stamp is `seal.at`
+(0.9 claimer, 0.7 poster), `open = stamp + 0.05`, `openTime = 0.4`, `done = stamp +
+0.45`, and every light has landed by the stamp. `hold` is 5.5 (claimer) or 4.
+
+`Toast.showBounty(card, emblem, rank)` shows it on the new-soul popup's frame (`card` is
+`{ role, bounties, me, result, color }`; `rank` only sets how many motes drift). It
+fills the texts from `Toast.bountyTitle`, `Toast.bountySub` and `Toast.bountyPoints`,
+colours the bar with `Toast.BOUNTY` (`ff2d46`), hides the "PTS" label when the claim
+earned nothing (`Toast.show` shows it again), and always starts the bounty plan from
+`t = 0`, whatever `db.settings.arrival` is and whatever is on screen. The fallback is
+the one above: a refusal or an error leaves a plain popup with the bounty's words and
+colour on the plain timeline (4 s hold) and the reason in `Toast.state().failed`.
+`Toast.state()` also reports `bounty` and `waiting`.
+
+**Who gets it** (`Capture.onBounty`, on `ns.onBounty`):
+
+- `"claimer"` during a recorded claim. `afterCatch` sets a `claim` table while it runs
+  the `onCatch` hooks; `BookNet`'s hook claims the bounties and fires `onBounty` for
+  each inside that call, and `Capture.onBounty` collects them in `claim.bounties`. The
+  popup closure that runs one frame later (the one a first claim or a star already had;
+  a repeat claim gets one when bounties were collected) then calls the bounty popup
+  **instead of** `Toast.show`, passing the claim's `result` so the points and the
+  " · Soul #N" or " · N stars" tail ride on it. One soul's bounties make one popup. All
+  three callers of `afterCatch` go through this, so a held soul named late gets its
+  bounty popup when the name arrives.
+- `"claimer"` outside a recorded claim (nothing does this today) is collected for one
+  frame and shown as one popup with no points.
+- `"poster"` shows at once: it comes from a Friends message, not from a bag scan.
+- `"witness"` does nothing.
+
+**With the other popups.** The rank-up popup is a separate frame and is shown beside the
+bounty popup exactly as beside a new-soul popup. While a bounty popup is on screen
+(`run.bounty`), `Toast.show` without `fresh` does not replace it: it stores its
+arguments in `run.waiting` (only the last call's) and returns; when the bounty popup
+hides, `Toast` shows the waiting soul, with the player's arrival since nothing is on
+screen then. Its sound has already played at the claim. Another `Toast.showBounty`, or a
+sample (`fresh`), replaces a bounty popup at once and restarts from `t = 0`; a waiting
+soul keeps waiting through a second bounty popup and is dropped by a sample.
+
+**Switches and sounds.** The popup follows `db.settings.popup` and the sound
+`db.settings.sound`, like the new-soul popup; `bookChat` only governs chat lines. A
+separate switch was not added: the options panel is full and a player who wants no
+popups wants none. `Capture.bountySound(role)` is `SOUNDKIT.PVP_THROUGH_QUEUE` (kit 8459
+when the table lacks it) for the claimer and `SOUNDKIT.IG_QUEST_LIST_COMPLETE` (kit 878)
+for the poster, played with `PlaySound` under `pcall`. For the claimer it replaces the
+claim's own chime; a rank-up's fanfare is played as well. The popup and the sound are
+protected separately, so a popup error still leaves the sound.
+
+`Options.testBounty(quiet)` (the Look tab's **Test bounty** and `/souldex test bounty`)
+calls `Toast.showBounty` with a sample card and plays the claimer's sound; it touches
+neither the dex nor the Black Book.
 
 ## Raid data
 
@@ -1048,6 +1136,11 @@ then counts that kind only.
 `scripts/art/emblem.html` (`?theme=<id>` recolours it) by `scripts/art/render.sh`
 (Chrome and Python 3 with Pillow). `spec/Art_spec.lua` checks every rank has a 64 × 64
 32-bit TGA in every theme. A new rank needs its emblems.
+
+`art/fx/*.tga` (glow, light, edge, ring, arc, seal) are the popup's effect textures,
+rendered by the same script from `scripts/art/fx.html` (`?fx=<name>`): white with only
+the alpha varying, 64 × 64, so the game tints and adds them. `spec/Art_spec.lua` checks
+each one, and that the ring, the arc and the seal leave the centre empty.
 
 `art/gear.tga`, the options cog in the title bar, is rendered by the same script from
 `scripts/art/gear.html`: white on transparent, so `UIList.tint` colours it with the

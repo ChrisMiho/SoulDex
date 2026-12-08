@@ -239,11 +239,75 @@ restart; `/reload` is enough otherwise). With the diagnostic log on, the log aft
 - Arrival back to Plain, motes off: the popup looks as it did before arrivals existed, at
   60%, 100% and 160% popup size, in the same place and with the band of light.
 
+### The bounty popup
+
+Fully restart the game first: `art/fx/seal.tga` is a new file.
+
+- `/souldex test bounty` and the Look tab's "Test bounty": a blood-red popup "BOUNTY
+  CLAIMED", "Stabby" in the rogue's yellow, "Posted by Morwen · Soul #N", "+10" over
+  "PTS", your rank emblem. Nothing is added to the dex or the Black Book, and nothing is
+  sent.
+- The arrival, in order: the bare emblem; red lights fly into it from the right; a red
+  glow swells behind it; a thorned ring (the seal) drops onto the emblem from large to
+  small; the emblem flares white and two rings burst from it, the second just behind the
+  first; the bar unrolls left to right behind a bright red edge that sheds embers, and
+  washes red for about two seconds while staying see-through. Then embers fall from the
+  bar's top edge through the hold and the seal stays on the emblem, slowly brightening and
+  dimming. The name is readable for about 5.5 seconds.
+- The seal: a ring with thorns pointing inward, the emblem visible through its middle,
+  not a solid square (a green or white square is a missing texture), centred on the
+  emblem and no wider than the bar is tall once it has landed.
+- The rings and the white flare are cut cleanly at the bar's top and bottom borders; the
+  wash is never an opaque block; the falling embers pass behind the text.
+- It sounds a horn (the battleground-queue horn), once, and not the usual chime. With
+  New-soul sound off it is silent. Note if the sound is missing, different or too loud.
+- Arrival on Plain, then on each other arrival, and `/souldex test 1` beforehand for
+  comparison: the bounty sample is the same every time, on a rank-1 character too.
+- Popup size 60%, 100% and 160%: nothing is misplaced or cut off, and the seal sits on
+  the emblem at each.
+- Each of the four themes: the bounty popup is the same red in all of them, readable on
+  each theme's background, and clearly not the Ember theme's own orange-red.
+- Drifting motes on: motes rise in red as well.
+- `/souldex test bounty` twice in quick succession: the second starts the arrival again
+  from the bare emblem with nothing left over. `/souldex test` right after `/souldex
+  test bounty`: the elite sample replaces it at once and no seal or red wash stays.
+- **A real claim, new soul.** A friend posts a bounty on an enemy player you have never
+  claimed; drain them for a shard. One chat line "Bounty claimed: you took the soul
+  of ...", then one popup: "BOUNTY CLAIMED", the name in class colour, "Posted by
+  <friend> · Soul #N", the points on the right. No "PLAYER SOUL CLAIMED" popup, no
+  usual chime: the horn.
+- **A real claim, soul already yours.** The same on a player already in your dex: the
+  popup reads "Posted by <friend>" with no "Soul #N", and shows the day's points if the
+  claim earned any, or no points and no "PTS" at all.
+- **Your own bounty.** Post one yourself and claim it: "Your own bounty".
+- **Several.** Two friends post the same name; one shard: one popup, "2 bounties".
+- **With a rank-up.** A bounty claim that ranks you up: "RANK UP" shows under the bounty
+  popup at once, and both the horn and the level-up fanfare are heard.
+- **Then a soul.** Claim a new mob soul within a few seconds of a bounty popup: the
+  bounty popup stays; when it has faded the mob's popup appears. Its chime played at the
+  claim.
+- **Named late.** A bounty target drained where names are hidden (a battleground): the
+  bounty popup comes when the soul gets its name, not before; none if it stays Unknown.
+- **As the poster.** A friend claims a bounty you posted while you are online: "YOUR
+  BOUNTY CLAIMED", the name, "Claimed by <friend>", no points, a shorter arrival (a few
+  lights, the seal, one ring) and the quest-complete sound. Offline at the time: the
+  same at your next login, once; a `/reload` does not repeat it.
+- **As a witness.** A friend claims another friend's bounty: the chat line only.
+- **Switches.** New-soul popup off: no bounty popup for claimer or poster, the sound
+  still plays. New-soul sound off: the popup with no sound. Black Book messages in chat
+  off: the poster's popup still shows.
+- **Client fallback.** If a bounty sample shows as a plain red popup that slides in:
+  turn the diagnostic log on, show it again, and read `pop popup effects fell back` and
+  its `err=`. The words and the red colour must still be right.
+- With the log on, a real claim writes `pop bounty popup asked for` (with `role=`) and
+  `pop bounty popup shown`.
+
 ## Options
 
 - `/souldex options` or the gear: the panel opens on the Game tab with nine switches,
   then "Reset window". The Look tab holds the Theme row, a POPUP group (Arrival and
-  Drifting motes), SIZE with two rows, then "Test popup". The panel is the same size on
+  Drifting motes), SIZE with two rows, then "Test popup" and "Test bounty" side by side
+  with both labels fitting their buttons. The panel is the same size on
   both tabs, the tab strip sits clear of the first row under it, and the switches' (i)
   icons are where they have always been. Nothing overlaps or is cut off; clicking a SIZE
   row or a button never ticks a switch. The game's Settings page (Options > AddOns >

@@ -421,8 +421,10 @@ browsing a friend's dex it is still your own board.
   (a Soul Shard from them), at a time after the bounty was posted. Any friend can claim
   it, the poster too. One soul claims every open bounty on that name, whoever posted
   them. A kill without a shard claims nothing.
-- **After a claim** the bounty moves to **CLAIMED** as a trophy with who took the soul
-  and when. The 100 newest trophies are kept; when older ones go, other people's go
+- **After a claim** the warlock who took the soul gets the bounty popup "BOUNTY CLAIMED"
+  and the poster gets "YOUR BOUNTY CLAIMED" (see "Popups and sounds"); everyone else
+  gets the chat line only. The bounty moves to **CLAIMED** as a trophy with who took the
+  soul and when. The 100 newest trophies are kept; when older ones go, other people's go
   before the ones you claimed. The same name can be posted again as a new bounty.
 - **Left list:** a header OPEN with your own open count ("3 / 15"), then every open
   bounty, newest first: the name (in class colour when your dex knows the class, or the
@@ -530,6 +532,37 @@ rank-up popup, and from Reaper (rank 5, 2,500 points) on is announced to the gui
   first popup is doing.
 - The popup and the sound each have a switch; the first claim of a session never
   hitches.
+- **A claimed bounty** (see "Black Book") has a popup of its own, in blood red in every
+  theme, in the new-soul popup's place on screen:
+  - **You took the soul:** "BOUNTY CLAIMED", the player's name in their class colour,
+    and "Posted by <name>" ("Your own bounty" for a bounty you posted yourself, "N
+    bounties" when the one soul settled several). It always arrives with the bounty
+    arrival: lights fly into your rank emblem, a thorned seal is stamped over it, two
+    rings burst from it and the bar washes red as it unrolls, and embers fall through
+    the bar while it holds. The arrival is the same at every rank and plays whatever
+    Arrival is set to, Plain included. It holds 5.5 seconds instead of 4. A horn plays.
+  - **In place of the new-soul popup.** When the claiming shard is also a first claim or
+    earns a mastery star, the bounty popup is the only popup for that claim: it shows
+    the claim's points on the right and adds " · Soul #N" or " · N stars" to its line.
+    The mastery chat line still prints. A claim that earns no points (a repeat) shows no
+    points. A rank-up still shows its own popup under it, with its fanfare as well as
+    the horn.
+  - **Your bounty, someone else's shard:** "YOUR BOUNTY CLAIMED", the player's name (in
+    class colour when it is known) and "Claimed by <name>", with a lighter arrival (a
+    few lights, the seal, one ring, a short wash) and the game's quest-complete sound.
+    It holds 4 seconds. It comes when you hear of the claim, which is at your next login
+    if you were offline.
+  - **Someone else's bounty, someone else's shard:** no popup and no sound; the chat
+    line says it.
+  - A soul named after a delay gets its bounty popup when the name arrives, like its
+    new-soul popup.
+  - A bounty popup is never cut short by a new-soul popup: a soul claimed while one is up
+    waits and shows when the bounty popup has gone (of several, the last). A second
+    bounty popup, or a sample, replaces it at once.
+  - It follows the **New-soul popup** and **New-soul sound** switches; the **Black Book
+    messages in chat** switch does not silence it. Drifting motes show on it when
+    switched on. If the game client cannot draw the arrival, the popup is plain, still
+    red and with the same words.
 - **Arrival** (options, Look tab) is how the new-soul popup comes on screen. It has five
   choices, and each ends with the popup as a plain one looks:
   - **Plain**, the default, slides in.
@@ -614,6 +647,7 @@ saved with the character (`SoulDexLog`). Commands below; details in
 | `/souldex reset` | Window back to the middle at 100%, column split restored |
 | `/souldex test` | A sample popup ("ELITE SOUL CLAIMED", Hogger), with the sound when on; nothing recorded |
 | `/souldex test <1-8>` | The sample as a warlock of that rank would see it (that rank's emblem, arrival and motes), with the sound when on; nothing recorded. A number outside 1 to 8 prints the command list |
+| `/souldex test bounty` | A sample bounty popup as the claimer sees it ("BOUNTY CLAIMED", Stabby, "Posted by Morwen · Soul #N", "+10"), with the horn when the sound is on; nothing recorded or sent |
 | `/souldex version` | The running version |
 | `/souldex log [on, off, clear, mark <note>]` | The diagnostic log: status, switch, empty, add a note |
 | `/souldex help` (or anything else) | The command list |
@@ -652,7 +686,8 @@ The Settings page has no tabs: it shows one column under two headings, GAME and 
   - **SIZE**: Window and Popup, each `-  100%  +` in 10% steps from 60% to 160%, applied
     at once (a Popup step shows a silent sample). "Reset" appears while either isn't
     100%.
-  - **Test popup**: a sample popup at the character's own rank, with the sound when on.
+  - **Test popup** and **Test bounty**, side by side: a sample new-soul popup at the
+    character's own rank, and a sample bounty popup, each with its sound when on.
 
 All settings are saved per character.
 

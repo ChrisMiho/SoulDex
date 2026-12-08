@@ -181,7 +181,21 @@ are in [in-game-checks.md](in-game-checks.md#pvp-fights).
 The Black Book is built but has never run in the game: every check in
 [in-game-checks.md](in-game-checks.md#black-book) is still to do.
 
-- A claim animation on the `ns.onBounty` hook (claimer, poster, witness).
+- The bounty popup has never been seen in the game: its look, its timing and both of
+  its sounds are unverified (see the bounty checks under
+  [Popups](in-game-checks.md#popups)). The sound kits (8459, the battleground-queue
+  horn; 878, quest complete) are chosen from memory of the game's sound list; if either
+  is silent or wrong on this client, pick another in `Capture.bountySound`.
+- The bounty sounds are not preloaded, so the first one of a session may stall a frame.
+  Preload them at login (as the claim chime is) once `StopSound` is known to silence a
+  preload reliably.
+- Several of your bounties claimed at once (catching up at login) show one poster popup
+  each, at once, so only the last is seen; the chat lines cover the rest. They could be
+  shown in turn, or as one popup ("N of your bounties claimed").
+- A witness gets no popup. A small one, or a switch for it, if players ask.
+- On a client that cannot draw the arrival the plain bounty popup holds 4 s, not 5.5.
+- A soul popup that waited behind a bounty popup shows up to 7 s after its claim and its
+  sound; if that reads as late, drop it instead or move the sound.
 - Spy's account-wide list (`SpyDB.kosData[realm][faction][character][name]`) is not
   read: only the per-character `SpyPerCharDB`. Add it if a player keeps one list for
   several characters.

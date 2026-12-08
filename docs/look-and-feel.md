@@ -28,7 +28,7 @@ a fel-green edge.
   never read it). "Sharded" is fine for players ("Sharded ×3").
 - Popup titles shout in caps: `SOUL CLAIMED`, `ELITE SOUL CLAIMED`, `RARE SOUL CLAIMED`,
   `RARE ELITE SOUL CLAIMED`, `BOSS SOUL CLAIMED`, `PLAYER SOUL CLAIMED`,
-  `MASTERY: 3 STARS`, `RANK UP`.
+  `MASTERY: 3 STARS`, `RANK UP`, `BOUNTY CLAIMED`, `YOUR BOUNTY CLAIMED`.
 - Empty states are in character: "No souls claimed yet. Go drain something.", "Roster
   still sealed: 8 bosses wait inside. Every soul you claim here is kept."
 - **Flavour lines** on mob cards are short and silly, built from templates ("A Wolf of
@@ -187,6 +187,14 @@ them. Everything fits without scrolling.
   the claim. Title in caps (above), the name, "<zone> · Soul #N", and the points large
   on the right ("+25" over "PTS"). As it lands a band of light crosses it once (0.45 s).
   Border and title take the soul's colour; an ordinary mob's use the theme's.
+- **Bounty:** the new-soul popup's bar, in the bounty colour (`ff2d46`) in every theme:
+  border, left bar, the fade behind the icon, the title and every effect. For the
+  warlock who took the soul: "BOUNTY CLAIMED", the name in class colour (white when not
+  known), then exactly one of "Posted by <name>", "Your own bounty" or "N bounties",
+  with " · Soul #N" added for a first claim or " · N stars" (" · 1 star") for a mastery
+  star, and the claim's points on the right ("+10" over "PTS"; nothing when the claim
+  earned none). For the poster: "YOUR BOUNTY CLAIMED", the name, "Claimed by <name>",
+  no points. Icon: your rank emblem.
 - **Rank up:** a second popup 8 px under the first: "RANK UP", the rank in the accent,
   "Rank 4 of 8 · next: Reaper at 2,500", the score on the right, the new rank's emblem.
 - Both stay the same distance from the top of the screen at every popup size.
@@ -240,17 +248,40 @@ them. Everything fits without scrolling.
   before the bar unrolls from behind it, from `0.8 + 0.03r` over `0.5 - 0.015r`, behind
   a bright edge that sheds `2r` embers. The ring keeps turning around the emblem until
   the popup fades, and the 4-second hold starts once the bar is fully open.
+- **The bounty arrival** belongs to the bounty popup only; it is not in the Arrival list
+  and does not change with rank. For the warlock who took the soul: the bare emblem
+  appears (0 to 0.25). 24 lights fly in from the right into it, launched from 0.15 over
+  0.3, each taking 0.3 to 0.45, and a round glow 96 px across swells behind the emblem to
+  its peak at 0.85. At 0.9 **the seal is stamped**: a thorned ring (two circles, eight
+  studs between them, eight thorns pointing in) drops onto the emblem from three times
+  its size in 0.16 s and lands 46 px across, the emblem flares white (110 px, 0.55 s),
+  a ring bursts from it (30 to 260 px over 0.7 s) with a second, slower ring 0.18 s
+  behind it (0.9 s), and the bar washes red, peaking at 34% and fading over 1.8 s. The
+  bar unrolls from behind the emblem from 0.95 over 0.4, behind a bright edge 3.8 px
+  wide that sheds 12 embers, and its inside edge glows once when it is open (1.35).
+  Through the hold 28 embers fall from the bar's top edge, a few at a time, and the seal
+  stays on the emblem, settling to half strength in 0.6 s and then smouldering: it
+  brightens and dims by 15% every 1.6 s. The hold is 5.5 s from 1.35, then the usual
+  0.5 s fade. For the poster it is lighter: 8 lights, a 70 px glow, the stamp at 0.7,
+  a 70 px flare, one ring, a wash peaking at 18% over 0.8 s, an edge 2.4 px wide
+  shedding 6 embers, the seal steady at 35%, no second ring, no falling embers, no
+  inside-edge glow, and the usual 4 s hold from 1.15. The glow passes the bar's top and
+  bottom before the bar exists and the dropping seal is larger than the bar for a
+  moment; the rings, the flare, the wash and the embers stay inside the bar.
 - **Drifting motes** (any arrival, Plain included): small motes rise slowly through the
   bar (4 to 7 s each) and fade, under the text. Count by rank 1 to 8: 1, 2, 3, 5, 7, 9,
   12, 16. At ranks 1 to 3 they rise only over the left third of the bar.
 - **One colour:** every effect is the soul's own colour, the one the popup's border and
   title use: the theme's title colour for an ordinary mob, the accent for a mastery star.
   The heads of the lights and tracers, the sparks and the centre of a flare are white.
+  The bounty popup is the exception: all of it is the bounty colour, whoever the soul.
 - The rank-up popup is never animated. If the client cannot draw an arrival, the popup
   is plain; if it cannot rotate textures, only Vortex is.
 - **Sounds:** the usual loot chime for a claim, the heavier legendary chime for a boss
   (a new creature soul worth 25 points or more; a star never plays it), the level-up
-  fanfare for a rank-up.
+  fanfare for a rank-up. A claimed bounty plays the battleground-queue horn for the
+  warlock who took the soul (in place of the claim's chime; a rank-up's fanfare plays
+  as well) and the quest-complete sound for the poster.
 
 ## The options panel
 
@@ -258,7 +289,8 @@ them. Everything fits without scrolling.
   tabs: the chosen one has white text and an accent underline. It opens on **Game**. The
   panel is as tall as the taller tab, so its edges stay put when the tab changes.
 - **Game:** the nine switches, then Reset window. **Look:** Theme, a POPUP group
-  (Arrival and Drifting motes), SIZE, Test popup. Group headings (POPUP, SIZE) are small
+  (Arrival and Drifting motes), SIZE, then Test popup and Test bounty side by side, each
+  half the row. Group headings (POPUP, SIZE) are small
   caps with a rule above.
 - At rank 1 a muted line under the POPUP group, "Grows with your rank.", keeps its (i)
   at the right edge.
@@ -274,6 +306,7 @@ them. Everything fits without scrolling.
 | Elite | `ffd25a` (gold) |
 | Rare, rare elite | `c0c0c0` (silver) |
 | Boss | `ff9a5a` (orange) |
+| Bounty (the bounty popup and its effects) | `ff2d46` (blood red) |
 | Players | the game's class colours |
 | Browsing a friend | `5fb4ff`, tabs not chosen `2f5a80` |
 | Only mine (compare) | `ffb84d` |
