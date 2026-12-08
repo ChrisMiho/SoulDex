@@ -388,9 +388,14 @@ never under a friend's name or behind a card.
 - **Posting.** Nothing is posted unless you click or type the command:
   - type a name in the **Name...** box and press Enter or **Post**, or
     `/souldex bounty <name>`;
-  - **Post target** posts your current target if it is an enemy player whose name
-    SoulDex can read (not in instances or battlegrounds, where names are hidden);
-    otherwise "Target an enemy player whose name you can read first.";
+    A typed name posts at once, with no question;
+  - with the **Name...** box empty, **Post** takes your current target if it is an enemy
+    player whose name SoulDex can read (not in instances or battlegrounds, where names
+    are hidden). It asks first: the box reads "Post <name>? Click again", and only a
+    second click on **Post** with the same player still targeted posts. A different
+    target is asked about again. Typing a name, any other click in the Black Book, a tab
+    change or closing the window takes the question back. With no such target: "Type a
+    name, or target an enemy player whose name you can read first.";
   - click a row under **SUGGESTIONS**; the row then reads "Post a bounty on <name>?" and
     "click again", and only a second click on it posts. Any other click, a tab change or
     closing the window takes the question back.
@@ -434,13 +439,18 @@ never under a friend's name or behind a card.
   own. Then a header CLAIMED with the number of trophies, and the trophies newest first
   with the claimer ("you" for yours). With no bounties at all: "No names in the Black
   Book yet. Someone out there has it coming."; with only trophies: "No open bounties."
-- **Right side:** for the selected bounty: the name and "open" or "claimed"; "Lv 38 Orc
+- **Right side, nothing selected:** the list BOUNTY HUNTERS: every warlock who has
+  claimed a bounty in your book, most bounties first (the latest claim first on a tie),
+  as "1. <name>" with "×3" on the right, your own row as "you". With no trophies yet:
+  "No bounty claimed yet. The first name crossed out could be yours." and "Name an
+  enemy. Whoever takes their soul with a Soul Shard claims the bounty." No bounty is
+  selected until you click one; clicking the selected bounty again goes back to the
+  hunters.
+- **Right side, a bounty selected:** in place of the hunters: the name and "open" or "claimed"; "Lv 38 Orc
   Rogue" and "<Guild>" when your own dex has that player; "Posted by <name> · <date>"
   ("you" for your own); the reason; for a trophy "Claimed by <name> · <date>"; "In your
   dex ×3", or "not yet". Under it **Withdraw** (your own open bounty only), then the
-  SUGGESTIONS list ("Nobody has killed you lately. Give it time." when empty). With
-  nothing selected: "Name an enemy. Whoever takes their soul with a Soul Shard claims
-  the bounty."
+  SUGGESTIONS list ("Nobody has killed you lately. As if mortals could." when empty).
 - **Chat lines** (your own chat frame, one per event):
   - "Bounty posted: the soul of <name>." and "Bounty withdrawn: <name> walks free." for
     your own.

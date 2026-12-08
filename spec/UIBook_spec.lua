@@ -4,7 +4,7 @@ describe("UIBook", function()
 		"RAID_CLASS_COLORS", "LOCALIZED_CLASS_NAMES_MALE", "SoulDexFrame", "date", "time", "GameTooltip",
 	}
 	local T = 1800000000
-	local saved, created, ns, calls, db
+	local saved, created, ns, calls, db, targetNow
 
 	local Stub = {}
 	local methods = {
@@ -65,7 +65,7 @@ describe("UIBook", function()
 		for _, name in ipairs(STUBBED) do
 			saved[name] = _G[name]
 		end
-		created, calls = {}, {}
+		created, calls, targetNow = {}, {}, "Targeted"
 		_G.CreateFrame = function(kind, name, parent)
 			local f = stub(kind)
 			f.parent = parent
@@ -97,9 +97,12 @@ describe("UIBook", function()
 				calls[#calls + 1] = { "post", name, reason, class }
 				return (ns.BlackBook.post(db.blackBook, "Fel", name, T, reason, class))
 			end,
+			targetInfo = function()
+				return targetNow and { name = targetNow, class = "ROGUE" } or nil
+			end,
 			postTarget = function(reason)
 				calls[#calls + 1] = { "target", reason }
-				return (ns.BlackBook.post(db.blackBook, "Fel", "Targeted", T, reason, "ROGUE"))
+				return targetNow and (ns.BlackBook.post(db.blackBook, "Fel", targetNow, T, reason, "ROGUE")) or nil
 			end,
 			withdraw = function(key)
 				calls[#calls + 1] = { "withdraw", key }
@@ -172,6 +175,7 @@ describe("UIBook", function()
 		openBook()
 		assert.equal("0 / 15", row("OPEN").right.text)
 		assert.is_truthy(row("No names in the Black Book yet. Someone out there has it coming."))
+		assert.is_truthy(row("BOUNTY HUNTERS"))
 		assert.is_truthy(row("Name an enemy. Whoever takes their soul with a Soul Shard claims the bounty."))
 		assert.is_truthy(row("SUGGESTIONS"))
 		assert.equal("killed you \195\1512", row("Gank").right.text)
@@ -234,13 +238,90 @@ describe("UIBook", function()
 		assert.same({ "post", "gank" }, calls[2])
 	end)
 
-	it("Post target hands over the reason", function()
+	it("the hunters board shows until a bounty is clicked, and again when it is clicked once more", function()
+		local B = ns.BlackBook
+		B.post(db.blackBook, "Bob", "Camper", T - 10)
+		B.post(db.blackBook, "Bob", "Rat", T - 90)
+		B.claim(db.blackBook, "Rat", "Zed", T - 20)
 		openBook()
-		ns.UIBook.parts.reason:SetText("ganker")
-		local target = button("Post target")
-		target.scripts.OnClick(target)
+		assert.is_nil(ns.UIBook.selected())
+		assert.is_truthy(row("BOUNTY HUNTERS"))
+		assert.equal("\195\1511", row("1. Zed").right.text)
+		assert.is_falsy(row("Posted by"))
+		local camper = row("Camper")
+		camper.scripts.OnClick(camper)
+		assert.is_truthy(row("Posted by"))
+		assert.is_falsy(row("BOUNTY HUNTERS"))
+		camper = row("Camper")
+		camper.scripts.OnClick(camper)
+		assert.is_nil(ns.UIBook.selected())
+		assert.is_truthy(row("BOUNTY HUNTERS"))
+	end)
+
+	it("there is one Post button, and no Post target", function()
+		openBook()
+		assert.is_truthy(button("Post"))
+		assert.is_nil(button("Post target"))
+	end)
+
+	it("Post with no name asks before posting the target, and posts on the second click", function()
+		openBook()
+		local parts = ns.UIBook.parts
+		parts.reason:SetText("ganker")
+		local post = button("Post")
+		assert.equal("Name...", parts.name.hint.text)
+		post.scripts.OnClick(post)
+		assert.same({}, calls)
+		assert.equal("Post Targeted? Click again", parts.name.hint.text)
+		assert.equal("ganker", parts.reason.text)
+		post.scripts.OnClick(post)
 		assert.same({ { "target", "ganker" } }, calls)
 		assert.is_truthy(row("Targeted"))
+		assert.equal("Name...", parts.name.hint.text)
+	end)
+
+	it("a changed target is asked about again, never posted on the old question", function()
+		openBook()
+		local parts = ns.UIBook.parts
+		local post = button("Post")
+		post.scripts.OnClick(post)
+		targetNow = "Other"
+		post.scripts.OnClick(post)
+		assert.same({}, calls)
+		assert.equal("Post Other? Click again", parts.name.hint.text)
+	end)
+
+	it("the target question is dropped by typing a name, another click, and closing", function()
+		ns.BlackBook.post(db.blackBook, "Bob", "Camper", T - 10)
+		openBook()
+		local parts = ns.UIBook.parts
+		local post = button("Post")
+		post.scripts.OnClick(post)
+		parts.name:SetText("stabby")
+		parts.name.scripts.OnTextChanged(parts.name)
+		assert.equal("Name...", parts.name.hint.text)
+		post.scripts.OnClick(post)
+		assert.same({ { "post", "stabby" } }, calls)
+
+		post.scripts.OnClick(post)
+		assert.equal("Post Targeted? Click again", parts.name.hint.text)
+		local camper = row("Camper")
+		camper.scripts.OnClick(camper)
+		assert.equal("Name...", parts.name.hint.text)
+
+		post.scripts.OnClick(post)
+		ns.UIBook.reset()
+		post.scripts.OnClick(post)
+		assert.equal(1, #calls)
+	end)
+
+	it("Post with no name and no enemy target asks nothing and leaves the refusal to BookNet", function()
+		openBook()
+		targetNow = nil
+		local post = button("Post")
+		post.scripts.OnClick(post)
+		assert.same({ { "target" } }, calls)
+		assert.equal("Name...", ns.UIBook.parts.name.hint.text)
 	end)
 
 	it("a suggestion posts only on the second click, with its reason and class", function()

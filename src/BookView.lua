@@ -105,16 +105,61 @@ local function classOf(b, entry)
 	return b.class or (entry and entry.class) or nil
 end
 
+function V.nameHint(target)
+	if type(target) == "string" and target ~= "" then
+		return "Post " .. target .. "? Click again"
+	end
+	return "Name..."
+end
+
 function V.countText(n)
 	return n .. " / " .. B.MAX_OPEN
 end
 
 function V.pick(book, selected)
-	local b = selected and book.list[selected]
-	if b then
-		return b
+	return selected and book.list[selected] or nil
+end
+
+function V.hunters(book)
+	local byName, list = {}, {}
+	for _, b in ipairs(B.claimed(book)) do
+		local row = byName[b.claimedBy]
+		if not row then
+			row = { name = b.claimedBy, count = 0, last = 0 }
+			byName[b.claimedBy] = row
+			list[#list + 1] = row
+		end
+		row.count = row.count + 1
+		row.last = math.max(row.last, tonumber(b.claimedAt) or 0)
 	end
-	return B.open(book)[1] or B.claimed(book)[1]
+	table.sort(list, function(x, y)
+		if x.count ~= y.count then
+			return x.count > y.count
+		end
+		if x.last ~= y.last then
+			return x.last > y.last
+		end
+		return x.name < y.name
+	end)
+	return list
+end
+
+function V.hunterRows(book, me)
+	local hunters = V.hunters(book)
+	local rows = { { text = "BOUNTY HUNTERS", color = C.HEADER, header = true } }
+	if #hunters == 0 then
+		rows[2] = F.note("No bounty claimed yet. The first name crossed out could be yours.")
+		rows[3] = F.note("Name an enemy. Whoever takes their soul with a Soul Shard claims the bounty.")
+		return rows
+	end
+	for i, h in ipairs(hunters) do
+		local mine = h.name == me
+		rows[#rows + 1] = {
+			text = i .. ". " .. who(h.name, me), color = mine and C.ACCENT or C.TEXT,
+			right = TIMES .. h.count, rightColor = mine and C.ACCENT or C.MUTED,
+		}
+	end
+	return rows
 end
 
 function V.listRows(book, me, selected, db, classColors)
@@ -161,9 +206,6 @@ function V.canWithdraw(b, me)
 end
 
 function V.detailLines(b, me, entry, fmt, classColors, classNames)
-	if not b then
-		return { F.note("Name an enemy. Whoever takes their soul with a Soul Shard claims the bounty.") }
-	end
 	local open = b.claimedBy == nil
 	local lines = {
 		{
@@ -231,7 +273,7 @@ end
 function V.suggestionRows(rows, armed, classColors)
 	local out = { { text = "SUGGESTIONS", color = C.HEADER, header = true } }
 	if #rows == 0 then
-		out[2] = F.note("Nobody has killed you lately. Give it time.")
+		out[2] = F.note("Nobody has killed you lately. As if mortals could.")
 		return out
 	end
 	for _, row in ipairs(rows) do

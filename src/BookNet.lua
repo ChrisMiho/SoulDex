@@ -454,7 +454,7 @@ function BookNet.postTarget(reason)
 	local info = BookNet.targetInfo()
 	if not info then
 		log("post target", { result = "no enemy player with a readable name" })
-		ns.Print("Target an enemy player whose name you can read first.")
+		ns.Print("Type a name, or target an enemy player whose name you can read first.")
 		return nil
 	end
 	return BookNet.post(info.name, reason, info.class)

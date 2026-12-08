@@ -76,7 +76,7 @@ this page in the same change when the "why" changes.
 | `UIDetail` | The trophy card |
 | `Options` | The options panel and the game Settings page |
 | `Net` | Friends: AceComm, summaries, dex transfer, the Friends tab |
-| `BookNet` | The Black Book's game side: sending and receiving books and claims through `Net`, the claim hook, chat lines, Post target |
+| `BookNet` | The Black Book's game side: sending and receiving books and claims through `Net`, the claim hook, chat lines, posting the target |
 | `EnemyLists` | Black Book suggestion sources read from other addons' saved tables (Spy, Naughty or Nice, Kill on Sight); its table walkers are pure and tested |
 | `MinimapButton` | The LibDBIcon button |
 | `Init` | `ns.Print`, the version, the slash command, key binding and addon-list globals, start-up order |
@@ -464,7 +464,7 @@ combat log). `FightWatch.partyKill` counts one killing blow only when all hold:
 - the target's GUID starts `Player-` and is in `Foes.seen`.
 
 `Foes.seen` is the list of players SoulDex has read itself, by GUID: filled by
-`Capture.readUnit` (casts, fights, Post target) and by `FightWatch.see` on
+`Capture.readUnit` (casts, fights, posting the target) and by `FightWatch.see` on
 `PLAYER_TARGET_CHANGED`, `UPDATE_MOUSEOVER_UNIT` and `NAME_PLATE_UNIT_ADDED`. It holds
 the full two-part name, realm and class, at most 500 players (the one read longest ago
 goes first), in memory only. A name never comes from the event or from a GUID lookup, so

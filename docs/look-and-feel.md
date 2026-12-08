@@ -106,9 +106,13 @@ row once the Me tab carries a browsed friend's name. It uses the Friends tab's s
   class is not known) with the poster on the right in `MUTED`, or "yours" in `ACCENT`.
   A trophy row is the name in `DIM` with the claimer on the right ("you" in `ACCENT`).
   The selected row has the accent marker. Under the list, two rows of 16 px: the
-  **Name...** box and **Post** (38 px), then the **Reason...** box and **Post target**
-  (74 px). The boxes look like the Friends add box (`PANE_BG`, `DIVIDER`).
-- **Right, top to bottom:** the selected bounty (110 px, 15 px lines, scrolls): the name
+  **Name...** box and **Post** (38 px), then the **Reason...** box at full width. The
+  boxes look like the Friends add box (`PANE_BG`, `DIVIDER`). While Post is asking about
+  your target, the Name box's hint reads "Post <name>? Click again" in `ACCENT`.
+- **Right, top to bottom:** one pane (110 px, 15 px lines, scrolls). With no bounty
+  selected it is the header "BOUNTY HUNTERS" and rows "1. <name>" in `TEXT` with "×3"
+  in `MUTED` on the right; your own row reads "you", both sides in `ACCENT`. With a
+  bounty selected it is that bounty: the name
   large in class colour (white when unknown) with "open" in `ACCENT` or "claimed" in
   `DIM`; a rule; "Lv 38 Orc Rogue" with "<Guild>" muted on the right; "Posted by" with
   "<name> · <date>"; the reason in `FLAVOUR`, wrapped; "Claimed by" with "<name> ·
@@ -132,12 +136,12 @@ row once the Me tab carries a browsed friend's name. It uses the Friends tab's s
   claimed: <claimer> took the soul of <name>, as you asked.", "N of <Poster>'s bounties
   were claimed.", "You already have a bounty
   on <name>.", "You can't put a bounty on yourself.", "That isn't a character name.",
-  "Your Black Book is full: 15 open bounties. Withdraw one first.", "Target an enemy
-  player whose name you can read first."
+  "Your Black Book is full: 15 open bounties. Withdraw one first.", "Type a name,
+  or target an enemy player whose name you can read first."
 - **Empty states:** "No names in the Black Book yet. Someone out there has it coming.",
-  "No open bounties.", "Nobody has killed you lately. Give it time.", and with nothing
-  selected "Name an enemy. Whoever takes their soul with a Soul Shard claims the
-  bounty."
+  "No open bounties.", "Nobody has killed you lately. As if mortals could.", and on an empty hunters board "No bounty claimed yet. The first name crossed out
+  could be yours." then "Name an enemy. Whoever takes their soul with a Soul Shard claims
+  the bounty."
 - **Tooltip line:** "Black Book: bounty posted by <name>" in the boss orange (`ff9a5a`),
   the same in every theme.
 

@@ -422,15 +422,22 @@ Two warlocks, A and B, on this build, same guild or group, each with an enemy pl
   **Leaderboard** and **Black Book** on the right, nothing overlapping. Click Black
   Book: the title reads "SoulDex · Black Book", the view buttons go, the left side
   shows "OPEN" with "0 / 15" and "No names in the Black Book yet. Someone out there has
-  it coming.", then the Name... box with Post and the Reason... box with Post target;
-  the right side shows "Name an enemy. Whoever takes their soul with a Soul Shard claims
-  the bounty.", and SUGGESTIONS. Nothing is cut off or overlaps at 60% and at 160%
+  it coming.", then the Name... box with Post and the Reason... box under it at full width;
+  the right side shows BOUNTY HUNTERS with "No bounty claimed yet. The first name crossed
+  out could be yours." and "Name an enemy. Whoever takes their soul with a Soul Shard
+  claims the bounty." (both readable without scrolling, or the pane scrolls), and
+  SUGGESTIONS. Nothing is cut off or overlaps at 60% and at 160%
   window size, and in each of the four themes. Close and reopen the window, `/reload`:
   it is still on the Black Book. Leaderboard goes back.
 - **Typing.** Type a name in Name..., a reason in Reason..., press Enter: "Bounty posted:
   the soul of <name>.", the boxes empty, the bounty selected with "yours" beside it,
   "1 / 15", the reason on the right, **Withdraw** under it. Escape in a box empties it
   without closing the window; with no box focused Escape closes the window.
+- **Bounty hunters.** Open the Black Book with bounties in it: none is selected and the
+  top right is BOUNTY HUNTERS. After claims by two warlocks: "1. <name>" with "×N", most
+  claims first, your own row "you" in the accent colour. Click a bounty: its card takes
+  the board's place. Click the same bounty again: the board is back. Withdraw a selected
+  bounty: the board is back.
 - **Refusals.** Post the same name again: "You already have a bounty on <name>.". Your
   own name: "You can't put a bounty on yourself.". "abc123": "That isn't a character
   name.".
@@ -438,9 +445,15 @@ Two warlocks, A and B, on this build, same guild or group, each with an enemy pl
   it, and one chat line "<A> wants the soul of <name>. It's in the Black Book.". B's
   **Withdraw** is hidden on it. B unticks "Black Book messages in chat", A posts
   another: B gets no line, the bounty still appears.
-- **Post target.** A targets E out in the world and presses Post target: posted, the
-  name in E's class colour. With a friendly player, an NPC or nothing targeted: "Target
-  an enemy player whose name you can read first." and nothing posted.
+- **Posting your target.** With Name... empty, A targets E out in the world and presses
+  Post: nothing is posted, the box reads "Post <E>? Click again" in the accent colour
+  and fits the box with a 12-letter name. Post again: posted, the name in E's class
+  colour, the box back to "Name...". Ask again, then each of these takes the question
+  back with nothing posted: typing in Name..., clicking a bounty or a suggestion,
+  changing tab, closing the window. Ask about E, target another enemy, Post: the box
+  asks about the new one. With a friendly player, an NPC or nothing targeted: "Type a
+  name, or target an enemy player whose name you can read first." and nothing posted.
+  A typed name still posts on the first click.
 - **Tooltip.** Both hover E: "Black Book: bounty posted by <A>" in orange (A sees "by
   you"). With "Soul collected" on tooltips unticked the line is gone.
 - **Slash.** `/souldex bounty Somename` posts; `/souldex bounty` opens the window on the

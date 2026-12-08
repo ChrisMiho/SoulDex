@@ -5,6 +5,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- The Black Book shows BOUNTY HUNTERS, a ranking of who has claimed the most bounties, until you click a bounty; click it again to go back.
+- The Black Book has one Post button. A typed name posts at once; with the name box empty it offers your target and asks first ("Post <name>? Click again").
 - Soul Shards kept in the bank keep their names for as long as they stay there. Before, a shard left in the bank for a month, or behind a few hundred used shards, went back to a plain "Soul Shard". Open the bank once after updating so SoulDex sees what is in it.
 - The Black Book: a bounty board you share with the warlocks on your Friends list. Post an enemy player by name, from your target, or from the list of players who killed you; whoever claims that soul with a Soul Shard claims the bounty, and everyone sees who took it. It is on the Friends tab (the Black Book button) and under `/souldex bounty`. Players with a bounty say so on their tooltip. Friends on older versions are not affected.
 - Claiming a bounty is now a moment of its own: a blood-red "BOUNTY CLAIMED" popup with its own arrival (lights, a seal stamped on your rank emblem, a double shockwave, falling embers) and a horn, whatever your rank and Arrival setting. The poster gets "YOUR BOUNTY CLAIMED" when someone else takes the soul. `/souldex test bounty` or the Look tab's Test bounty button shows a sample.

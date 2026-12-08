@@ -4,11 +4,11 @@ local UIBook = {}
 ns.UIBook = UIBook
 
 local ROW_H, LINE_H, BOX_H, BUTTON_H, GAP = 16, 15, 16, 16, 3
-local POST_W, TARGET_W, WITHDRAW_W = 38, 74, 64
+local POST_W, WITHDRAW_W = 38, 64
 local INFO_H = 110
 
 local parts = {}
-local state = { selected = nil, armed = nil }
+local state = { selected = nil, armed = nil, target = nil }
 
 UIBook.parts = parts
 
@@ -49,7 +49,7 @@ local function newBox(parent, width, hintText, letters)
 	box:SetScript("OnEditFocusGained", showHint)
 	box:SetScript("OnEditFocusLost", showHint)
 	box:SetScript("OnTextChanged", showHint)
-	box.hint = hint
+	box.hint, box.showHint = hint, showHint
 	return box
 end
 
@@ -64,7 +64,7 @@ local function unfocus()
 end
 
 local function posted(bounty)
-	state.armed = nil
+	state.armed, state.target = nil, nil
 	if bounty then
 		state.selected = ns.BlackBook.key(bounty.poster, bounty.id)
 		parts.name:SetText("")
@@ -78,18 +78,32 @@ local function postTyped()
 	local text = boxText(parts.name)
 	if not text:match("%S") then
 		parts.name:ClearFocus()
-		return
+		return false
 	end
 	posted(ns.BookNet.post(text, reason()))
+	return true
 end
 
 local function postTarget()
+	local info = ns.BookNet.targetInfo()
+	if info and state.target ~= info.name then
+		unfocus()
+		state.armed, state.target = nil, info.name
+		redraw()
+		return
+	end
 	posted(ns.BookNet.postTarget(reason()))
+end
+
+local function post()
+	if not postTyped() then
+		postTarget()
+	end
 end
 
 local function withdraw()
 	unfocus()
-	state.armed = nil
+	state.armed, state.target = nil, nil
 	if state.selected and ns.BookNet.withdraw(state.selected) then
 		state.selected = nil
 	end
@@ -98,12 +112,13 @@ end
 
 local function selectBounty(key)
 	unfocus()
-	state.selected, state.armed = key, nil
+	state.selected, state.armed, state.target = key ~= state.selected and key or nil, nil, nil
 	redraw()
 end
 
 local function clickSuggestion(name)
 	unfocus()
+	state.target = nil
 	if state.armed ~= name then
 		state.armed = name
 		redraw()
@@ -131,16 +146,21 @@ local function build(parent)
 	parts.name = newBox(left, leftW - POST_W - GAP, "Name...", 48)
 	parts.name:SetPoint("BOTTOMLEFT", 0, BOX_H + GAP)
 	parts.name:SetScript("OnEnterPressed", postTyped)
-	parts.post = UI.button(left, "Post", POST_W, BUTTON_H, postTyped)
+	parts.name:SetScript("OnTextChanged", function(self)
+		self:showHint()
+		if state.target and boxText(self) ~= "" then
+			state.target = nil
+			redraw()
+		end
+	end)
+	parts.post = UI.button(left, "Post", POST_W, BUTTON_H, post)
 	parts.post:SetPoint("BOTTOMRIGHT", 0, BOX_H + GAP)
 
-	parts.reason = newBox(left, leftW - TARGET_W - GAP, "Reason...", ns.BlackBook.REASON_MAX)
+	parts.reason = newBox(left, leftW, "Reason...", ns.BlackBook.REASON_MAX)
 	parts.reason:SetPoint("BOTTOMLEFT", 0, 0)
 	parts.reason:SetScript("OnEnterPressed", function(self)
 		self:ClearFocus()
 	end)
-	parts.target = UI.button(left, "Post target", TARGET_W, BUTTON_H, postTarget)
-	parts.target:SetPoint("BOTTOMRIGHT", 0, 0)
 
 	local right = CreateFrame("Frame", nil, parent)
 	right:SetPoint("TOPLEFT", leftW + 5, 0)
@@ -155,7 +175,7 @@ local function build(parent)
 end
 
 function UIBook.reset()
-	state.armed = nil
+	state.armed, state.target = nil, nil
 end
 
 function UIBook.selected()
@@ -176,8 +196,12 @@ function UIBook.draw(parent, keepLeft, keepRight)
 	state.selected = bounty and ns.BlackBook.key(bounty.poster, bounty.id) or nil
 	parts.list:set(V.listRows(book, me, state.selected, db, RAID_CLASS_COLORS), selectBounty, keepLeft)
 	local entry = bounty and ns.BlackBook.dexEntry(db, bounty.target) or nil
-	parts.info:set(V.detailLines(bounty, me, entry, nil, RAID_CLASS_COLORS, LOCALIZED_CLASS_NAMES_MALE), nil, keepRight)
+	local lines = bounty and V.detailLines(bounty, me, entry, nil, RAID_CLASS_COLORS, LOCALIZED_CLASS_NAMES_MALE)
+		or V.hunterRows(book, me)
+	parts.info:set(lines, nil, keepRight)
 	ns.UIList.setShown(parts.withdraw, V.canWithdraw(bounty, me))
+	parts.name.hint:SetText(V.nameHint(state.target))
+	ns.UI.textColor(parts.name.hint, state.target and "ACCENT" or "MUTED")
 	parts.suggested = BookNet.suggestions()
 	if state.armed and not V.suggestion(parts.suggested, state.armed) then
 		state.armed = nil
