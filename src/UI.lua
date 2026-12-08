@@ -137,6 +137,11 @@ local function meViewNow()
 	return ns.View.meView(w and w.meView)
 end
 
+local function friendsViewNow()
+	local w = ns.db and ns.db.window
+	return ns.View.meView(w and w.friendsView)
+end
+
 local function splitNow()
 	if splitDrag then
 		return splitDrag.split
@@ -477,9 +482,10 @@ local function drawToolbar()
 	local Browse, tab, browsing = ns.Browse, state.tab, state.owner ~= nil
 	local searching = activeSearch() ~= nil
 	setShown(searchBox, isCollection(tab))
-	local view = meViewNow()
+	local view = tab == "Friends" and friendsViewNow() or meViewNow()
+	local hasViews = tab == "Me" or tab == "Friends"
 	for _, button in ipairs(viewButtons) do
-		setShown(button, tab == "Me")
+		setShown(button, hasViews)
 		button.on = button.view == view
 		paintViewButton(button)
 	end
@@ -910,7 +916,11 @@ local function buildToolbar()
 
 	for i, id in ipairs(ns.View.ME_VIEWS) do
 		local button = UI.button(bar, ns.View.ME_LABELS[id], VIEW_W, 16, function()
-			UI.setMeView(id)
+			if state.tab == "Friends" then
+				UI.setFriendsView(id)
+			else
+				UI.setMeView(id)
+			end
 		end)
 		button.view = id
 		button:SetPoint("LEFT", (i - 1) * (VIEW_W + TOOL_GAP), 0)
@@ -1325,6 +1335,19 @@ end
 
 function UI.meView()
 	return meViewNow()
+end
+
+function UI.setFriendsView(view)
+	if ns.db and ns.db.window then
+		ns.db.window.friendsView = ns.View.meView(view)
+	end
+	if frame and frame:IsShown() then
+		draw("select")
+	end
+end
+
+function UI.friendsView()
+	return friendsViewNow()
 end
 
 function UI.openDetail(value)

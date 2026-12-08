@@ -5,6 +5,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Friends tab: All, Mobs and PvP buttons rank the leaderboard by score, unique mobs or players claimed. Works with friends on older versions.
 - Two quick kills in a row no longer leave both shards unnamed: when the shards arrive together, each takes one of the two souls.
 
 ## [1.10.1] - 2026-12-07

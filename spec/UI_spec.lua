@@ -519,6 +519,75 @@ describe("UI", function()
 		assert.is_true(db.friends.Bob.added)
 	end)
 
+	it("the Friends tab has three leaderboard views; the choice is saved apart from the Me tab's", function()
+		_G.UnitName = function() return "Fel" end
+		_G.time = function() return 5000 end
+		_G.LibStub = nil
+		_G.StaticPopupDialogs = {}
+		_G.StaticPopup_Show = function() end
+		_G.IsInGuild = function() return false end
+		for _, file in ipairs({ "Comm", "Friends", "Shards", "Capture", "Net" }) do
+			LoadAddonFile("src/" .. file .. ".lua", ns)
+		end
+		local db = loadDb()
+		db.friends.Ann = { added = true, seen = 4990, summary = { score = 9999, mobs = 0, players = 5, raids = 0 } }
+		db.friends.Bob = { added = true, seen = 4990, summary = { score = 1, mobs = 7, players = 0, raids = 0 } }
+		ns.UI.toggle()
+		ns.UI.selectTab("Friends")
+		local function viewButton(text)
+			return find("Button", function(f)
+				local label = rawget(f, "label")
+				return rawget(f, "view") and label and label.text == text
+			end)
+		end
+		local function rowRight(text)
+			local row = find("Button", function(f)
+				local left = rawget(f, "left")
+				return f.shown and left and left.text == text
+			end)
+			return row and row.right.text
+		end
+		local all, mobs, pvp = viewButton("All"), viewButton("Mobs"), viewButton("PvP")
+		assert.is_true(all.shown and mobs.shown and pvp.shown)
+		assert.is_true(all.on)
+		assert.equal("all", ns.UI.friendsView())
+		assert.equal("9,999", rowRight("1. Ann"))
+		assert.is_truthy(rowRight("2. Fel (you)"))
+		assert.equal("1", rowRight("3. Bob"))
+
+		mobs.scripts.OnClick(mobs)
+		assert.equal("mobs", db.window.friendsView)
+		assert.is_nil(db.window.meView)
+		assert.is_true(mobs.on)
+		assert.is_falsy(all.on)
+		assert.equal("7", rowRight("1. Bob"))
+		assert.equal(tostring(ns.dex:uniqueMobs()), rowRight("2. Fel (you)"))
+		assert.equal("0", rowRight("3. Ann"))
+
+		pvp.scripts.OnClick(pvp)
+		assert.equal("pvp", ns.UI.friendsView())
+		assert.equal("5", rowRight("1. Ann"))
+		assert.equal("1", rowRight("2. Fel (you)"))
+		assert.equal("0", rowRight("3. Bob"))
+
+		ns.UI.selectTab("Me")
+		assert.is_true(all.on)
+		assert.is_falsy(pvp.on)
+		assert.equal("all", ns.UI.meView())
+		ns.UI.selectTab("Friends")
+		assert.is_true(pvp.on)
+
+		ns.UI.setFriendsView("junk")
+		assert.equal("all", db.window.friendsView)
+		db.window.friendsView = 42
+		ns.UI.refresh()
+		assert.equal("all", ns.UI.friendsView())
+		assert.equal("9,999", rowRight("1. Ann"))
+
+		ns.UI.selectTab("Milestones")
+		assert.is_false(all.shown)
+	end)
+
 	it("saves option switches as they are clicked", function()
 		local db = loadDb()
 		ns.Options.toggle()

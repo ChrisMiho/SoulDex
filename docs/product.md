@@ -280,7 +280,12 @@ Groups start closed each session.
 
 ### Friends
 
-- Left: a leaderboard by score of SoulDex warlocks in your party, raid and guild, plus
+- **Views** (saved, apart from the Me tab's): **All**, **Mobs**, **PvP**, as buttons in
+  the toolbar where the Me tab has its own. All ranks by score, Mobs by unique mobs, PvP
+  by unique players claimed. Each row shows the number its view ranks by. Equal numbers
+  go in name order, and someone with 0 is listed after everyone with more. The Me
+  tile Among friends always ranks by score.
+- Left: a leaderboard of SoulDex warlocks in your party, raid and guild, plus
   anyone added by name (an add box, `/souldex add <name>`; two-part names work). You
   appear in your ranked place, "(you)", once anyone else with a score is listed. Hover a
   row: its full name, and a × that removes them (someone never added comes back if they

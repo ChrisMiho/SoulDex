@@ -235,6 +235,24 @@ describe("Net", function()
 			assert.is_false(rows[1].selected)
 		end)
 
+		it("leaderboard rows show the number the view ranks by", function()
+			local store = {
+				Ann = { seen = 990, summary = { score = 50, mobs = 2000, players = 1, raids = 0 } },
+				Bob = { seen = 990, summary = { score = 10, mobs = 3, players = 4, raids = 0 } },
+			}
+			local me = { name = "Fel", summary = { score = 40, mobs = 7, players = 0, raids = 0 } }
+			local function texts(view)
+				local out = {}
+				for i, r in ipairs(Net.leaderRows(ns.Friends.leaderboard(store, me, 1000, view), nil)) do
+					out[i] = r.text .. " " .. r.right
+				end
+				return out
+			end
+			assert.same({ "1. Ann 50", "2. Fel (you) 40", "3. Bob 10" }, texts("all"))
+			assert.same({ "1. Ann 2,000", "2. Fel (you) 7", "3. Bob 3" }, texts("mobs"))
+			assert.same({ "1. Bob 4", "2. Ann 1", "3. Fel (you) 0" }, texts("pvp"))
+		end)
+
 		it("adds a hint when there is nobody but you", function()
 			assert.is_false(Net.showSelf({ { name = "Fel", isMe = true } }))
 			assert.is_true(Net.showSelf({ { name = "Ann", heard = true }, { name = "Fel", isMe = true } }))

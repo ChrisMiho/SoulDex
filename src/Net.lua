@@ -226,7 +226,7 @@ function Net.leaderRows(rows, selected)
 		out[#out + 1] = {
 			text = i .. ". " .. r.name .. (r.isMe and " (you)" or ""),
 			color = color,
-			right = ns.View.thousands(r.score),
+			right = ns.View.thousands(r.ranked or r.score),
 			rightColor = r.online and C.MUTED or C.DIM,
 			value = (not r.isMe) and r.name or nil,
 			selected = (not r.isMe) and r.name == selected,
@@ -1076,7 +1076,8 @@ local function drawTab(left, right)
 		return
 	end
 	local me = Net.me(dex)
-	local rows, others, byName = Friends.leaderboard(db.friends, me, time()), {}, {}
+	local view = ns.UI and ns.UI.friendsView and ns.UI.friendsView() or nil
+	local rows, others, byName = Friends.leaderboard(db.friends, me, time(), view), {}, {}
 	for _, r in ipairs(rows) do
 		if not r.isMe then
 			others[#others + 1] = r

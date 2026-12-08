@@ -176,6 +176,70 @@ describe("Friends", function()
 		assert.is_true(rows[4].added)
 	end)
 
+	it("knows three leaderboard views and turns anything else into all", function()
+		assert.same({ "all", "mobs", "pvp" }, Friends.VIEWS)
+		assert.equal("mobs", Friends.view("mobs"))
+		assert.equal("pvp", Friends.view("pvp"))
+		assert.equal("all", Friends.view("all"))
+		assert.equal("all", Friends.view(nil))
+		assert.equal("all", Friends.view(7))
+		assert.equal("all", Friends.view("raids"))
+	end)
+
+	local function names(rows)
+		local out = {}
+		for i, r in ipairs(rows) do
+			out[i] = r.name
+		end
+		return out
+	end
+
+	local function ranked(rows)
+		local out = {}
+		for i, r in ipairs(rows) do
+			out[i] = r.ranked
+		end
+		return out
+	end
+
+	local function viewStore()
+		local store = {}
+		Friends.merge(store, "amy", sum(90, 4, 7, 0), 900, true)
+		Friends.merge(store, "bob", sum(50, 12, 0, 0), 900, true)
+		Friends.merge(store, "dan", sum(10, 12, 3, 0), 900, true)
+		Friends.add(store, "cat")
+		return store
+	end
+
+	it("the all view ranks by score and shows it, as with no view given", function()
+		local me = { name = "Me", summary = sum(60, 9, 3, 1) }
+		for _, view in ipairs({ "all", "junk" }) do
+			local rows = Friends.leaderboard(viewStore(), me, 1000, view)
+			assert.same({ "Amy", "Me", "Bob", "Dan", "Cat" }, names(rows))
+			assert.same({ 90, 60, 50, 10, 0 }, ranked(rows))
+		end
+		local rows = Friends.leaderboard(viewStore(), me, 1000)
+		assert.same({ "Amy", "Me", "Bob", "Dan", "Cat" }, names(rows))
+		assert.same({ 90, 60, 50, 10, 0 }, ranked(rows))
+	end)
+
+	it("the mobs view ranks by unique mobs, ties by name, zero last", function()
+		local rows = Friends.leaderboard(viewStore(), { name = "Me", summary = sum(60, 9, 3, 1) }, 1000, "mobs")
+		assert.same({ "Bob", "Dan", "Me", "Amy", "Cat" }, names(rows))
+		assert.same({ 12, 12, 9, 4, 0 }, ranked(rows))
+		assert.is_true(rows[3].isMe)
+		assert.equal(60, rows[3].score)
+		assert.equal(90, rows[4].score)
+	end)
+
+	it("the pvp view ranks by players claimed, ties by name, zero last", function()
+		local rows = Friends.leaderboard(viewStore(), { name = "Me", summary = sum(60, 9, 3, 1) }, 1000, "pvp")
+		assert.same({ "Amy", "Dan", "Me", "Bob", "Cat" }, names(rows))
+		assert.same({ 7, 3, 3, 0, 0 }, ranked(rows))
+		assert.is_true(rows[3].isMe)
+		assert.equal(12, rows[4].mobs)
+	end)
+
 	it("keeps a copy of a person's dex with the time it arrived", function()
 		local store = {}
 		Friends.add(store, "bob")

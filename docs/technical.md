@@ -117,7 +117,7 @@ At `PLAYER_LOGIN` the one-time rescore line prints if `takeRescoreNotice` says t
 | `announceQueue` | guild messages held during a chat lockdown |
 | `friends[key]` | `{ summary, seen, added, version, dex, dexAt, dexSummary }` |
 | `settings` | `Settings.DEFAULTS`: `popup`, `sound`, `announce`, `greeting`, `unitTooltip`, `popupScale`, `theme`, `noCastMacros` |
-| `window` | position, `scale`, last tab, `split`, sort choices, `meView`, `folds` (`{ [continent] = true }` for folded Mobs headers) |
+| `window` | position, `scale`, last tab, `split`, sort choices, `meView`, `friendsView` (the Friends leaderboard's view: `all`, `mobs` or `pvp`; anything else reads as `all`), `folds` (`{ [continent] = true }` for folded Mobs headers) |
 | `scoring` | the scoring version the dex was last scored under (`Points.SCORING`), written by `takeRescoreNotice` |
 | `minimap` | LibDBIcon's own table: `hide`, `minimapPos` |
 
@@ -395,6 +395,12 @@ before anything acts on them.
 `V` is never inside `S`: older copies read a summary only in its exact format and would
 drop it. An entry that can't be encoded (no name, a negative number) is left out of a
 `D` so one damaged row never makes the whole dex unreadable.
+
+The leaderboard's views rank on what `S` already carries (`Friends.leaderboard`'s view
+argument: `all` score, `mobs` unique mobs, `pvp` players), so every version that sends a
+summary is ranked in all three. Each row's `ranked` is the number its view sorts by. The
+toolbar's three view buttons serve both Me and Friends; a click saves `meView` or
+`friendsView` by the tab showing.
 
 ### Timing
 

@@ -246,7 +246,21 @@ local function row(name, summary, extra)
 	return r
 end
 
-function Friends.leaderboard(store, me, now)
+Friends.VIEWS = { "all", "mobs", "pvp" }
+
+local VIEW_FIELD = { all = "score", mobs = "mobs", pvp = "players" }
+
+function Friends.view(value)
+	for _, id in ipairs(Friends.VIEWS) do
+		if id == value then
+			return id
+		end
+	end
+	return "all"
+end
+
+function Friends.leaderboard(store, me, now, view)
+	local field = VIEW_FIELD[Friends.view(view)]
 	local rows = {}
 	local myName = Friends.normalise(me.name) or me.name or "?"
 	rows[1] = row(myName, me.summary, { online = true, isMe = true, added = false })
@@ -260,9 +274,12 @@ function Friends.leaderboard(store, me, now)
 			})
 		end
 	end
+	for _, r in ipairs(rows) do
+		r.ranked = r[field]
+	end
 	table.sort(rows, function(a, b)
-		if a.score ~= b.score then
-			return a.score > b.score
+		if a.ranked ~= b.ranked then
+			return a.ranked > b.ranked
 		end
 		return a.name < b.name
 	end)

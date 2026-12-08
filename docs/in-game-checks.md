@@ -296,6 +296,12 @@ Two players on a packaged build, same realm.
 - Same guild: within about 5 s of login both list each other by score, you marked
   "(you)". Alone: the help text, your row hidden. Grouped instead: each appears within
   30 s.
+- Friends toolbar: All / Mobs / PvP buttons where the Me tab has them. All ranks by
+  score, Mobs by unique mobs, PvP by players; each row shows that number (it matches the
+  person's Score, Unique mobs or Players on the right), your "(you)" row moves with the
+  ranking, a person with 0 is at the bottom. The choice is kept after `/reload` and does
+  not change the Me tab's view; the Me tile "Among friends" stays the score rank. A
+  guildmate on an older version is ranked in all three.
 - `/souldex add <full two-part name>` (or the add box): listed at once ("Not heard from
   yet."), score shown once they're online, × removes them. A misspelt or offline name
   causes no "No player named..." spam.

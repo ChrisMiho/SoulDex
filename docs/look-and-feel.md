@@ -65,8 +65,9 @@ a fel-green edge.
      the score, the gear and ×. The gear is a flat 12 px cog in `HEADER`, white under
      the pointer.
   2. A 2 px rank progress line in place of a rule: dark track, accent fill.
-  3. The toolbar strip (20 px): search box, Sort, Show or Group; on Me the All / Mobs /
-     PvP buttons. Show opens a menu under it (16 px rows, the choice on the left, its
+  3. The toolbar strip (20 px): search box, Sort, Show or Group; on Me and on Friends
+     the All / Mobs / PvP buttons (the same three buttons, each tab with its own saved
+     choice). Show opens a menu under it (16 px rows, the choice on the left, its
      count muted on the right, the current one marked like a selected row) in the
      button's colours, on top of the lists.
   4. The body: a compact **left list** (124 px wide, draggable to 200 px) and a **right
