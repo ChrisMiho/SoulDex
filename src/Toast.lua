@@ -416,6 +416,14 @@ local function begin(frame, emblem, rank, showing, bounty)
 	end
 end
 
+local function nameBeside(frame, points)
+	if points then
+		frame.name:SetPoint("RIGHT", frame.pts, "LEFT", -6, 0)
+	else
+		frame.name:SetPoint("RIGHT", frame.body, "RIGHT", -10, 4)
+	end
+end
+
 function Toast.show(result, info, ctx, color, emblem, rank, fresh)
 	Toast.prepare()
 	local frame = frames.soul
@@ -435,6 +443,7 @@ function Toast.show(result, info, ctx, color, emblem, rank, fresh)
 	frame.pts:SetText(Toast.pointsText(result))
 	frame.pts:SetTextColor(rgb(colors().GOOD))
 	frame.ptsLabel:Show()
+	nameBeside(frame, true)
 	present(frame, border, title)
 	frame.run.color = title
 	begin(frame, emblem, rank or 1, showing)
@@ -453,6 +462,7 @@ function Toast.showBounty(card, emblem, rank)
 	local points = Toast.bountyPoints(card.result)
 	frame.pts:SetText(points or "")
 	frame.pts:SetTextColor(rgb(colors().GOOD))
+	nameBeside(frame, points ~= nil)
 	if points then
 		frame.ptsLabel:Show()
 	else

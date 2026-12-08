@@ -440,7 +440,15 @@ Two warlocks, A and B, on this build, same guild or group, each with an enemy pl
 - **Tooltip.** Both hover E: "Black Book: bounty posted by <A>" in orange (A sees "by
   you"). With "Soul collected" on tooltips unticked the line is gone.
 - **Slash.** `/souldex bounty Somename` posts; `/souldex bounty` opens the window on the
-  Black Book from any tab; `/souldex help` lists both.
+  Black Book from any tab; `/souldex help` lists both. Search for a soul, open its card,
+  then `/souldex bounty`: the Black Book shows with no card over it and the search box
+  empty. Browse a friend's dex, then `/souldex bounty`: your own Black Book, the title
+  "SoulDex · Black Book", no friend's name and no "« Friends" button.
+- **Focus.** Click into Name..., then click a bounty row, a suggestion, or Withdraw: the
+  cursor leaves the box and movement keys move the character again.
+- **Poster popup.** When a friend claims your bounty, the popup's name line runs to the
+  popup's right edge (no points beside it) and a long name is cut there, not past it;
+  the next ordinary soul popup has its points on the right as before.
 - **Suggestions.** Let E kill A while A fights only E, then open the Black Book: E is
   under SUGGESTIONS with "killed you ×1". Click it: the row reads "Post a bounty on
   <E>?" and "click again"; click another row or a bounty: the question is gone and

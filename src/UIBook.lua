@@ -58,6 +58,11 @@ local function reason()
 	return text:match("%S") and text or nil
 end
 
+local function unfocus()
+	parts.name:ClearFocus()
+	parts.reason:ClearFocus()
+end
+
 local function posted(bounty)
 	state.armed = nil
 	if bounty then
@@ -65,8 +70,7 @@ local function posted(bounty)
 		parts.name:SetText("")
 		parts.reason:SetText("")
 	end
-	parts.name:ClearFocus()
-	parts.reason:ClearFocus()
+	unfocus()
 	redraw()
 end
 
@@ -84,6 +88,7 @@ local function postTarget()
 end
 
 local function withdraw()
+	unfocus()
 	state.armed = nil
 	if state.selected and ns.BookNet.withdraw(state.selected) then
 		state.selected = nil
@@ -92,11 +97,13 @@ local function withdraw()
 end
 
 local function selectBounty(key)
+	unfocus()
 	state.selected, state.armed = key, nil
 	redraw()
 end
 
 local function clickSuggestion(name)
+	unfocus()
 	if state.armed ~= name then
 		state.armed = name
 		redraw()

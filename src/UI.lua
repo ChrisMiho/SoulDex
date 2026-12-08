@@ -1417,8 +1417,15 @@ function UI.showBook()
 	state.tab = "Friends"
 	ns.db.window = type(ns.db.window) == "table" and ns.db.window or {}
 	ns.db.window.tab, ns.db.window.friendsMode = "Friends", "book"
+	state.dex, state.owner, state.compare, state.savedAt = nil, nil, nil, nil
+	state.filter, state.group = nil, nil
 	if not frame then
 		build()
+	end
+	clearSearch()
+	closeDetail(true)
+	if ns.UIBook then
+		ns.UIBook.reset()
 	end
 	if not frame:IsShown() then
 		frame:Show()

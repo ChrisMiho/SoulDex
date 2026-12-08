@@ -798,6 +798,17 @@ closing. A row's left text is anchored to its right text, so a long reason would
 the name no room: `BookView.shortReason` cuts the shown reason to 22 characters; the
 bounty is posted with the whole one. The board is always your own, also while browsing a friend's dex.
 
+`UI.showBook` (`/souldex bounty`) can be called from any state of the window, so it
+clears what `UI.selectTab` and the "« Friends" button clear: the search (a search
+result's card is otherwise kept while its search lasts, and would sit over the book),
+the open card, the armed suggestion, the Show and Group choices and the browse state
+(`state.dex`, `owner`, `compare`, `savedAt`).
+
+The Name and Reason boxes never take focus by themselves, and a click on a bounty row,
+**Withdraw** or a suggestion clears it from both: a list row is not an edit box, so the
+game would otherwise leave the keyboard in the box and the next key press would type
+there instead of reaching the game.
+
 ## Diagnostic log
 
 `Log` (pure) formats and caps; `DebugLog` (game) keeps `SoulDexLog = { enabled, lines }`.
@@ -1037,7 +1048,9 @@ the second ring and the falling embers. Times, sizes and counts are in
 `{ role, bounties, me, result, color }`; `rank` only sets how many motes drift). It
 fills the texts from `Toast.bountyTitle`, `Toast.bountySub` and `Toast.bountyPoints`,
 colours the bar with `Toast.BOUNTY` (`ff2d46`), hides the "PTS" label when the claim
-earned nothing (`Toast.show` shows it again), and always starts the bounty plan from
+earned nothing (`Toast.show` shows it again), ends the name at the body's right inset
+instead of at the points text when there are no points (an empty points text has no
+width to anchor to; both `Toast.show` and a bounty with points put the anchor back), and always starts the bounty plan from
 `t = 0`, whatever `db.settings.arrival` is and whatever is on screen. The fallback is
 the one above: a refusal or an error leaves a plain popup with the bounty's words and
 colour on the plain timeline (4 s hold) and the reason in `Toast.state().failed`.

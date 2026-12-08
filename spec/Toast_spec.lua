@@ -690,6 +690,25 @@ describe("Toast", function()
 			assert.is_false(ns.Toast.state().bounty)
 		end)
 
+		it("ends the name at the popup's edge when there are no points, and at the points otherwise", function()
+			ns.Toast.prepare()
+			local h = holder()
+			local beside = { "RIGHT", h.pts, "LEFT", -6, 0 }
+			local edge = { "RIGHT", h.body, "RIGHT", -10, 4 }
+			assert.same(beside, h.name.point)
+			ns.Toast.showBounty({ role = "poster", bounties = { { target = "Stabby", poster = "Me", claimedBy = "Vex" } },
+				me = "Me" }, "emblem", 8)
+			assert.same(edge, h.name.point)
+			ns.Toast.showBounty(card, "emblem", 8)
+			assert.same(beside, h.name.point)
+			card.result = { isNew = false, points = 0 }
+			ns.Toast.showBounty(card, "emblem", 8)
+			assert.equal("", h.pts.text)
+			assert.same(edge, h.name.point)
+			ns.Toast.show(result, info, ctx, "ffd25a", "emblem", 8, true)
+			assert.same(beside, h.name.point)
+		end)
+
 		it("shows the poster a lighter one with no points", function()
 			ns.Toast.showBounty({ role = "poster", bounties = { { target = "Stabby", poster = "Me", claimedBy = "Vex" } },
 				me = "Me" }, "emblem", 8)

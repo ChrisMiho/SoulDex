@@ -378,7 +378,9 @@ Friends: guild, party or raid, and anyone added by name (each side sees the othe
 bounties once it has added them or shares a guild or group). It is the **Black Book**
 view of the Friends tab, chosen with the toolbar's **Black Book** button (**Leaderboard**
 goes back); `/souldex bounty` opens it. The title reads "SoulDex · Black Book". While
-browsing a friend's dex it is still your own board.
+browsing a friend's dex it is still your own board. `/souldex bounty` ends a search,
+closes an open soul card and goes back to your own dex first, so the Black Book is
+never under a friend's name or behind a card.
 
 - **A bounty** is an enemy player's name, who posted it, when, and an optional reason of
   up to 40 characters. Names are kept without a realm, in one spelling ("stabby-Realm"

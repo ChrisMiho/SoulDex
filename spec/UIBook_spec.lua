@@ -290,6 +290,69 @@ describe("UIBook", function()
 		assert.is_truthy(row("OPEN"))
 	end)
 
+	it("/souldex bounty ends a search and closes its card", function()
+		ns.dex:recordPlayer({ name = "Stab", realm = "R", level = 38, class = "ROGUE", race = "Orc" },
+			{ time = 1000, myLevel = 20, zone = "Elwynn Forest", group = "Eastern Kingdoms", x = 1, y = 2 })
+		ns.UI.toggle()
+		ns.UI.selectTab("Mobs")
+		local cards = 0
+		local playerCard = ns.UIFormat.playerCard
+		ns.UIFormat.playerCard = function(...)
+			cards = cards + 1
+			return playerCard(...)
+		end
+		ns.UI.setSearch("sta")
+		local result = find("Button", function(f)
+			return f.shown and type(f.value) == "table" and f.value.kind == "player"
+		end)
+		result.scripts.OnClick(result)
+		assert.equal(1, cards)
+		ns.UI.showBook()
+		assert.equal("", ns.UI.search())
+		assert.equal(1, cards)
+		assert.is_truthy(row("OPEN"))
+	end)
+
+	it("/souldex bounty leaves a friend's dex and drops an armed suggestion", function()
+		openBook()
+		local gank = row("Gank")
+		gank.scripts.OnClick(gank)
+		assert.is_truthy(row("Post a bounty on Gank?"))
+		ns.UI.showDex(ns.Dex.new({}), "Ann")
+		assert.is_true(ns.UI.isBrowsing())
+		ns.UI.showBook()
+		assert.is_false(ns.UI.isBrowsing())
+		assert.is_nil(ns.UI.owner())
+		assert.equal("book", ns.UI.friendsMode())
+		assert.is_truthy(row("Gank"))
+		assert.is_falsy(row("Post a bounty on Gank?"))
+	end)
+
+	it("a click on a bounty, Withdraw or a suggestion takes the keyboard out of both boxes", function()
+		ns.BlackBook.post(db.blackBook, "Fel", "Camper", T - 10)
+		openBook()
+		local parts = ns.UIBook.parts
+		local cleared
+		local function watch()
+			cleared = {}
+			for _, key in ipairs({ "name", "reason" }) do
+				parts[key].ClearFocus = function() cleared[key] = true end
+			end
+		end
+		watch()
+		local camper = row("Camper")
+		camper.scripts.OnClick(camper)
+		assert.same({ name = true, reason = true }, cleared)
+		watch()
+		local gank = row("Gank")
+		gank.scripts.OnClick(gank)
+		assert.same({ name = true, reason = true }, cleared)
+		watch()
+		local withdraw = button("Withdraw")
+		withdraw.scripts.OnClick(withdraw)
+		assert.same({ name = true, reason = true }, cleared)
+	end)
+
 	it("draws nothing before the book is loaded", function()
 		db.blackBook = nil
 		assert.has_no.errors(openBook)
