@@ -209,6 +209,16 @@ describe("BookView", function()
 			assert.equal("Gank", armed[3].text)
 		end)
 
+		it("cuts a long reason short so the name keeps its room", function()
+			assert.equal("", V.shortReason(nil))
+			assert.equal("Spy: Kill on Sight", V.shortReason("Spy: Kill on Sight"))
+			assert.equal("Spy KoS: camped my co\226\128\166", V.shortReason("Spy KoS: camped my corpse twice"))
+			assert.equal("Naughty: ninja looted\226\128\166", V.shortReason("Naughty: ninja looted the sword"))
+			assert.equal(string.rep("\195\169", 21) .. "\226\128\166", V.shortReason(string.rep("\195\169", 30)))
+			local long = { { name = "Gank", reason = "Spy KoS: camped my corpse twice" } }
+			assert.equal("Spy KoS: camped my co\226\128\166", V.suggestionRows(long, nil, COLORS)[2].right)
+		end)
+
 		it("says so when there is nobody to suggest", function()
 			local out = V.suggestionRows({}, nil, COLORS)
 			assert.equal(2, #out)

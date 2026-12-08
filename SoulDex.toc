@@ -58,5 +58,6 @@ src\UIDetail.lua
 src\Options.lua
 src\Net.lua
 src\BookNet.lua
+src\EnemyLists.lua
 src\MinimapButton.lua
 src\Init.lua

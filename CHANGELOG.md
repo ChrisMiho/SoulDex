@@ -8,6 +8,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - The Black Book: a bounty board you share with the warlocks on your Friends list. Post an enemy player by name, from your target, or from the list of players who killed you; whoever claims that soul with a Soul Shard claims the bounty, and everyone sees who took it. It is on the Friends tab (the Black Book button) and under `/souldex bounty`. Players with a bounty say so on their tooltip. Friends on older versions are not affected.
 - A player's trophy card shows more when the game lets SoulDex see it: their honour rank and title, their guild rank, male or female, and how many killing blows you landed on them.
 - SoulDex now knows who killed you, when the game's own death recap names a player it has seen. A claimed player's card counts it ("Killed you ×2"), and the Black Book suggests your killers whether or not you have their soul yet.
+- Black Book suggestions also come from your enemy lists in Spy, Naughty or Nice and Kill on Sight, if you run them. SoulDex only reads those lists, and nothing is posted without your click.
 - Friends tab: All, Mobs and PvP buttons rank the leaderboard by score, unique mobs or players claimed. Works with friends on older versions.
 - Two quick kills in a row no longer leave both shards unnamed: when the shards arrive together, each takes one of the two souls.
 

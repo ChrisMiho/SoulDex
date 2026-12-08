@@ -208,6 +208,22 @@ function V.suggestion(rows, name)
 	return nil
 end
 
+V.REASON_SHOWN = 22
+
+function V.shortReason(text)
+	if type(text) ~= "string" then
+		return ""
+	end
+	local chars = {}
+	for char in text:gmatch("[^\128-\191][\128-\191]*") do
+		chars[#chars + 1] = char
+	end
+	if #chars <= V.REASON_SHOWN then
+		return text
+	end
+	return (table.concat(chars, "", 1, V.REASON_SHOWN - 1):gsub(" +$", "")) .. "\226\128\166"
+end
+
 function V.suggestionRows(rows, armed, classColors)
 	local out = { { text = "SUGGESTIONS", color = C.HEADER, header = true } }
 	if #rows == 0 then
@@ -222,7 +238,7 @@ function V.suggestionRows(rows, armed, classColors)
 			}
 		else
 			out[#out + 1] = {
-				text = row.name, color = F.classHex(row.class, classColors) or C.TEXT, right = row.reason or "",
+				text = row.name, color = F.classHex(row.class, classColors) or C.TEXT, right = V.shortReason(row.reason),
 				rightColor = C.MUTED, value = row.name,
 			}
 		end

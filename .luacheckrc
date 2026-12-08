@@ -46,6 +46,9 @@ read_globals = {
 	"C_AddOns",
 	"C_ChatInfo",
 	"C_Container",
+	"KillOnSightDB", -- another addon's saved table, read only (EnemyLists.lua)
+	"NaughtyOrNiceDB", -- another addon's saved table, read only (EnemyLists.lua)
+	"SpyPerCharDB", -- another addon's saved table, read only (EnemyLists.lua)
 	"C_DeathRecap",
 	"C_GuildInfo",
 	"C_Item",
