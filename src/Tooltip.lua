@@ -240,6 +240,33 @@ local function addCaughtLine(tip, unit)
 	end
 end
 
+function Tooltip.bountyLine(unit)
+	local C, db = ns.Capture, ns.db
+	local book = db and db.blackBook
+	if not (book and ns.BlackBook and ns.BookView) then
+		return nil
+	end
+	local isPlayer = C.call(UnitIsPlayer, unit)
+	if not (C.readable(isPlayer) and isPlayer) then
+		return nil
+	end
+	local name, second = C.call(UnitName, unit)
+	if C.isUnknownName(name) then
+		return nil
+	end
+	local full = ns.Friends.fullName(name, C.plainString(second) and second or nil)
+	local me = ns.Net and ns.Net.myName and ns.Net.myName() or nil
+	return ns.BookView.tooltipLine(ns.BlackBook.openFor(book, full), me)
+end
+
+local function addBountyLine(tip, unit)
+	local line = Tooltip.bountyLine(unit)
+	if line then
+		tip:AddLine(line, 1, 0.6, 0.35)
+		tip:Show()
+	end
+end
+
 local function unitOf(tip)
 	local C = ns.Capture
 	local _, unit = C.call(tip.GetUnit, tip)
@@ -261,6 +288,7 @@ function Tooltip.onUnit(tip)
 	local unit = unitOf(tip)
 	if unit then
 		addCaughtLine(tip, unit)
+		addBountyLine(tip, unit)
 	else
 		log("unit:none", "tip", "unit tooltip: no readable unit token")
 	end

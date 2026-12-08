@@ -125,6 +125,26 @@ describe("Init", function()
 			assert.same({ "add Bob", "remove Bob" }, calls)
 		end)
 
+		it("bounty with a name posts it; alone it opens the Black Book", function()
+			local ns = load()
+			local calls = {}
+			ns.BookNet = { post = function(name) calls[#calls + 1] = "post " .. name end }
+			ns.UI = { showBook = function() calls[#calls + 1] = "book" end }
+			ns.db = {}
+			ns.OnSlash("bounty Stabby")
+			ns.OnSlash("bounty")
+			assert.same({ "post Stabby", "book" }, calls)
+			assert.same({}, printed)
+		end)
+
+		it("says the Black Book isn't ready before it has loaded", function()
+			local ns = load()
+			ns.OnSlash("bounty Stabby")
+			ns.OnSlash("bounty")
+			assert.equal(2, #printed)
+			assert.truthy(printed[1]:find("still loading", 1, true))
+		end)
+
 		it("says friends aren't available without ns.Net", function()
 			local ns = load()
 			ns.OnSlash("add Bob")
@@ -216,7 +236,7 @@ describe("Init", function()
 		it("lists every command in the help", function()
 			ns.OnSlash("help")
 			local all = table.concat(printed, "\n")
-			for _, word in ipairs({ "find <text>", "scale", "reset", "test", "version" }) do
+			for _, word in ipairs({ "find <text>", "scale", "reset", "test", "version", "bounty <name>", "bounty -" }) do
 				assert.truthy(all:find("/souldex " .. word, 1, true), word)
 			end
 		end)

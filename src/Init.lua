@@ -21,6 +21,8 @@ local HELP = {
 	"/souldex find <text> - look a soul up by name",
 	"/souldex add <name> - follow a friend's dex by name",
 	"/souldex remove <name> - stop following them",
+	"/souldex bounty <name> - put an enemy player in the Black Book",
+	"/souldex bounty - open the Black Book",
 	"/souldex scale <60-160> - the window's size in percent",
 	"/souldex reset - put the window back in the middle, at normal size",
 	"/souldex test - show a sample popup",
@@ -87,6 +89,20 @@ function actions.find(arg)
 	end
 	for _, line in ipairs(ns.View.findLines(ns.dex, arg, LOCALIZED_CLASS_NAMES_MALE)) do
 		Print(line)
+	end
+end
+
+function actions.bounty(arg)
+	if arg == nil then
+		if ns.UI and ns.UI.showBook and ns.db then
+			ns.UI.showBook()
+		else
+			Print("SoulDex is still loading.")
+		end
+	elseif ns.BookNet and ns.db then
+		ns.BookNet.post(arg)
+	else
+		Print("SoulDex is still loading.")
 	end
 end
 

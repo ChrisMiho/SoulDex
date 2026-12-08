@@ -33,6 +33,7 @@ local BANNER_H = 14
 local CHIP_H = 18
 local BODY_Y = PAD + TITLE_H + 6 + TOOLBAR_H
 local VIEW_W = 48
+local MODE_W = { board = 74, book = 70 }
 local HANDLE_W = 7
 
 local KIND_TAB = { mob = "Mobs", player = "Players", raid = "Raids" }
@@ -65,9 +66,10 @@ local appliedSplit = LEFT_W
 local chip, rankFill, emblem
 local leftList, rightList, fullList, pane
 local meBox, crest, tiles, recordList
-local friendsBox, friendsLeft, friendsRight, friendsNote
+local friendsBox, friendsLeft, friendsRight, friendsNote, bookBox
 local tabButtons = {}
 local viewButtons = {}
+local modeButtons = {}
 local chips = {}
 
 local function paintChip(button)
@@ -140,6 +142,11 @@ end
 local function friendsViewNow()
 	local w = ns.db and ns.db.window
 	return ns.View.meView(w and w.friendsView)
+end
+
+local function bookNow()
+	local w = ns.db and ns.db.window
+	return ns.UIBook ~= nil and state.tab == "Friends" and w ~= nil and w.friendsMode == "book"
 end
 
 local function splitNow()
@@ -470,7 +477,11 @@ local function toggleMilestones(value)
 	end
 end
 
-local function drawFriends()
+local function drawFriends(keepLeft, keepRight)
+	if bookNow() then
+		ns.UIBook.draw(bookBox, keepLeft, keepRight)
+		return
+	end
 	local builder = state.friendsBuilder
 	setShown(friendsNote, builder == nil)
 	if builder then
@@ -483,10 +494,16 @@ local function drawToolbar()
 	local searching = activeSearch() ~= nil
 	setShown(searchBox, isCollection(tab))
 	local view = tab == "Friends" and friendsViewNow() or meViewNow()
-	local hasViews = tab == "Me" or tab == "Friends"
+	local book = bookNow()
+	local hasViews = tab == "Me" or (tab == "Friends" and not book)
 	for _, button in ipairs(viewButtons) do
 		setShown(button, hasViews)
 		button.on = button.view == view
+		paintViewButton(button)
+	end
+	for _, button in ipairs(modeButtons) do
+		setShown(button, tab == "Friends" and ns.UIBook ~= nil)
+		button.on = (button.mode == "book") == book
 		paintViewButton(button)
 	end
 	local filters = Browse.filters(tab, browsing)
@@ -536,7 +553,7 @@ draw = function(action)
 	end
 	local tab = state.tab
 	local keepLeft, keepRight = F.keepScroll(action)
-	local left, right = ns.View.header(dex, tab)
+	local left, right = ns.View.header(dex, bookNow() and "Black Book" or tab)
 	titleLeft:ClearAllPoints()
 	if state.owner then
 		left = F.browseTitle(state.owner, state.savedAt, time())
@@ -575,7 +592,8 @@ draw = function(action)
 	end
 	setShown(splitHandle, collection)
 	placeDivider(split)
-	setShown(friendsBox, tab == "Friends")
+	setShown(friendsBox, tab == "Friends" and not bookNow())
+	setShown(bookBox, bookNow())
 
 	setShown(chipBar, false)
 	if collection then
@@ -586,7 +604,7 @@ draw = function(action)
 		local rows = F.milestoneGroups(ns.Milestones.list(dex), ns.Milestones.GROUPS, state.msOpen)
 		fullList:set(rows, toggleMilestones, keepRight)
 	else
-		drawFriends()
+		drawFriends(keepLeft, keepRight)
 	end
 
 	local detail = state.detail
@@ -928,6 +946,23 @@ local function buildToolbar()
 		button:Hide()
 		viewButtons[i] = button
 	end
+
+	local previous
+	for i, mode in ipairs({ "book", "board" }) do
+		local button = UI.button(bar, mode == "book" and "Black Book" or "Leaderboard", MODE_W[mode], 16, function()
+			UI.setFriendsMode(mode)
+		end)
+		button.mode = mode
+		if previous then
+			button:SetPoint("RIGHT", previous, "LEFT", -TOOL_GAP, 0)
+		else
+			button:SetPoint("RIGHT", 0, 0)
+		end
+		button:SetScript("OnLeave", paintViewButton)
+		button:Hide()
+		modeButtons[i] = button
+		previous = button
+	end
 end
 
 local function buildSplitHandle(body)
@@ -1069,6 +1104,9 @@ local function buildBody()
 	friendsNote:SetPoint("CENTER")
 	friendsNote:SetText("Friends arrive soon")
 	UI.textColor(friendsNote, "MUTED")
+	bookBox = CreateFrame("Frame", nil, body)
+	bookBox:SetAllPoints()
+	bookBox:Hide()
 
 	buildMe(body)
 
@@ -1145,6 +1183,9 @@ local function build()
 	frame:SetScript("OnHide", function()
 		closeDetail(true)
 		clearSearch()
+		if ns.UIBook then
+			ns.UIBook.reset()
+		end
 		state.filter, state.group, state.foldView = nil, nil, false
 		if showMenu then
 			showMenu:Hide()
@@ -1287,6 +1328,9 @@ function UI.selectTab(name)
 	end
 	clearSearch()
 	closeDetail(true)
+	if ns.UIBook then
+		ns.UIBook.reset()
+	end
 	if frame and frame:IsShown() then
 		draw("tab")
 	end
@@ -1350,6 +1394,38 @@ function UI.friendsView()
 	return friendsViewNow()
 end
 
+function UI.setFriendsMode(mode)
+	if ns.db and ns.db.window then
+		ns.db.window.friendsMode = mode == "book" and "book" or nil
+	end
+	if ns.UIBook then
+		ns.UIBook.reset()
+	end
+	if frame and frame:IsShown() then
+		draw("tab")
+	end
+end
+
+function UI.friendsMode()
+	return bookNow() and "book" or "board"
+end
+
+function UI.showBook()
+	if not ready() then
+		return
+	end
+	state.tab = "Friends"
+	ns.db.window = type(ns.db.window) == "table" and ns.db.window or {}
+	ns.db.window.tab, ns.db.window.friendsMode = "Friends", "book"
+	if not frame then
+		build()
+	end
+	if not frame:IsShown() then
+		frame:Show()
+	end
+	draw("tab")
+end
+
 function UI.openDetail(value)
 	if frame and frame:IsShown() then
 		openDetail(value)
@@ -1364,6 +1440,9 @@ table.insert(ns.onLoaded, function(db)
 	db.window = type(db.window) == "table" and db.window or {}
 	if isTab(db.window.tab) then
 		state.tab = db.window.tab
+	end
+	if db.window.friendsMode ~= "book" then
+		db.window.friendsMode = nil
 	end
 end)
 

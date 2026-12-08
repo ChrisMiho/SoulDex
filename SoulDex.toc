@@ -52,6 +52,7 @@ src\UIFormat.lua
 src\BookView.lua
 src\UIList.lua
 src\UI.lua
+src\UIBook.lua
 src\UIDetail.lua
 src\Options.lua
 src\Net.lua

@@ -87,8 +87,10 @@ function Settings.minimap(t)
 	return t
 end
 
-local BARE = { options = true, help = true, version = true, reset = true, test = true, log = true }
-local WITH_ARG = { add = true, remove = true, find = true, scale = true, log = true, test = true }
+local BARE = { options = true, help = true, version = true, reset = true, test = true, log = true, bounty = true }
+local WITH_ARG = {
+	add = true, remove = true, find = true, scale = true, log = true, test = true, bounty = true,
+}
 
 function Settings.parseCommand(msg)
 	msg = (msg or ""):match("^%s*(.-)%s*$")

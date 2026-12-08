@@ -3033,6 +3033,79 @@ describe("Capture glue", function()
 				assert.same({}, tip.lines)
 			end)
 
+			describe("the Black Book line", function()
+				local STABBY = { name = "Stabby", player = true }
+
+				local function withBook(ns)
+					LoadAddonFile("src/BlackBook.lua", ns)
+					LoadAddonFile("src/BookView.lua", ns)
+					withDex(ns)
+					ns.db.blackBook = ns.BlackBook.normalise(nil)
+					ns.Net = { myName = function() return "Fel" end }
+					return ns.db.blackBook
+				end
+
+				it("names the poster on a player with an open bounty", function()
+					local ns = load()
+					local book = withBook(ns)
+					ns.BlackBook.post(book, "Bob", "Stabby", 500)
+					world.target = STABBY
+					local tip = unitTip()
+					ns.Tooltip.onUnit(tip)
+					assert.same({ "Black Book: bounty posted by Bob" }, tip.lines)
+					ns.BlackBook.post(book, "Fel", "Stabby", 600)
+					tip = unitTip()
+					ns.Tooltip.onUnit(tip)
+					assert.same({ "Black Book: bounty posted by you +1" }, tip.lines)
+				end)
+
+				it("comes after Soul collected, and goes once the bounty is claimed", function()
+					local ns = load()
+					local book = withBook(ns)
+					ns.BlackBook.post(book, "Bob", "Stabby", 500)
+					ns.dex:recordPlayer({ name = "Stabby", realm = "Home" }, CTX)
+					world.target = STABBY
+					local tip = unitTip()
+					ns.Tooltip.onUnit(tip)
+					assert.same({ "Soul collected", "Black Book: bounty posted by Bob" }, tip.lines)
+					ns.BlackBook.claim(book, "Stabby", "Fel", 900)
+					tip = unitTip()
+					ns.Tooltip.onUnit(tip)
+					assert.same({ "Soul collected" }, tip.lines)
+				end)
+
+				it("says nothing for a creature of that name, a hidden name, or with the switch off", function()
+					local ns = load()
+					local book = withBook(ns)
+					ns.BlackBook.post(book, "Bob", "Stabby", 500)
+					world.target = { name = "Stabby" }
+					local tip = unitTip()
+					ns.Tooltip.onUnit(tip)
+					world.target = { name = SECRET, player = true }
+					ns.Tooltip.onUnit(tip)
+					world.target = STABBY
+					_G.UnitIsPlayer = function() return SECRET end
+					ns.Tooltip.onUnit(tip)
+					assert.same({}, tip.lines)
+					_G.UnitIsPlayer = function() return true end
+					ns.db.settings = { unitTooltip = false }
+					ns.Tooltip.onUnit(tip)
+					assert.same({}, tip.lines)
+					ns.db.settings.unitTooltip = true
+					ns.Tooltip.onUnit(tip)
+					assert.same({ "Black Book: bounty posted by Bob" }, tip.lines)
+				end)
+
+				it("says nothing before the Black Book has loaded", function()
+					local ns = load()
+					withDex(ns)
+					world.target = STABBY
+					local tip = unitTip()
+					ns.Tooltip.onUnit(tip)
+					assert.same({}, tip.lines)
+				end)
+			end)
+
 			it("hooks OnTooltipSetUnit without TooltipDataProcessor", function()
 				_G.TooltipDataProcessor = nil
 				local script, handler
