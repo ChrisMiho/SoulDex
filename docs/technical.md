@@ -304,6 +304,17 @@ hidden means the spell went elsewhere (a click-cast on a unit frame): no whisper
 - The login scan forgets shards not seen for 30 days, soulless shards out of the bags
   for a day, and all but the 400 most recently seen shards out of the bags. A shard
   still waiting for its name is never forgotten.
+- **The bank.** While the bank is open, every scan (one is queued when any shard-source
+  window opens, and on `PLAYERBANKSLOTS_CHANGED`) also reads the bank's containers
+  (`Capture.bankBags`: every `Enum.BagIndex` key containing "bank" but not "account",
+  outside the equipped bags; without the Enum, container -1 and the seven after the last
+  bag). `Shards.bank` marks each known shard found there `banked` and seen now; it never
+  adds a GUID, so a bank scan can name nothing. A banked shard is exempt from all three
+  forgetting rules: without the mark, a shard left in the bank for 30 days, or behind 400
+  used shards, lost its name. The mark is cleared when the shard is seen in the bags, or
+  when a whole bank read (bank open, at least one slot, none unreadable) does not find it;
+  an empty or partly unreadable read clears nothing, since the bank's contents can arrive
+  after `BANKFRAME_OPENED`.
 
 ### The soul-name whisper (`Whisper`, `Capture`)
 

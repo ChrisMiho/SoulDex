@@ -608,7 +608,9 @@ rank-up popup, and from Reaper (rank 5, 2,500 points) on is announced to the gui
   with "<zone> · <date>" added at the bottom. An Unknown soul's reads a grey "Unknown
   soul"; one waiting for its name, "Unknown soul" with "<zone> · name pending". Shards
   from before SoulDex keep the plain tooltip. The name follows the shard through bags,
-  the bank and relogs (only the 400 most recently seen shards out of the bags keep it).
+  the bank and relogs. A shard seen in the bank keeps its name for as long as it stays
+  there; of the other shards out of the bags (used, mailed, traded), only the 400 most
+  recently seen keep it, for 30 days.
   No switch.
 - **Unit:** hovering a player with an open bounty adds "Black Book: bounty posted by
   <name>" in orange ("by you" for your own; "+N" when N more warlocks want the same

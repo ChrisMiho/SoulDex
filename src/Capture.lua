@@ -369,10 +369,11 @@ local function lastBag()
 	return num(NUM_TOTAL_EQUIPPED_BAG_SLOTS) or num(NUM_BAG_SLOTS) or DEFAULT_LAST_BAG
 end
 
-function Capture.shardGuids()
-	local guids, unreadable = {}, 0
-	for bag = 0, lastBag() do
+local function shardsIn(bags)
+	local guids, unreadable, total = {}, 0, 0
+	for _, bag in ipairs(bags) do
 		local slots = num(call(C_Container.GetContainerNumSlots, bag)) or 0
+		total = total + slots
 		for slot = 1, slots do
 			local itemID = call(C_Container.GetContainerItemID, bag, slot)
 			if not readable(itemID) then
@@ -387,7 +388,52 @@ function Capture.shardGuids()
 			end
 		end
 	end
+	return guids, unreadable, total
+end
+
+function Capture.shardGuids()
+	local bags = {}
+	for bag = 0, lastBag() do
+		bags[#bags + 1] = bag
+	end
+	local guids, unreadable = shardsIn(bags)
 	return guids, unreadable
+end
+
+local CLASSIC_BANK_BAGS = 7
+
+function Capture.bankBags()
+	local last = lastBag()
+	local seen, bags = {}, {}
+	local function add(bag)
+		if plainNumber(bag) and (bag < 0 or bag > last) and not seen[bag] then
+			seen[bag] = true
+			bags[#bags + 1] = bag
+		end
+	end
+	local index = Enum and Enum.BagIndex
+	if readableTable(index) then
+		for key, bag in pairs(index) do
+			if plainString(key) then
+				local lower = key:lower()
+				if lower:find("bank", 1, true) and not lower:find("account", 1, true) then
+					add(bag)
+				end
+			end
+		end
+	end
+	if #bags == 0 then
+		add(-1)
+		for bag = last + 1, last + CLASSIC_BANK_BAGS do
+			add(bag)
+		end
+	end
+	table.sort(bags)
+	return bags
+end
+
+function Capture.bankShardGuids()
+	return shardsIn(Capture.bankBags())
 end
 
 local function cursorBusy()
@@ -894,6 +940,7 @@ local OPTIONAL_EVENTS = {
 	"ENCOUNTER_END",
 	"ZONE_CHANGED_NEW_AREA",
 	"PLAYER_INTERACTION_MANAGER_FRAME_HIDE",
+	"PLAYERBANKSLOTS_CHANGED",
 }
 local MAX_LINES = 32
 
@@ -1061,6 +1108,10 @@ function Capture.start(db, dex)
 		local wasUnreadable = lastUnreadable
 		lastUnreadable = unreadable
 		local map, gained, quietNew = ns.Shards.update(db.shardSouls, present, quiet, now, firstScan)
+		if sourcesOpen.BANKFRAME_OPENED then
+			local banked, bankUnreadable, bankSlots = Capture.bankShardGuids()
+			map = ns.Shards.bank(map, banked, bankUnreadable == 0 and bankSlots > 0, now)
+		end
 		db.shardSouls = map
 		if #gained > 0 or quietNew > 0 or #present ~= lastPresent or unreadable ~= wasUnreadable then
 			local windows = {}
@@ -1525,6 +1576,7 @@ function Capture.start(db, dex)
 		handlers[openEvent] = function()
 			log("src", "opens", { window = openEvent })
 			sourcesOpen[openEvent] = true
+			queueScan()
 		end
 		handlers[closeEvent] = function()
 			log("src", "closes", { window = openEvent })
@@ -1532,6 +1584,7 @@ function Capture.start(db, dex)
 			queueScan()
 		end
 	end
+	handlers.PLAYERBANKSLOTS_CHANGED = queueScan
 	handlers.PLAYER_INTERACTION_MANAGER_FRAME_HIDE = function(kind)
 		if not plainNumber(kind) then
 			return

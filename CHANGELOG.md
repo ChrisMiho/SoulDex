@@ -5,6 +5,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Soul Shards kept in the bank keep their names for as long as they stay there. Before, a shard left in the bank for a month, or behind a few hundred used shards, went back to a plain "Soul Shard". Open the bank once after updating so SoulDex sees what is in it.
 - The Black Book: a bounty board you share with the warlocks on your Friends list. Post an enemy player by name, from your target, or from the list of players who killed you; whoever claims that soul with a Soul Shard claims the bounty, and everyone sees who took it. It is on the Friends tab (the Black Book button) and under `/souldex bounty`. Players with a bounty say so on their tooltip. Friends on older versions are not affected.
 - Claiming a bounty is now a moment of its own: a blood-red "BOUNTY CLAIMED" popup with its own arrival (lights, a seal stamped on your rank emblem, a double shockwave, falling embers) and a horn, whatever your rank and Arrival setting. The poster gets "YOUR BOUNTY CLAIMED" when someone else takes the soul. `/souldex test bounty` or the Look tab's Test bounty button shows a sample.
 - A player's trophy card shows more when the game lets SoulDex see it: their honour rank and title, their guild rank, male or female, and how many killing blows you landed on them.

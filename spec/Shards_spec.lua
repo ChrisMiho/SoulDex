@@ -121,6 +121,60 @@ describe("Shards", function()
 		end)
 	end)
 
+	describe("the bank", function()
+		local now = 100 * DAY
+
+		it("marks known shards seen in the bank and never adds one", function()
+			local map = { a = { soul = soul("Wolf"), seen = 1 } }
+			local new = ns.Shards.bank(map, { "a", "stranger" }, true, 500)
+			assert.equal(map, new)
+			assert.is_true(new.a.banked)
+			assert.equal(500, new.a.seen)
+			assert.is_nil(new.stranger)
+		end)
+
+		it("a banked shard is never forgotten, however old or many", function()
+			ns.Shards.MAX_ABSENT = 1
+			local map = {
+				old = { soul = soul("Old"), seen = now - 90 * DAY, banked = true },
+				plain = { soul = false, seen = now - 90 * DAY, banked = true },
+				a = { soul = soul("A"), seen = now - 2 * DAY },
+				b = { soul = soul("B"), seen = now - 1 * DAY },
+			}
+			local new = ns.Shards.update(map, {}, true, now, true)
+			assert.equal("Old", new.old.soul.name)
+			assert.is_not_nil(new.plain)
+			assert.is_nil(new.a)
+			assert.is_not_nil(new.b)
+		end)
+
+		it("a whole look at the bank unmarks shards no longer in it", function()
+			local map = {
+				gone = { soul = soul("Gone"), seen = 1, banked = true },
+				here = { soul = soul("Here"), seen = 1, banked = true },
+			}
+			ns.Shards.bank(map, { "here" }, false, 500)
+			assert.is_true(map.gone.banked)
+			ns.Shards.bank(map, { "here" }, true, 600)
+			assert.is_nil(map.gone.banked)
+			assert.equal(1, map.gone.seen)
+			assert.is_true(map.here.banked)
+		end)
+
+		it("a shard back in the bags is no longer banked", function()
+			local map = { a = { soul = soul("Wolf"), seen = 1, banked = true } }
+			ns.Shards.update(map, { "a" }, true, 500)
+			assert.is_nil(map.a.banked)
+			assert.equal("Wolf", map.a.soul.name)
+		end)
+
+		it("skips malformed saved values", function()
+			local map = { a = "junk" }
+			ns.Shards.bank(map, { "a" }, true, 500)
+			assert.equal("junk", map.a)
+		end)
+	end)
+
 	it("a malformed saved value counts as unknown", function()
 		local new, gained = ns.Shards.update({ a = "junk", b = { seen = 1 } }, { "a", "b" }, false, 500)
 		assert.same({ "a", "b" }, gained)

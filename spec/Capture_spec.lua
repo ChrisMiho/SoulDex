@@ -749,6 +749,43 @@ describe("Capture glue", function()
 				assert.equal("Hogger", db.shardSouls.AFTER.soul.name)
 			end)
 
+			it("marks the bank's shards while it is open, and names none of them", function()
+				world.target = HOGGER
+				world.bags[-1] = { [1] = { id = 6265, guid = "KNOWN" }, [2] = { id = 6265, guid = "STRANGER" } }
+				local _, db = boot()
+				db.shardSouls.KNOWN = { soul = { name = "Wolf" }, seen = 1 }
+				fire("BANKFRAME_OPENED")
+				flush()
+				assert.is_true(db.shardSouls.KNOWN.banked)
+				assert.equal("Wolf", db.shardSouls.KNOWN.soul.name)
+				assert.is_nil(db.shardSouls.STRANGER)
+				world.bags[-1][1] = nil
+				fire("BAG_UPDATE_DELAYED")
+				flush()
+				assert.is_nil(db.shardSouls.KNOWN.banked)
+			end)
+
+			it("keeps the bank's marks when a bank slot could not be read", function()
+				world.bags[-1] = { [1] = { id = 6265, guid = "KNOWN" } }
+				local _, db = boot()
+				db.shardSouls.KNOWN = { soul = { name = "Wolf" }, seen = 1 }
+				db.shardSouls.OTHER = { soul = { name = "Boar" }, seen = 1, banked = true }
+				world.bags[-1][2] = { id = SECRET, guid = "X" }
+				fire("BANKFRAME_OPENED")
+				flush()
+				assert.is_true(db.shardSouls.KNOWN.banked)
+				assert.is_true(db.shardSouls.OTHER.banked)
+			end)
+
+			it("leaves the bank alone when it is closed", function()
+				world.bags[-1] = { [1] = { id = 6265, guid = "KNOWN" } }
+				local _, db = boot()
+				db.shardSouls.KNOWN = { soul = { name = "Wolf" }, seen = 1 }
+				fire("BAG_UPDATE_DELAYED")
+				flush()
+				assert.is_nil(db.shardSouls.KNOWN.banked)
+			end)
+
 			it("is not ended by another window's hide, or an unreadable one", function()
 				world.target = HOGGER
 				local _, db = boot()
@@ -2727,6 +2764,31 @@ describe("Capture glue", function()
 			local ns = load()
 			_G.GetInstanceInfo = function() return SECRET, "raid", 1, "", 20, 0, false, 3002 end
 			assert.is_nil(ns.Capture.buildContext().instanceName)
+		end)
+
+		it("bankBags takes the character bank from the client's Enum, never the bags or the account bank", function()
+			local ns = load()
+			_G.Enum = { BagIndex = {
+				Backpack = 0, Bag_1 = 1, Bank = -1, BankBag_1 = 5, CharacterBankTab_1 = 6, AccountBankTab_1 = 12,
+				Mirror = 5, Hidden = SECRET,
+			} }
+			assert.same({ -1, 5, 6 }, ns.Capture.bankBags())
+		end)
+
+		it("bankBags falls back to the classic bank without the Enum", function()
+			local ns = load()
+			assert.same({ -1, 5, 6, 7, 8, 9, 10, 11 }, ns.Capture.bankBags())
+		end)
+
+		it("bankShardGuids reads the bank only and counts what it could not read", function()
+			local ns = load()
+			world.bags[0][1] = { id = 6265, guid = "BAG" }
+			world.bags[-1] = { [1] = { id = 6265, guid = "A" }, [2] = { id = SECRET, guid = "B" } }
+			world.bags[5] = { [3] = { id = 6265, guid = "C" } }
+			local guids, unreadable, slots = ns.Capture.bankShardGuids()
+			assert.same({ "A", "C" }, guids)
+			assert.equal(1, unreadable)
+			assert.equal(32, slots)
 		end)
 
 		it("shardGuids skips secret item IDs and GUIDs", function()

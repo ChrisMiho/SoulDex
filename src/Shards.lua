@@ -24,9 +24,10 @@ local function tidy(map, isPresent, now)
 	local absent = {}
 	for guid, entry in pairs(map) do
 		local age = valid(entry) and now - (entry.seen or 0)
-		if not age or age > Shards.FORGET_AFTER then
+		local banked = age and entry.banked == true
+		if not age or (age > Shards.FORGET_AFTER and not banked) then
 			map[guid] = nil
-		elseif not isPresent[guid] and not entry.pending then
+		elseif not isPresent[guid] and not entry.pending and not banked then
 			if entry.soul == false and age > Shards.FORGET_SOULLESS_AFTER then
 				map[guid] = nil
 			else
@@ -59,6 +60,7 @@ function Shards.update(map, present, baseline, now, prune)
 		local entry = map[guid]
 		if valid(entry) then
 			entry.seen = now
+			entry.banked = nil
 		elseif baseline then
 			map[guid] = { soul = false, seen = now }
 			quietNew = quietNew + 1
@@ -69,6 +71,26 @@ function Shards.update(map, present, baseline, now, prune)
 	end
 	table.sort(gained)
 	return map, gained, quietNew
+end
+
+function Shards.bank(map, guids, complete, now)
+	local inBank = {}
+	for _, guid in ipairs(guids) do
+		inBank[guid] = true
+		local entry = map[guid]
+		if valid(entry) then
+			entry.banked = true
+			entry.seen = now
+		end
+	end
+	if complete then
+		for guid, entry in pairs(map) do
+			if type(entry) == "table" and entry.banked and not inBank[guid] then
+				entry.banked = nil
+			end
+		end
+	end
+	return map
 end
 
 function Shards.assign(map, guid, soulOrFalse, now)

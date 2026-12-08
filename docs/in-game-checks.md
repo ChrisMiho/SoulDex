@@ -80,6 +80,10 @@ restart; `/reload` is enough otherwise). With the diagnostic log on, the log aft
 - A named shard's top line is "Soul of <name>" (coloured), the box wide enough, "<zone> ·
   <date>" last. Old shards keep "Soul Shard". Move it, sort bags, bank it, relog: the name
   stays on that shard.
+- Put named shards in the bank, in the main slots and in a bank bag. Hover them there:
+  each still reads "Soul of <name>". With the log on (`/souldex log on`), `/reload` with
+  the bank shut, then open it and hover again: still named, and no errors. Take one back
+  out: named in the bags, and a kill straight after closing the bank is named as usual.
 - Hover a mob claimed once: a lavender "Soul collected" last line; three times: "×3".
   Never claimed: nothing. A claimed player and a claimed raid boss too, in and out of the
   raid. In combat and instances: no errors, at worst no line. The line appears once while
