@@ -49,7 +49,7 @@ creatures, give an Unknown soul.
 | B | `BOSS_KILL` / `ENCOUNTER_END` carry `encounterID` and `encounterName`, readable in instances (probed). A shard from a capture on a boss-classified target during that encounter takes the name the boss table (I) gives it. | 1 | Only encounters with exactly one boss; needs table I. |
 | C | `CHAT_MSG_COMBAT_XP_GAIN` ("<name> dies, you gain N experience") names what died, readable in instances and encounters (probed). | 1, 4 (levelling only) | No use at level cap; two kills in one moment can't be told apart. |
 | D | `C_Secrets.ShouldUnitIdentityBeSecret(unit)` answers readably (probed). | A cleaner guard, nothing new named | Would replace reading the name to find out. |
-| E | The target's tooltip or nameplate text. | 1, 3 | Almost certainly secret too; unprobed. |
+| E | The target's tooltip or nameplate text. | 1, 3 | Closed: secret in instances (probed in Maraudon, below). |
 | F | Boss yells and emotes carry the speaker's name. | 1, weakly | Says who spoke, not who died; could only confirm B. |
 | G | Localised raid lists (Questie ships localised names). | 2 | A data job, no probe. |
 | H | `UnitIsUnit("target", "boss1")` says the target is the encounter's boss without a name; with B and one boss unit present, that names it without keeping it targeted. | 1 | Boss units exist in this client's instances and the comparison is readable mid-encounter. |
@@ -73,6 +73,13 @@ records, then B and H.
   `CHAT_MSG_COMBAT_XP_GAIN` readable mid-encounter; `C_Secrets.ShouldUnitIdentityBeSecret`
   readable (`true` on instance mobs); `UnitCreatureID` raises "RequiresUnitIdentityAccess";
   `%t` puts the raid marker in front of a marked target's name.
+- Maraudon, 2026-12-07 (hover probe, 79 creature tooltips in and out of combat): the
+  tooltip's data GUID, every line's text, `GameTooltip:GetUnit()`, the first line as
+  shown, the nameplate's name text, and `UnitName` / `UnitGUID` / `UnitCreatureType` of
+  `mouseover` were secret every time. Readable: `UnitLevel`, `UnitClassification`,
+  `UnitIsDead`, `UnitIsPlayer`, `UnitIsUnit("mouseover", "target")`. Players' and pets'
+  tooltips were fully readable there. So "Soul collected" cannot be shown on a creature
+  inside an instance.
 
 The probe addon is `scripts/probe/SoulDexProbe` (install by hand into AddOns, `/sdprobe`,
 log in `SoulDexProbeLog`). Never shipped.

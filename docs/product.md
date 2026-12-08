@@ -442,8 +442,9 @@ rank-up popup, and from Reaper (rank 5, 2,500 points) on is announced to the gui
 - **Unit:** hovering a creature or player you have claimed adds "Soul collected" (or
   "Soul collected ×N") at the bottom, in lavender. A creature counts its own kind only
   (an elite Defias Pillager is not collected by a normal one), unless its kind can't be
-  read, then every kind of the name. One never claimed adds nothing. Only
-  your own dex counts. Switch: "Soul collected" on tooltips (on by default).
+  read, then every kind of the name. One never claimed adds nothing. Inside
+  a dungeon or raid the game hides which creature a tooltip is for, so creatures there
+  get no line; players and pets still do. Only your own dex counts. Switch: "Soul collected" on tooltips (on by default).
 
 ## Guild announcements
 
