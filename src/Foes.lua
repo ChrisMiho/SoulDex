@@ -109,3 +109,185 @@ function seenMethods:find(guid)
 end
 
 Foes.seen = Foes.newSeen()
+
+Foes.KILLERS_CAP = 50
+Foes.KILLERS_TTL = 30 * 86400
+Foes.RECAP_WINDOW = 30
+Foes.RECAP_ROWS = 5
+Foes.EPOCH_LIKE = 1000000000
+
+local PLAYER_BIT, HOSTILE_BIT = 1024, 64
+
+local RETRY = {
+	["no recap"] = true, ["stale recap"] = true, ["old recap"] = true, ["row unreadable"] = true,
+	["cannot date the recap"] = true, ["source unreadable"] = true, ["flags unreadable"] = true,
+}
+
+function Foes.retry(reason)
+	return RETRY[reason] == true
+end
+
+local function hasBit(flags, bit)
+	return math.floor(flags / bit) % 2 == 1
+end
+
+local function number(v)
+	return type(v) == "number" and v == v and v > -math.huge and v < math.huge and v or nil
+end
+
+local function hid(row, field)
+	return type(row.secret) == "table" and row.secret[field] == true
+end
+
+function Foes.decide(recap, seen, prev, died, me)
+	local detail = {}
+	if type(recap) ~= "table" or type(recap.rows) ~= "table" or #recap.rows == 0 then
+		return nil, "no recap", detail
+	end
+	prev = type(prev) == "table" and prev or { unknown = true }
+	detail.id = Foes.whole(recap.id)
+	local at = 1
+	for i, row in ipairs(recap.rows) do
+		if type(row) == "table" and number(row.overkill) and row.overkill >= 0 then
+			at = i
+			break
+		end
+	end
+	local row = recap.rows[at]
+	detail.row = at
+	if type(row) ~= "table" or row.hidden then
+		return nil, "row unreadable", detail
+	end
+	local stamp = number(row.timestamp)
+	detail.stamp = stamp
+	if (detail.id and detail.id == prev.id) or (stamp and stamp == prev.stamp) then
+		return nil, "stale recap", detail
+	end
+	if stamp and stamp > Foes.EPOCH_LIKE then
+		if not number(died) or math.abs(died - stamp) > Foes.RECAP_WINDOW then
+			return nil, "old recap", detail
+		end
+	elseif prev.unknown or not (detail.id or stamp) then
+		return nil, "cannot date the recap", detail
+	end
+	if row.hideCaster == true or hid(row, "hideCaster") then
+		return nil, "caster hidden", detail
+	end
+	local guid = row.sourceGUID
+	if type(guid) ~= "string" then
+		return nil, hid(row, "sourceGUID") and "source unreadable" or "no source", detail
+	end
+	if guid:sub(1, 7) ~= "Player-" then
+		return nil, "not a player", detail
+	end
+	local flags = number(row.sourceFlags)
+	if not flags or flags < 0 then
+		return nil, "flags unreadable", detail
+	end
+	if not (hasBit(flags, PLAYER_BIT) and hasBit(flags, HOSTILE_BIT)) then
+		return nil, "not a hostile player", detail
+	end
+	if type(me) ~= "string" or me == "" then
+		return nil, "own GUID unreadable", detail
+	end
+	if guid == me then
+		return nil, "yourself", detail
+	end
+	detail.guid = guid
+	local known = type(seen) == "table" and seen:find(guid) or nil
+	if not known then
+		return nil, "killer never read", detail
+	end
+	return {
+		guid = guid, name = known.name, realm = known.realm, class = known.class,
+		key = known.name .. "-" .. (known.realm or ""),
+	}, "named", detail
+end
+
+local function stampOf(v)
+	return type(v) == "number" and v == v and v > 0 and v < math.huge and v or nil
+end
+
+local function named(v)
+	return v ~= nil and Foes.text(v) == v
+end
+
+local function fold(entry, count, last)
+	entry.deaths = (Foes.whole(entry.deaths) or 0) + count
+	if last and (stampOf(entry.died) or 0) < last then
+		entry.died = last
+	end
+end
+
+function Foes.normaliseKillers(db, now)
+	if type(db.killers) ~= "table" then
+		db.killers = {}
+	end
+	local killers = db.killers
+	local players = type(db.players) == "table" and db.players or {}
+	local kept = {}
+	for key, row in pairs(killers) do
+		local ok = type(key) == "string" and type(row) == "table" and named(row.name)
+			and Foes.whole(row.count) and stampOf(row.last)
+		if not ok then
+			killers[key] = nil
+		elseif type(players[key]) == "table" then
+			fold(players[key], row.count, row.last)
+			killers[key] = nil
+		elseif type(now) == "number" and (now - row.last > Foes.KILLERS_TTL or row.last > now + Foes.KILLERS_TTL) then
+			killers[key] = nil
+		else
+			row.class = type(row.class) == "string" and row.class:match("^%u+$") and row.class or nil
+			kept[#kept + 1] = key
+		end
+	end
+	table.sort(kept, function(a, b)
+		if killers[a].last ~= killers[b].last then
+			return killers[a].last > killers[b].last
+		end
+		return a < b
+	end)
+	for i = Foes.KILLERS_CAP + 1, #kept do
+		killers[kept[i]] = nil
+	end
+	return math.min(#kept, Foes.KILLERS_CAP)
+end
+
+function Foes.died(db, key, name, class, now)
+	if type(key) ~= "string" or not named(name) or not stampOf(now) then
+		return nil
+	end
+	local entry = type(db.players) == "table" and db.players[key]
+	if type(entry) == "table" then
+		fold(entry, 1, now)
+		return "dex", entry.deaths
+	end
+	if type(db.killers) ~= "table" then
+		db.killers = {}
+	end
+	local row = db.killers[key]
+	if type(row) ~= "table" then
+		row = { name = name, count = 0 }
+		db.killers[key] = row
+	end
+	row.count = (Foes.whole(row.count) or 0) + 1
+	row.last = now
+	row.class = type(class) == "string" and class:match("^%u+$") and class or row.class
+	Foes.normaliseKillers(db, now)
+	return "remembered", row.count
+end
+
+function Foes.claimed(db, key)
+	local entry = type(db.players) == "table" and db.players[key]
+	local row = type(db.killers) == "table" and db.killers[key]
+	if type(entry) ~= "table" or type(row) ~= "table" then
+		return nil
+	end
+	db.killers[key] = nil
+	local count = Foes.whole(row.count)
+	if not count then
+		return nil
+	end
+	fold(entry, count, stampOf(row.last))
+	return count
+end

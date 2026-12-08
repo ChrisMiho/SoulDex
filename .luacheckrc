@@ -46,6 +46,7 @@ read_globals = {
 	"C_AddOns",
 	"C_ChatInfo",
 	"C_Container",
+	"C_DeathRecap",
 	"C_GuildInfo",
 	"C_Item",
 	"C_RestrictedActions",

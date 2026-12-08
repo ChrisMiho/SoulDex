@@ -11,6 +11,8 @@ BlackBook.NAME_MAX = 48
 BlackBook.SHARE_CLAIMED = 14 * 86400
 BlackBook.FRESH = 600
 BlackBook.MAX_ID = 999999999
+BlackBook.MAX_SUGGESTIONS = 50
+BlackBook.OWN = 3
 
 local TIMES = "\195\151"
 
@@ -397,23 +399,49 @@ local function losses(v)
 end
 
 function BlackBook.beaten(db)
-	local rows = {}
-	local function add(t, whenField)
-		for _, entry in pairs(type(t) == "table" and t or {}) do
-			local n = type(entry) == "table" and losses(entry.losses)
-			if n and type(entry.name) == "string" then
-				rows[#rows + 1] = {
-					name = entry.name, class = entry.class, reason = "killed you " .. TIMES .. n,
-					when = stamp(entry[whenField]), source = "fights",
-				}
+	local byKey, keys = {}, {}
+	local function add(t, counts, whens)
+		for key, entry in pairs(type(t) == "table" and t or {}) do
+			if type(entry) == "table" and type(entry.name) == "string" then
+				local n, when = 0, 0
+				for _, field in ipairs(counts) do
+					n = math.max(n, losses(entry[field]) or 0)
+				end
+				for _, field in ipairs(whens) do
+					when = math.max(when, stamp(entry[field]) or 0)
+				end
+				if n > 0 then
+					local have = byKey[key]
+					if not have then
+						have = { name = entry.name, n = 0, when = 0 }
+						byKey[key] = have
+						keys[#keys + 1] = key
+					end
+					have.n = math.max(have.n, n)
+					have.when = math.max(have.when, when)
+					have.class = have.class or validClass(entry.class)
+				end
 			end
 		end
 	end
 	if type(db) == "table" then
-		add(db.players, "fought")
-		add(db.pendingFights, "last")
+		add(db.players, { "deaths", "losses" }, { "died", "fought" })
+		add(db.pendingFights, { "losses" }, { "last" })
+		add(db.killers, { "count" }, { "last" })
+	end
+	local rows = {}
+	for _, key in ipairs(keys) do
+		local have = byKey[key]
+		rows[#rows + 1] = {
+			name = have.name, class = have.class, reason = "killed you " .. TIMES .. have.n,
+			when = have.when > 0 and have.when or nil, source = "fights", weight = BlackBook.OWN,
+		}
 	end
 	return rows
+end
+
+local function weight(v)
+	return type(v) == "number" and v == v and v > 0 and v < math.huge and v or 0
 end
 
 function BlackBook.merge(rows, book, me)
@@ -421,13 +449,16 @@ function BlackBook.merge(rows, book, me)
 	for _, row in ipairs(type(rows) == "table" and rows or {}) do
 		local name = type(row) == "table" and cleanName(row.name)
 		if name and name ~= me and #BlackBook.openFor(book, name) == 0 then
-			local when = stamp(row.when)
+			local when, heavy = stamp(row.when), weight(row.weight)
 			local have = byName[name]
-			if not have or (when or 0) > (have.when or 0) then
+			if not have or heavy > have.weight or (heavy == have.weight and (when or 0) > (have.when or 0)) then
 				byName[name] = {
-					name = name, class = validClass(row.class), reason = BlackBook.cleanReason(row.reason),
-					when = when, source = type(row.source) == "string" and row.source or nil,
+					name = name, class = validClass(row.class) or (have and have.class) or nil,
+					reason = BlackBook.cleanReason(row.reason),
+					when = when, source = type(row.source) == "string" and row.source or nil, weight = heavy,
 				}
+			elseif not have.class then
+				have.class = validClass(row.class)
 			end
 		end
 	end
@@ -436,11 +467,16 @@ function BlackBook.merge(rows, book, me)
 		out[#out + 1] = row
 	end
 	table.sort(out, function(a, b)
-		if (a.when or 0) ~= (b.when or 0) then
+		if a.weight ~= b.weight then
+			return a.weight > b.weight
+		elseif (a.when or 0) ~= (b.when or 0) then
 			return (a.when or 0) > (b.when or 0)
 		end
 		return a.name < b.name
 	end)
+	for i = #out, BlackBook.MAX_SUGGESTIONS + 1, -1 do
+		out[i] = nil
+	end
 	return out
 end
 

@@ -8,12 +8,24 @@ ns.onCatch = ns.onCatch or {}
 
 local EVENTS = {
 	"PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_TARGET_CHANGED", "PLAYER_DEAD", "PLAYER_LOGOUT",
-	"CHAT_MSG_COMBAT_HONOR_GAIN", "PARTY_KILL",
+	"CHAT_MSG_COMBAT_HONOR_GAIN", "PARTY_KILL", "PLAYER_ALIVE", "PLAYER_UNGHOST", "UPDATE_MOUSEOVER_UNIT",
+	"NAME_PLATE_UNIT_ADDED",
 }
+local RETRIES = { 0.3, 1, 2, 4 }
+local RECAP_FIELDS = {
+	"timestamp", "event", "sourceGUID", "sourceName", "sourceFlags", "destGUID", "spellId", "amount", "overkill",
+	"hideCaster", "currentHP",
+}
+local PLAIN = { string = true, number = true, boolean = true }
+local UNNAMED_TTL = 600
+local UNNAMED_MAX = 5
+
+FightWatch.RETRIES = RETRIES
 local TARGET_EVENTS = { "UNIT_HEALTH", "UNIT_FLAGS" }
 local PLAYER_EVENTS = { "UNIT_SPELLCAST_SUCCEEDED" }
 
 local fights, targetKey
+local death, deathSeq, prev, unnamed = nil, 0, { unknown = true }, {}
 
 local function log(msg, fields)
 	if ns.log then
@@ -155,6 +167,206 @@ function FightWatch.died()
 	return key
 end
 
+local function clock()
+	local now = C().call(GetServerTime)
+	return C().plainNumber(now) and now or time()
+end
+
+function FightWatch.readRecap()
+	local api = C_DeathRecap
+	if type(api) ~= "table" then
+		return nil
+	end
+	local out = { rows = {} }
+	local link = C().call(api.GetRecapLink)
+	if C().plainString(link) then
+		out.id = tonumber(link:match("death:(%d+)"))
+	end
+	local events = C().call(api.GetRecapEvents)
+	if not C().readableTable(events) then
+		out.unreadable = true
+		return out
+	end
+	for i = 1, ns.Foes.RECAP_ROWS do
+		local event = events[i]
+		if not C().readable(event) then
+			out.rows[i] = { hidden = true }
+		elseif event == nil then
+			break
+		elseif not C().readableTable(event) then
+			out.rows[i] = { hidden = true }
+		else
+			local row = {}
+			for _, field in ipairs(RECAP_FIELDS) do
+				local v = event[field]
+				if not C().readable(v) then
+					row.secret = row.secret or {}
+					row.secret[field] = true
+				elseif PLAIN[type(v)] then
+					row[field] = v
+				end
+			end
+			out.rows[i] = row
+		end
+	end
+	return out
+end
+
+local function recapNow()
+	local ok, recap = pcall(FightWatch.readRecap)
+	return ok and recap or nil
+end
+
+local function baseline(why)
+	local recap = recapNow()
+	if not recap then
+		prev = {}
+	elseif recap.unreadable then
+		prev = { unknown = true }
+	else
+		local row = recap.rows[1]
+		local stamp = type(row) == "table" and row.timestamp or nil
+		prev = { id = recap.id, stamp = type(stamp) == "number" and stamp or nil }
+		if type(row) == "table" and (row.hidden or (row.secret and row.secret.timestamp)) and not recap.id then
+			prev = { unknown = true }
+		end
+	end
+	log("recap baseline", { why = why, id = prev.id, stamp = prev.stamp, unknown = prev.unknown })
+end
+
+local function killedBy(killer, now, how)
+	local where, n = ns.Foes.died(ns.db, killer.key, killer.name, killer.class, now)
+	log("killed by", { who = killer.key, kept = where or "nothing", deaths = n, how = how })
+	return where
+end
+
+local function settle(now)
+	local seen = ns.Foes.seen
+	for i = #unnamed, 1, -1 do
+		local u = unnamed[i]
+		local row = seen:find(u.guid)
+		if now - u.at > UNNAMED_TTL or now < u.at then
+			table.remove(unnamed, i)
+		elseif row then
+			table.remove(unnamed, i)
+			killedBy({ key = ns.Fights.key(row.name, row.realm), name = row.name, class = row.class }, u.at, "read later")
+		end
+	end
+end
+
+function FightWatch.see(unit, now)
+	if not fights or not C().plainString(unit) then
+		return nil
+	end
+	local guid = C().call(UnitGUID, unit)
+	if not C().plainString(guid) or not C().isPlayerGuid(guid) or not yes(UnitIsPlayer, unit) then
+		return nil
+	end
+	local name, rest = C().call(UnitName, unit)
+	if C().isUnknownName(name) then
+		return nil
+	end
+	local realm = C().call(GetRealmName)
+	local _, class = C().call(UnitClass, unit)
+	local row = ns.Foes.seen:note(
+		guid, ns.Friends.fullName(name, C().plainString(rest) and rest or nil) or name,
+		C().plainString(realm) and realm or nil, C().plainString(class) and class or nil
+	)
+	if #unnamed > 0 then
+		settle(now)
+	end
+	return row
+end
+
+local function secretFields(row)
+	local out = {}
+	for field in pairs(type(row) == "table" and type(row.secret) == "table" and row.secret or {}) do
+		out[#out + 1] = field
+	end
+	table.sort(out)
+	return table.concat(out, ",")
+end
+
+local schedule
+
+function FightWatch.recap(seq, try)
+	if not death or death.seq ~= seq or death.done then
+		return nil
+	end
+	local recap = recapNow()
+	local me = C().call(UnitGUID, "player")
+	me = C().plainString(me) and me or nil
+	local killer, reason, detail = ns.Foes.decide(recap, ns.Foes.seen, prev, death.died, me)
+	local row = recap and detail.row and recap.rows[detail.row] or nil
+	local again = not killer and ns.Foes.retry(reason) and try < #RETRIES
+	log("recap read", {
+		try = try, api = recap ~= nil, tableUnreadable = recap and recap.unreadable or nil, id = detail.id,
+		rows = recap and #recap.rows or 0, row = detail.row, stamp = detail.stamp, died = death.died,
+		rowHidden = type(row) == "table" and row.hidden or nil, secret = secretFields(row),
+		source = detail.guid and ns.Log and ns.Log.shortGuid(detail.guid) or detail.guid,
+		flags = type(row) == "table" and row.sourceFlags or nil, overkill = type(row) == "table" and row.overkill or nil,
+		decision = killer and killer.key or "nobody", why = reason, again = again,
+	})
+	if again then
+		schedule(seq, try + 1)
+		return nil, reason
+	end
+	death.done = true
+	if recap and not recap.unreadable and (detail.id or detail.stamp) and reason ~= "stale recap" then
+		prev = { id = detail.id, stamp = detail.stamp }
+	end
+	if killer then
+		killedBy(killer, death.at, "recap")
+	elseif reason == "killer never read" and detail.guid then
+		unnamed[#unnamed + 1] = { guid = detail.guid, at = death.at }
+		while #unnamed > UNNAMED_MAX do
+			table.remove(unnamed, 1)
+		end
+	end
+	return killer, reason
+end
+
+schedule = function(seq, try)
+	local after = C_Timer and C_Timer.After
+	local function run()
+		C().protect(function(err)
+			log("error", { event = "recap", err = err })
+		end, FightWatch.recap, seq, try)
+	end
+	if type(after) ~= "function" then
+		try = #RETRIES
+		run()
+	elseif not pcall(after, RETRIES[try] - (RETRIES[try - 1] or 0), run) then
+		log("recap timer refused", { try = try })
+	end
+end
+
+function FightWatch.death(now)
+	if not fights then
+		return nil
+	end
+	if not yes(UnitIsDeadOrGhost, "player") then
+		log("death skipped: not dead", {})
+		return nil
+	end
+	deathSeq = deathSeq + 1
+	death = { seq = deathSeq, died = clock(), at = now }
+	schedule(deathSeq, 1)
+	return deathSeq
+end
+
+function FightWatch.revived(why)
+	if not fights or (death and not death.done) then
+		return nil
+	end
+	local dead = C().call(UnitIsDeadOrGhost, "player")
+	if not C().readable(dead) or dead then
+		return nil
+	end
+	baseline(why)
+	return prev
+end
+
 function FightWatch.close(now, why)
 	if not fights then
 		return nil
@@ -177,6 +389,10 @@ function FightWatch.claimed(result, entry)
 	if type(info.name) ~= "string" then
 		return nil
 	end
+	local deaths = ns.Foes.claimed(ns.db, ns.Fights.key(info.name, info.realm))
+	if deaths then
+		log("remembered deaths kept with the soul", { who = ns.Fights.key(info.name, info.realm), deaths = deaths })
+	end
 	local moved = fights:claimed(ns.Fights.key(info.name, info.realm))
 	if moved then
 		log("pending fights kept with the soul", {
@@ -191,13 +407,17 @@ function FightWatch.start(db)
 	local purged = ns.Fights.normalise(db, time())
 	fights = ns.Fights.new(db)
 	targetKey = nil
+	death, deathSeq, unnamed = nil, 0, {}
+	purged.killers = ns.Foes.normaliseKillers(db, time())
 	log("fight tracking started", purged)
+	baseline("start")
 	local handlers = {}
 	handlers.PLAYER_REGEN_DISABLED = function()
 		FightWatch.check(time(), "combat")
 	end
 	handlers.PLAYER_TARGET_CHANGED = function()
 		targetKey = nil
+		FightWatch.see("target", time())
 		FightWatch.check(time(), "target")
 	end
 	handlers.UNIT_SPELLCAST_SUCCEEDED = function()
@@ -216,6 +436,19 @@ function FightWatch.start(db)
 	end
 	handlers.PLAYER_DEAD = function()
 		FightWatch.died()
+		FightWatch.death(time())
+	end
+	handlers.PLAYER_ALIVE = function()
+		FightWatch.revived("alive")
+	end
+	handlers.PLAYER_UNGHOST = function()
+		FightWatch.revived("unghost")
+	end
+	handlers.UPDATE_MOUSEOVER_UNIT = function()
+		FightWatch.see("mouseover", time())
+	end
+	handlers.NAME_PLATE_UNIT_ADDED = function(unit)
+		FightWatch.see(unit, time())
 	end
 	handlers.PLAYER_REGEN_ENABLED = function()
 		FightWatch.targetDied(time(), "combat ends")

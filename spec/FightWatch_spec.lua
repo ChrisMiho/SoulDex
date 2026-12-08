@@ -5,11 +5,12 @@ local STUBBED = {
 	"UnitCanAttack", "UnitFactionGroup", "UnitIsUnit", "UnitName", "UnitGUID", "UnitLevel", "UnitClassification",
 	"UnitCreatureType", "UnitCreatureFamily", "UnitClass", "UnitRace", "GetGuildInfo", "GetRealmName",
 	"UnitIsDeadOrGhost", "COMBATLOG_HONORGAIN", "UNKNOWN", "UNKNOWNOBJECT", "UnitSex", "UnitHonorLevel",
-	"UnitPVPName", "COMBATLOG_HONORGAIN_NO_RANK", "PVP_RANK_7_0", "PVP_RANK_7_0_FEMALE",
+	"UnitPVPName", "COMBATLOG_HONORGAIN_NO_RANK", "PVP_RANK_7_0", "PVP_RANK_7_0_FEMALE", "C_Timer", "GetServerTime",
+	"C_DeathRecap",
 }
 
 describe("FightWatch", function()
-	local saved, world, ns, frame, handlers, db, logs
+	local saved, world, ns, frame, handlers, db, logs, timers
 
 	local function enemy(extra)
 		local t = {
@@ -41,7 +42,27 @@ describe("FightWatch", function()
 		for _, k in ipairs(STUBBED) do
 			saved[k] = _G[k]
 		end
-		world = { epoch = 5000, inCombat = true, target = enemy(), myGuid = "Player-1-ME" }
+		world = {
+			epoch = 5000, inCombat = true, target = enemy(), myGuid = "Player-1-ME", server = 1800000000, dead = false,
+		}
+		timers = {}
+		_G.C_Timer = {
+			After = function(_, fn)
+				timers[#timers + 1] = fn
+			end,
+		}
+		_G.GetServerTime = function() return world.server end
+		_G.C_DeathRecap = {
+			GetRecapLink = function()
+				return world.recap and world.recap.link
+			end,
+			GetRecapEvents = function()
+				if world.recap then
+					return world.recap.events
+				end
+				return {}
+			end,
+		}
 		_G.CreateFrame = function()
 			frame = { events = {}, unitEvents = {} }
 			function frame.RegisterEvent(f, event)
@@ -96,7 +117,12 @@ describe("FightWatch", function()
 		_G.UnitRace = function() return "Orc", world.target and world.target.raceToken end
 		_G.GetGuildInfo = function() return "Knives", world.target and world.target.guildRank end
 		_G.GetRealmName = function() return "Forever" end
-		_G.UnitIsDeadOrGhost = function() return world.target and world.target.dead end
+		_G.UnitIsDeadOrGhost = function(unit)
+			if unit == "player" then
+				return world.dead
+			end
+			return world.target and world.target.dead
+		end
 		_G.COMBATLOG_HONORGAIN = "%s dies, honorable kill Rank: %s (Estimated Honor Points: %d)"
 		_G.UNKNOWN = "Unknown"
 		_G.UNKNOWNOBJECT = "Unknown"
@@ -370,6 +396,243 @@ describe("FightWatch", function()
 			fire("CHAT_MSG_COMBAT_HONOR_GAIN", "Stab-Knives dies, honorable kill Rank: Scout (Estimated Honor Points: 9)")
 			assert.equal("Stab Knives-Forever", lastLog("honor kill").who)
 			assert.equal("Scout", db.players["Stab Knives-Forever"].killRank)
+		end)
+	end)
+
+	describe("who killed you", function()
+		local function blow(extra)
+			local row = {
+				timestamp = world.server, sourceGUID = "Player-1-0001", sourceName = "Stab", sourceFlags = 1352,
+				overkill = 3, hideCaster = false,
+			}
+			for k, v in pairs(extra or {}) do
+				row[k] = v
+			end
+			return row
+		end
+
+		local function die(id, events)
+			world.dead = true
+			world.recap = { link = id and ("|cffffffff|Hdeath:" .. id .. "|h[You died.]|h|r") or nil, events = events }
+			timers = {}
+			fire("PLAYER_DEAD")
+		end
+
+		local function tick()
+			local fn = table.remove(timers, 1)
+			if fn then
+				fn()
+			end
+			return fn ~= nil
+		end
+
+		local function revive()
+			world.dead = false
+			fire("PLAYER_UNGHOST")
+		end
+
+		it("remembers a killer it has read, outside the dex", function()
+			fire("PLAYER_TARGET_CHANGED")
+			die(5, { blow() })
+			assert.is_nil(next(db.killers))
+			assert.is_true(tick())
+			assert.same({ name = "Stab", class = "ROGUE", count = 1, last = 5000 }, db.killers["Stab-Forever"])
+			assert.is_nil(db.players["Stab-Forever"])
+			local read = lastLog("recap read")
+			assert.equal("Stab-Forever", read.decision)
+			assert.equal("named", read.why)
+			assert.equal(1, read.try)
+			assert.equal("remembered", lastLog("killed by").kept)
+			assert.is_false(tick())
+		end)
+
+		it("counts the death on a sharded player's card, beside the lost fight and never added to it", function()
+			LoadAddonFile("src/BlackBook.lua", ns)
+			db.players["Stab-Forever"] = { name = "Stab", count = 1 }
+			fire("PLAYER_REGEN_DISABLED")
+			die(5, { blow() })
+			tick()
+			world.epoch = 5010
+			fire("PLAYER_REGEN_ENABLED")
+			local entry = db.players["Stab-Forever"]
+			assert.equal(1, entry.deaths)
+			assert.equal(5000, entry.died)
+			assert.equal(1, entry.losses)
+			assert.same({}, db.killers)
+			assert.equal("killed you \195\1511", ns.BlackBook.beaten(db)[1].reason)
+		end)
+
+		it("tries again while the recap lags, then gives up and names nobody", function()
+			fire("PLAYER_TARGET_CHANGED")
+			die(nil, {})
+			local tries = 0
+			while tick() do
+				tries = tries + 1
+			end
+			assert.equal(#ns.FightWatch.RETRIES, tries)
+			assert.equal("no recap", lastLog("recap read").why)
+			assert.equal("nobody", lastLog("recap read").decision)
+			assert.is_nil(next(db.killers))
+		end)
+
+		it("names the killer when the recap arrives on a later try", function()
+			fire("PLAYER_TARGET_CHANGED")
+			die(nil, {})
+			tick()
+			world.recap = { link = "|Hdeath:6|h", events = { blow() } }
+			tick()
+			assert.equal(1, db.killers["Stab-Forever"].count)
+			assert.equal(2, lastLog("recap read").try)
+			assert.is_false(tick())
+		end)
+
+		it("never blames the recap of an earlier death", function()
+			fire("PLAYER_TARGET_CHANGED")
+			die(5, { blow() })
+			tick()
+			revive()
+			die(5, { blow() })
+			while tick() do
+			end
+			assert.equal(1, db.killers["Stab-Forever"].count)
+			assert.equal("stale recap", lastLog("recap read").why)
+		end)
+
+		it("never blames a recap that was already there when SoulDex loaded", function()
+			world.recap = { link = "|Hdeath:5|h", events = { blow({ timestamp = 77 }) } }
+			for _, hook in ipairs(ns.onLoaded) do
+				hook(db)
+			end
+			assert.equal(5, lastLog("recap baseline").id)
+			fire("PLAYER_TARGET_CHANGED")
+			die(5, { blow({ timestamp = 77 }) })
+			while tick() do
+			end
+			assert.is_nil(next(db.killers))
+		end)
+
+		it("takes a recap that shows up after it gave up as old news at the next death", function()
+			fire("PLAYER_TARGET_CHANGED")
+			die(nil, {})
+			while tick() do
+			end
+			world.recap = { link = "|Hdeath:6|h", events = { blow({ timestamp = 77 }) } }
+			revive()
+			assert.equal(6, lastLog("recap baseline").id)
+			die(6, { blow({ timestamp = 77 }) })
+			while tick() do
+			end
+			assert.is_nil(next(db.killers))
+		end)
+
+		it("names nobody when anything it needs is secret", function()
+			fire("PLAYER_TARGET_CHANGED")
+			for _, events in ipairs({
+				{ blow({ sourceGUID = SECRET }) }, { blow({ sourceFlags = SECRET }) }, { blow({ hideCaster = SECRET }) },
+				{ SECRET }, SECRET,
+			}) do
+				revive()
+				world.recapId = (world.recapId or 10) + 1
+				die(world.recapId, events)
+				while tick() do
+				end
+				assert.equal("nobody", lastLog("recap read").decision)
+			end
+			revive()
+			world.myGuid = SECRET
+			world.server = world.server + 5
+			die(40, { blow() })
+			while tick() do
+			end
+			assert.equal("own GUID unreadable", lastLog("recap read").why)
+			assert.is_nil(next(db.killers))
+		end)
+
+		it("logs which fields of the killing blow were secret", function()
+			fire("PLAYER_TARGET_CHANGED")
+			die(5, { blow({ sourceGUID = SECRET, sourceName = SECRET }) })
+			tick()
+			assert.equal("sourceGUID,sourceName", lastLog("recap read").secret)
+			assert.equal("source unreadable", lastLog("recap read").why)
+			assert.is_true(lastLog("recap read").again)
+		end)
+
+		it("names nobody for a creature, or when you are not dead after all", function()
+			fire("PLAYER_TARGET_CHANGED")
+			die(5, { blow({ sourceGUID = "Creature-0-1-2-3-4-5", sourceFlags = 2632 }) })
+			assert.is_true(tick())
+			assert.equal("not a player", lastLog("recap read").why)
+			assert.is_false(tick())
+			revive()
+			world.recap = { link = "|Hdeath:9|h", events = { blow() } }
+			timers = {}
+			fire("PLAYER_DEAD")
+			assert.is_not_nil(lastLog("death skipped: not dead"))
+			assert.is_false(tick())
+			assert.is_nil(next(db.killers))
+		end)
+
+		it("counts a killer it only reads afterwards, from a nameplate, the mouse or a target", function()
+			world.target = nil
+			die(5, { blow() })
+			tick()
+			assert.equal("killer never read", lastLog("recap read").why)
+			assert.is_nil(next(db.killers))
+			revive()
+			world.target = enemy()
+			world.epoch = 5100
+			fire("NAME_PLATE_UNIT_ADDED", "nameplate3")
+			assert.same({ name = "Stab", class = "ROGUE", count = 1, last = 5000 }, db.killers["Stab-Forever"])
+			assert.equal("read later", lastLog("killed by").how)
+			fire("UPDATE_MOUSEOVER_UNIT")
+			assert.equal(1, db.killers["Stab-Forever"].count)
+		end)
+
+		it("forgets an unread killer after ten minutes", function()
+			world.target = nil
+			die(5, { blow() })
+			tick()
+			revive()
+			world.target = enemy()
+			world.epoch = 5601
+			fire("UPDATE_MOUSEOVER_UNIT")
+			assert.is_nil(next(db.killers))
+		end)
+
+		it("reads nobody from a unit whose name or GUID is hidden", function()
+			world.target.guid = SECRET
+			assert.is_nil(ns.FightWatch.see("target", 5000))
+			world.target.guid = "Player-1-0001"
+			world.target.name = SECRET
+			assert.is_nil(ns.FightWatch.see("target", 5000))
+			assert.is_nil(ns.FightWatch.see(SECRET, 5000))
+			world.target.name = "Stab"
+			world.target.player = false
+			assert.is_nil(ns.FightWatch.see("target", 5000))
+			assert.equal(0, ns.Foes.seen.n)
+		end)
+
+		it("hands remembered deaths to the soul when it is claimed", function()
+			fire("PLAYER_TARGET_CHANGED")
+			die(5, { blow() })
+			tick()
+			db.players["Stab-Forever"] = { name = "Stab", count = 1 }
+			ns.FightWatch.claimed({ isNew = true }, { kind = "player", info = { name = "Stab", realm = "Forever" } })
+			assert.equal(1, db.players["Stab-Forever"].deaths)
+			assert.same({}, db.killers)
+		end)
+
+		it("makes one try at once on a client without timers, and survives one without a recap", function()
+			_G.C_Timer = nil
+			fire("PLAYER_TARGET_CHANGED")
+			die(5, { blow() })
+			assert.equal(1, db.killers["Stab-Forever"].count)
+			revive()
+			_G.C_DeathRecap = nil
+			world.dead = true
+			fire("PLAYER_DEAD")
+			assert.equal("no recap", lastLog("recap read").why)
+			assert.is_false(lastLog("recap read").api)
 		end)
 	end)
 end)

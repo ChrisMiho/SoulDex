@@ -206,6 +206,75 @@ local function apiReport()
 	log("build: " .. try("GetBuildInfo", GetBuildInfo), false)
 end
 
+-- PvP leads: what a player's soul card could show, and who killed you.
+-- pvpLine: every read SoulDex makes for the richer player card, on any unit.
+local function pvpLine(unit)
+	local guid
+	pcall(function() guid = UnitGUID(unit) end)
+	return "pvp(" .. unit .. "): " .. table.concat({
+		try("name", UnitName, unit),
+		try("guid", UnitGUID, unit),
+		try("sex", UnitSex, unit),
+		try("race", UnitRace, unit),
+		try("faction", UnitFactionGroup, unit),
+		try("pvpName", UnitPVPName, unit),
+		try("honorLevel", UnitHonorLevel, unit),
+		try("guild", GetGuildInfo, unit),
+		try("ffa", UnitIsPVPFreeForAll, unit),
+		try("rankTitle", function()
+			local level, faction = UnitHonorLevel(unit), UnitFactionGroup(unit)
+			if isSecret(level) or isSecret(faction) or type(level) ~= "number" then return "<unreadable>" end
+			return _G["PVP_RANK_" .. (4 + level) .. (faction == "Alliance" and "_1" or "_0")]
+		end),
+		try("infoByGUID", function()
+			if isSecret(guid) or type(guid) ~= "string" then return "<no guid>" end
+			return GetPlayerInfoByGUID(guid)
+		end),
+		try("idSecret", C_Secrets and C_Secrets.ShouldUnitIdentityBeSecret, unit),
+	}, " ")
+end
+
+-- recapLine: the game's own death recap, the way SoulDex reads it. Row 1 is the killing
+-- blow. Is the link id readable, is each field readable, is sourceName the full name?
+local RECAP_FIELDS = {
+	"timestamp", "event", "sourceGUID", "sourceName", "sourceFlags", "destGUID", "spellId", "amount", "overkill",
+	"hideCaster", "currentHP",
+}
+local function recapLine(tag)
+	local parts = { "recap(" .. tag .. "):", try("playerGuid", UnitGUID, "player"), try("serverTime", GetServerTime),
+		try("dead", UnitIsDeadOrGhost, "player") }
+	if type(C_DeathRecap) ~= "table" then
+		parts[#parts + 1] = "C_DeathRecap=" .. type(C_DeathRecap)
+		return table.concat(parts, " ")
+	end
+	parts[#parts + 1] = try("link", C_DeathRecap.GetRecapLink)
+	parts[#parts + 1] = try("has", C_DeathRecap.HasRecapEvents)
+	local ok, events = pcall(C_DeathRecap.GetRecapEvents)
+	if not ok or isSecret(events) or type(events) ~= "table" then
+		parts[#parts + 1] = "events=" .. s(events)
+		return table.concat(parts, " ")
+	end
+	parts[#parts + 1] = try("rows", function() return #events end)
+	for i = 1, 3 do
+		local okRow, row = pcall(function() return events[i] end)
+		if not okRow or isSecret(row) or type(row) ~= "table" then
+			parts[#parts + 1] = "row" .. i .. "=" .. s(row)
+		else
+			local fields = {}
+			for _, f in ipairs(RECAP_FIELDS) do
+				fields[#fields + 1] = try(f, function() return row[f] end)
+			end
+			fields[#fields + 1] = try("sourceInfo", function()
+				local guid = row.sourceGUID
+				if isSecret(guid) or type(guid) ~= "string" then return "<no guid>" end
+				return GetPlayerInfoByGUID(guid)
+			end)
+			parts[#parts + 1] = "row" .. i .. "{" .. table.concat(fields, " ") .. "}"
+		end
+	end
+	return table.concat(parts, " ")
+end
+
 local SPELL_EVENTS = {
 	"UNIT_SPELLCAST_SENT", "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_SUCCEEDED",
 	"UNIT_SPELLCAST_FAILED", "UNIT_SPELLCAST_INTERRUPTED", "UNIT_SPELLCAST_CHANNEL_START",
@@ -215,7 +284,7 @@ local OTHER_EVENTS = {
 	"PLAYER_TARGET_CHANGED", "BAG_UPDATE_DELAYED", "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED",
 	"PLAYER_REGEN_DISABLED", "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN", "CHAT_MSG_LOOT",
 	"ITEM_PUSH", "UNIT_DIED", "PLAYER_DEAD", "UI_ERROR_MESSAGE", "CHAT_MSG_COMBAT_XP_GAIN",
-	"CHAT_MSG_COMBAT_HONOR_GAIN", "PLAYER_XP_UPDATE",
+	"CHAT_MSG_COMBAT_HONOR_GAIN", "PLAYER_XP_UPDATE", "PLAYER_ALIVE", "PLAYER_UNGHOST",
 	-- Leads for naming souls in dungeons and raids: is any of these readable there?
 	"ENCOUNTER_START", "ENCOUNTER_END", "BOSS_KILL", "PARTY_KILL", "ADDON_RESTRICTION_STATE_CHANGED",
 	"CHAT_MSG_MONSTER_YELL", "CHAT_MSG_MONSTER_EMOTE", "CHAT_MSG_MONSTER_SAY", "CHAT_MSG_RAID_BOSS_EMOTE",
@@ -281,6 +350,26 @@ frame:SetScript("OnEvent", function(_, event, ...)
 				C_Timer.After(1, function() askTarget(event .. "+1") end)
 				C_Timer.After(3, function() askTarget(event .. "+3") end)
 			end
+		elseif event == "PLAYER_DEAD" then
+			-- The recap can lag behind the death: read it now and at the delays SoulDex uses.
+			log(event .. " " .. argsLine(...) .. " | " .. pvpLine("target"), true)
+			log(recapLine("+0"), true)
+			for _, delay in ipairs({ 0.3, 1, 2, 4 }) do
+				C_Timer.After(delay, function() log(recapLine("+" .. delay), true) end)
+			end
+		elseif event == "PLAYER_ALIVE" or event == "PLAYER_UNGHOST" then
+			log(event .. " " .. recapLine(event))
+		elseif event == "PARTY_KILL" then
+			-- Your own killing blows: are both GUIDs readable, and does the target's GUID give a name?
+			local _, victim = ...
+			log(event .. " " .. argsLine(...) .. " " .. try("playerGuid", UnitGUID, "player") .. " "
+				.. try("victimInfo", function()
+					if isSecret(victim) or type(victim) ~= "string" then return "<no guid>" end
+					return GetPlayerInfoByGUID(victim)
+				end) .. " | " .. pvpLine("target"), true)
+		elseif event == "CHAT_MSG_COMBAT_HONOR_GAIN" then
+			log(event .. " " .. argsLine(...) .. " format=" .. s(COMBATLOG_HONORGAIN) .. " noRank="
+				.. s(COMBATLOG_HONORGAIN_NO_RANK) .. " | " .. pvpLine("target"), true)
 		elseif event == "LOOT_OPENED" then
 			log(event .. " " .. argsLine(...) .. " " .. try("lootSource1", GetLootSourceInfo, 1)
 				.. " | " .. unitLine("target"))
@@ -366,6 +455,14 @@ SlashCmdList["SOULDEXPROBE"] = function(msg)
 	if msg == "clear" then
 		wipe(SoulDexProbeLog)
 		print(PREFIX .. "log cleared")
+	elseif msg == "pvp" then
+		-- Target (or hover) an enemy player, in the world and in a battleground.
+		log(pvpLine("target"), true)
+		log(pvpLine("mouseover"), true)
+		log(pvpLine("player"), true)
+		log(recapLine("manual"), true)
+	elseif msg == "recap" then
+		log(recapLine("manual"), true)
 	elseif msg == "target" then
 		-- Everything known about the target right now (alive or dead), and one ask.
 		log(unitLine("target"), true)

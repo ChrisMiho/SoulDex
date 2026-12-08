@@ -476,9 +476,9 @@ describe("BlackBook", function()
 				"junk",
 			}, book, "Fel")
 			assert.same({
-				{ name = "New", reason = "killed you \195\1511", when = 30, source = "fights", class = "MAGE" },
-				{ name = "Old", reason = "seen nearby", when = 20, source = "spy" },
-				{ name = "Free", reason = "ab", source = "spy" },
+				{ name = "New", reason = "killed you \195\1511", when = 30, source = "fights", class = "MAGE", weight = 0 },
+				{ name = "Old", reason = "seen nearby", when = 20, source = "spy", weight = 0 },
+				{ name = "Free", reason = "ab", source = "spy", weight = 0 },
 			}, rows)
 		end)
 
@@ -496,10 +496,68 @@ describe("BlackBook", function()
 			}
 			local rows = B.merge(B.beaten(db), book, "Fel")
 			assert.same({
-				{ name = "Gank", reason = "killed you \195\1511", when = 800, source = "fights" },
-				{ name = "Stabby", reason = "killed you \195\1513", when = 500, source = "fights", class = "ROGUE" },
+				{ name = "Gank", reason = "killed you \195\1511", when = 800, source = "fights", weight = 3 },
+				{ name = "Stabby", reason = "killed you \195\1513", when = 500, source = "fights", class = "ROGUE", weight = 3 },
 			}, rows)
 			assert.same({}, B.beaten({}))
+		end)
+
+		it("counts a killer once over the dex, pending fights and remembered killers", function()
+			local db = {
+				players = {
+					["Stabby-R"] = { name = "Stabby", class = "ROGUE", losses = 1, fought = 500, deaths = 4, died = 700 },
+					["Slow-R"] = { name = "Slow", losses = 2, fought = 300, deaths = 1, died = 100 },
+				},
+				pendingFights = {
+					["Gank-R"] = { name = "Gank", losses = 1, last = 800, fights = 1 },
+					["Blow-R"] = { name = "Blow", blows = 2, last = 990, fights = 0 },
+				},
+				killers = {
+					["Gank-R"] = { name = "Gank", class = "MAGE", count = 3, last = 900 },
+					["Lurk-R"] = { name = "Lurk", count = 1, last = 850 },
+					["Bad-R"] = { name = "Bad", count = "x", last = 999 },
+					["Junk-R"] = "junk",
+				},
+			}
+			local rows = B.merge(B.beaten(db), book, "Fel")
+			local got = {}
+			for i, row in ipairs(rows) do
+				got[i] = row.name .. " " .. row.reason .. " " .. row.when .. " " .. tostring(row.class)
+			end
+			assert.same({
+				"Gank killed you \195\1513 900 MAGE", "Lurk killed you \195\1511 850 nil", "Stabby killed you \195\1514 700 ROGUE",
+				"Slow killed you \195\1512 300 nil",
+			}, got)
+		end)
+
+		it("shows a name once, with your own killed-you reason before any other source's", function()
+			local rows = B.merge({
+				{ name = "Stabby", reason = "Spy: Kill on Sight", when = 9000, source = "spy", weight = 1, class = "ROGUE" },
+				{ name = "Stabby", reason = "killed you \195\1512", when = 100, source = "fights", weight = 3 },
+				{ name = "Stabby", reason = "Spy: killed you \195\1515", when = 9500, source = "spy", weight = 2 },
+				{ name = "Listed", reason = "Spy: Kill on Sight", when = 9900, source = "spy", weight = 1 },
+				{ name = "Mine", reason = "killed you \195\1511", when = 50, source = "fights", weight = 3 },
+				{ name = "Odd", reason = "x", weight = "heavy" },
+			}, book, "Fel")
+			local got = {}
+			for i, row in ipairs(rows) do
+				got[i] = row.name .. ": " .. row.reason
+			end
+			assert.same({
+				"Stabby: killed you \195\1512", "Mine: killed you \195\1511", "Listed: Spy: Kill on Sight", "Odd: x",
+			}, got)
+			assert.equal("ROGUE", rows[1].class)
+		end)
+
+		it("keeps the list short", function()
+			local many = {}
+			for i = 1, B.MAX_SUGGESTIONS + 20 do
+				local name = "Foe" .. string.char(97 + i % 26) .. string.char(97 + math.floor(i / 26))
+				many[i] = { name = name, reason = "x", when = i }
+			end
+			local rows = B.merge(many, book, "Fel")
+			assert.equal(B.MAX_SUGGESTIONS, #rows)
+			assert.equal(B.MAX_SUGGESTIONS + 20, rows[1].when)
 		end)
 
 		it("asks every source, the built-in one included, and survives one that fails", function()
