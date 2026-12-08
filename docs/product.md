@@ -121,7 +121,13 @@ These were the user's own calls. Change them only when the user asks:
   can't be read goes to the name's first soul. An entry saved by an older version holds
   every kind claimed then, under the kind seen first; only later claims split.
 - **Player:** name, class, race, guild, level at first and last claim, claims, first and
-  last date, and each place with a count.
+  last date, and each place with a count. Also, each only when the game lets SoulDex
+  read it at the cast: male or female, faction, guild rank, honour rank with its title,
+  and the PvP title shown with the name. The latest readable value is kept; a value
+  SoulDex can't read at a later claim never erases one it has. When an honorable-kill
+  line in chat names a claimed player with a rank, that rank title is kept too. In
+  dungeons, raids and battlegrounds the game hides all of these, so they stay as they
+  were (blank for a soul only ever claimed there).
 - **Fights with a claimed player:** fights, wins (they died while you fought them),
   losses (you died while fighting only them) and the date of the last fight. A fight
   starts when you are in combat with an enemy player you have targeted who is fighting
@@ -130,6 +136,27 @@ These were the user's own calls. Change them only when the user asks:
   new entry; otherwise they are forgotten. Nobody enters the dex from a fight alone.
   Fights earn no points and are not shared with Friends. Names hidden in instances and
   battlegrounds mean no fights are kept there.
+- **Killing blows:** each time the game reports that you yourself landed the killing blow
+  on a player SoulDex has read this session (a soul-shard cast on them, a fight with
+  them, or simply targeting, hovering or seeing their nameplate), it is counted for that
+  player. For a claimed player it goes on their entry; for anyone else it is held with
+  the pending fights for 24 hours and joins the entry if their soul is claimed in that
+  time. A pet's or a friend's killing blow is not yours and counts nothing.
+- **Who killed you:** when you die, SoulDex reads the game's own death recap. If its
+  killing blow came from an enemy player SoulDex has read this session, that player
+  killed you. For a claimed player the death is counted on their entry ("Killed you").
+  Anyone else is remembered by name (the 50 most recent, for 30 days) only so the Black
+  Book can suggest them; when their soul is claimed the count moves onto the new entry.
+  Nobody enters the dex from a death alone. A killer SoulDex had not read yet is still
+  counted if it reads them within ten minutes of the death (you target or hover them, or
+  their nameplate shows). A death to a creature, a fall, or anything the recap does not
+  pin on a player names nobody, as does any doubt: a recap that could belong to an
+  earlier death, or one the game hides.
+- **"Killed you" and "lost" are two figures, never added together.** "Lost" (on the
+  Fights line) is a death while you fought only that player; "Killed you" is a death the
+  recap pinned on them. One death can raise both. Where SoulDex needs a single number
+  (Black Book suggestions) it takes the larger of the two.
+- None of the above is sent to Friends: a browsed friend's player cards show none of it.
 - **Raid creature:** as a mob, keyed by NPC ID, under its raid.
 - **Counting:** "unique mobs" counts every mob soul (each kind of a name) across Mobs and
   every claimed raid creature; a raid creature whose name also appears in the open world
@@ -194,9 +221,13 @@ dex.
 Clicking a soul slides its card in over the right list (layout in
 [look-and-feel.md](look-and-feel.md)). Mobs: rarity, "Lv 11 Humanoid · Gnoll", the
 flavour line, mastery stars, then Claimed, First (date and your level), Where
-(coordinates) and Last. Players: class, race and level, mastery stars, then Sharded, Guild, First and
-Last (with their level), a Fights line once fought ("×7  4 won · 2 lost"), and each place
-with coordinates and a count. Raid creatures
+(coordinates) and Last. Players: level, sex when known, race and class ("Lv 38 Female
+Orc Rogue"), mastery stars, then Sharded, Guild, First and Last (with their level). Under
+the cells, each line only when there is something to show: Rank (the honour rank's title
+and number, "First Sergeant · rank 5"; the title alone when it comes from an
+honorable-kill line), Title (the PvP title, when it differs from the rank), Guild rank,
+Fights once fought ("×7  4 won · 2 lost"), Killing blows ("×3") and Killed you ("×2").
+Then each place with coordinates and a count. Raid creatures
 show the same as mobs, Where being the raid. A card opened from "All zones" or a search
 shows the soul over every zone: its total, earliest and latest claim, and its
 most-claimed zone ("Zone +N"). Clicking a place, a tab or Back closes it.
@@ -363,10 +394,22 @@ browsing a friend's dex it is still your own board.
     closing the window takes the question back.
   - The **Reason...** box under the name box adds a reason to whichever of the three you
     use. A suggestion posted with the box empty takes its own reason ("killed you ×3").
-- **Suggestions** are players who beat you, from the fights SoulDex already keeps
-  (losses against claimed players, and against others in the last 24 hours), newest
-  first, each with "killed you ×N". A name with an open bounty, by anyone, is not
-  suggested.
+- **Suggestions** come first from SoulDex itself: players who killed you (see "Who
+  killed you") or beat you in a fight SoulDex keeps, each with "killed you ×N", newest
+  first. After them come names from other addons' enemy lists, when those addons are
+  installed, each saying where it is from:
+  - **Spy:** players who killed you by its count ("Spy: killed you ×N") and its Kill on
+    Sight list ("Spy: Kill on Sight", or "Spy KoS: <your reason>");
+  - **Naughty or Nice:** enemies on its naughty list ("Naughty or Nice list", or
+    "Naughty: <your note>");
+  - **Kill on Sight:** its entries ("Kill on Sight list", or "KoS: <your reason>").
+
+  SoulDex only reads those lists: it never changes them, never copies them into its own
+  saved data, and posts nothing from them without your two clicks. A name appears once,
+  with its strongest reason: your own "killed you" before Spy's, Spy's before a list.
+  A name with an open bounty, by anyone, is not suggested, nor are you. At most 50 are
+  listed; the list scrolls. A reason too long for its row ends in "…"; the bounty gets
+  the whole reason.
 - **Limits.** At most 15 open bounties of your own, shown as "N / 15" on the OPEN header;
   a 16th says "Your Black Book is full: 15 open bounties. Withdraw one first.". One open
   bounty of yours per name ("You already have a bounty on <name>."); not yourself ("You
@@ -658,8 +701,21 @@ All settings are saved per character.
   board until they next hear the poster's book. Trophies are not removed when the
   poster or the claimer leaves your Friends list.
 - Fights count only enemies you target; a win means they died during the fight, not that
-  you landed the killing blow. Two players with the same name on different realms share
-  honor-kill credit.
+  you landed the killing blow (Killing blows counts those). Two players with the same
+  name on different realms share honor-kill credit.
+- A killer is named only when the game's own death recap names a player, and only one
+  SoulDex has read this session or reads within ten minutes: a rogue who kills you from
+  stealth and is never seen is not counted. Deaths to damage over time, falls and
+  creatures name nobody. Feigned deaths are not deaths.
+- In dungeons, raids and battlegrounds the game hides identity: a player's rank, title,
+  guild rank, sex and faction are not read, no killing blow is counted and no killer is
+  named there.
+- Killing blows and deaths count only players read since the last login or `/reload`.
+- Whether the game shows another player's honour rank to addons at all has not been
+  seen in game; until it does, the Rank line comes only from honorable-kill lines.
+- Suggestions from Spy, Naughty or Nice and Kill on Sight depend on how those addons
+  save their lists today; if one changes its saved data, its names simply stop
+  appearing. A list changed during play shows up within 30 seconds.
 - Shadowburn claims have not been seen in game.
 - WoW: Forever beta bug: saved variables can fail to load after a reload; relog before
   reporting an empty dex.

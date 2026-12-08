@@ -143,14 +143,51 @@ Small items from reviews. None affects the default popup.
 - **Ideas not built:** moving the claim sound to the emblem's flare; letting the rank-up
   popup wait for a long arrival; a rotated light for the tracers' last run.
 
+## Player cards and killers: what is unverified
+
+Built from this client's API lists and Blizzard's interface code, with tests, but never
+run in the game. The probe (`/sdprobe pvp`, `/sdprobe recap`, and its `PLAYER_DEAD`,
+`PARTY_KILL` and `CHAT_MSG_COMBAT_HONOR_GAIN` lines) answers each of these; the checks
+are in [in-game-checks.md](in-game-checks.md#pvp-fights).
+
+- `UnitHonorLevel` on an enemy player: does it answer at all, is the number 1 to 14,
+  and does `PVP_RANK_<4 + level>_<0 Horde | 1 Alliance>` give the title the player
+  really carries? If it answers 0 for everyone but yourself, the Rank line will only
+  ever come from honorable-kill lines.
+- `UnitPVPName`: does it contain the full two-part name, or the first part only? (Both
+  are handled; anything else gives no title.)
+- `UnitSex`, the second value of `UnitRace` and of `GetGuildInfo` on enemy players in
+  the open world.
+- `PARTY_KILL`: does it fire for your own killing blows on players, with readable
+  GUIDs, in the open world? Does a pet's kill carry the pet's GUID (not counted)?
+- `C_DeathRecap`: is the link id readable, how late do the rows arrive after
+  `PLAYER_DEAD`, is `timestamp` clock time (seconds since 1970) or something else, what
+  does `overkill` read on the killing row and on the others, and is `sourceFlags`
+  readable? SoulDex names nobody if any of these is not as expected.
+- The honorable-kill line: is a two-part name written "First Last" or "First-Last"?
+  `Fights.honorName` refuses a name with a space, so with "First Last" no honor kill is
+  read at all (a wrong name is impossible, a win and a rank are missed). The probe line
+  shows the text; widen `honorName` only after seeing it.
+- `GetPlayerInfoByGUID` could name a killer SoulDex never read. It is logged by the
+  probe only; if it answers with the full name in the open world, use it in
+  `FightWatch` where `Foes.seen` has no row.
+- A Me-tab record for killing blows ("Most killing blows") was left out: the PvP view
+  already has ten records and the tab must not scroll. Measure in game first.
+- The remembered-players list (`Foes.seen`) lives in memory only. Saving GUIDs with
+  player entries would let killing blows and killers be counted across a `/reload`.
+
 ## Black Book: what is still open
 
 The Black Book is built but has never run in the game: every check in
 [in-game-checks.md](in-game-checks.md#black-book) is still to do.
 
 - A claim animation on the `ns.onBounty` hook (claimer, poster, witness).
-- More suggestion sources through `BlackBook.addSource`, such as enemies seen by the Spy
-  addon.
+- Spy's account-wide list (`SpyDB.kosData[realm][faction][character][name]`) is not
+  read: only the per-character `SpyPerCharDB`. Add it if a player keeps one list for
+  several characters.
+- The enemy-list table shapes (Spy, Naughty or Nice, Kill on Sight) come from reading
+  those addons' code, not from a saved-variables file of a real install. Check one of
+  each in game (see [in-game-checks.md](in-game-checks.md#black-book)).
 - A tab of its own instead of a view of the Friends tab, if seven tabs can be made to
   fit while a friend's name sits on the Me tab (measure the tab row in game first).
 - Claims pass between friends unsigned. If that is ever abused, take a claim only from

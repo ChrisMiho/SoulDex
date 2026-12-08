@@ -388,6 +388,19 @@ Two warlocks, A and B, on this build, same guild or group, each with an enemy pl
   claimed: <B> took the soul of <E>.". On all three the bounty is under CLAIMED with
   "Claimed by <B> · <date>", and E's tooltip line is gone. A kill of E without a shard
   changes nothing.
+- **Enemy lists.** With Spy installed and one enemy on its Kill on Sight list (with a
+  reason typed in), open the Black Book: that player is under SUGGESTIONS with "Spy
+  KoS: <reason>" (or "Spy: Kill on Sight" without one), the name spelled as SoulDex
+  spells it ("Stab Knives", not "Stab-Knives"). A player Spy says killed you reads
+  "Spy: killed you ×N". Add someone to the list while the window is open: they appear
+  within 30 seconds of the next redraw. Click twice: posted with that reason; Spy's own
+  list is unchanged afterwards. A player who is both on Spy's list and has killed you by
+  SoulDex's count is listed once, with "killed you ×N". The same with Naughty or Nice
+  (an enemy on the naughty list: "Naughty or Nice list" or "Naughty: <note>") and Kill
+  on Sight ("Kill on Sight list" or "KoS: <reason>") if installed. With none of them
+  installed nothing changes. With more suggestions than fit, the list scrolls with the
+  mouse wheel, and a long reason ends in "…" with the name still readable. The log has
+  `book enemy list read addon=spy rows=<n> ok=true`.
 - **Again.** A posts E again: a new open bounty next to the trophy.
 - **Withdraw.** A selects an open bounty of their own, presses Withdraw: "Bounty
   withdrawn: <name> walks free."; within about 30 s it is gone on B too.
@@ -435,7 +448,69 @@ With the diagnostic log on (`/souldex log on`), in the open world:
 - Me tab, PvP view: Rival, Most beaten and Toughest foe name claimed players you have
   fought; a dash before any fight.
 - In a battleground: no fights start (`skip: name hidden`), no errors.
-- If `pvp events refused` appears in the log, report which events.
+- If `pvp events refused` appears in the log, report which events (`PARTY_KILL`,
+  `UPDATE_MOUSEOVER_UNIT`, `NAME_PLATE_UNIT_ADDED`, `PLAYER_ALIVE` and `PLAYER_UNGHOST`
+  are registered here too).
+
+### Player card, killing blows and killers
+
+None of this has run in the game. Do the probe first: it tells which of the checks
+below can work at all. Install `scripts/probe/SoulDexProbe` by hand, restart the game,
+and after each step `/reload` and read `SoulDexProbeLog` in
+`WTF/.../SavedVariables/SoulDexProbe.lua`.
+
+- **Probe, unit reads.** Target an enemy player in the open world and type
+  `/sdprobe pvp`. The `pvp(target):` line should show readable `sex` (2 or 3), `race`
+  (two values, the second in English), `faction`, `pvpName`, `honorLevel`, `guild`
+  (name, rank name, rank number) and `rankTitle`. Note which read `<secret>`, `nil` or
+  `<error ...>`, whether `pvpName` holds both parts of the name, whether `honorLevel`
+  is above 0 for a ranked enemy, and whether `infoByGUID` gives a name. Repeat on
+  yourself (`pvp(player):`), on a player of your own faction, and inside a battleground
+  or dungeon (everything is expected to be `<secret>` there).
+- **Probe, killing blow.** Kill an enemy player with your own last hit: a `PARTY_KILL`
+  line with `[1]` your GUID (the same as `playerGuid`) and `[2]` theirs. Let your pet
+  land the last hit: note whose GUID `[1]` is. The `CHAT_MSG_COMBAT_HONOR_GAIN` line
+  shows the text and both format strings: note how a two-part name is written.
+- **Probe, death.** Let an enemy player kill you: `PLAYER_DEAD`, then `recap(+0)`,
+  `(+0.3)`, `(+1)`, `(+2)`, `(+4)`. Note from which line on `link` carries a new
+  `death:<id>` and `row1{...}` shows this death; whether `timestamp` is near
+  `serverTime`; `sourceGUID`, `sourceFlags` (1352 or similar: 0x400 and 0x40 set),
+  `overkill` on row 1 and on rows 2 and 3, `hideCaster`, and whether `sourceName` is
+  the full name. Then die to a creature, to a fall, and to a player's damage over time
+  after they left. Resurrect: a `PLAYER_UNGHOST recap(...)` line.
+
+Then SoulDex itself, diagnostic log on, in the open world:
+
+- **Card fields.** Drain Soul an enemy player who has a guild and an honour rank. Their
+  card reads "Lv <n> Male|Female <Race> <Class>" under the name, and under the four
+  cells "Rank" ("<title> · rank <n>"), "Title" if they show one, and "Guild rank".
+  Nothing overlaps; a field the game hid is simply not there. A player claimed before
+  this version shows the old card until claimed again. Claim one whose guild rank you
+  know and compare.
+- **Honor line rank.** Kill a claimed, ranked enemy for honour: the log has `pvp honor
+  kill ... rank=<title> sharded=true`, and a card without a Rank line now has one.
+- **Killing blow.** Land the killing blow on a claimed player: their card shows
+  "Killing blows ×1" under Fights; log `pvp killing blow who=<Name-Realm> kept=dex`. On
+  an unclaimed player you have targeted: `kept=pending`; Drain Soul them within the
+  day and the new card shows the blow. A friend's or pet's last hit adds nothing.
+- **Killed you, claimed player.** Die to a player whose soul you have and whom you
+  targeted first: within about 5 s the log has `pvp recap read ... decision=<Name-Realm>
+  why=named` and `pvp killed by ... kept=dex how=recap`; their card shows "Killed you
+  ×1". If you fought only them, the Fights line's lost count is up by one as well; the
+  Black Book suggests them with "killed you ×1", not ×2.
+- **Killed you, stranger.** Die to a player you targeted but never claimed: `kept=
+  remembered`, nothing new on the Players tab, and the Black Book's SUGGESTIONS lists
+  them with "killed you ×1" in their class colour. Drain Soul them later: the new card
+  shows "Killed you ×1" and the log `pvp remembered deaths kept with the soul`.
+- **Killer never seen.** Die to a player you never targeted or hovered and whose
+  nameplate was off: `why=killer never read`, nothing counted. Resurrect and target
+  them within ten minutes: `pvp killed by ... how=read later`.
+- **Nobody.** Die to a creature (`why=not a player`), a fall (`why=no source`), and
+  twice in a row to the same player (each death counted once; the second read may log
+  `why=stale recap again=true` before `why=named`). After a `/reload` while dead, the
+  log has `pvp recap baseline` and no `killed by`.
+- **Battleground.** Die and kill in a battleground: no `killed by`, no `killing blow`,
+  no Lua error; `recap read` lines name nobody.
 
 ## Diagnostic log
 

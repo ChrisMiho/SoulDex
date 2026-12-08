@@ -114,9 +114,15 @@ row once the Me tab carries a browsed friend's name. It uses the Friends tab's s
   "<name> · <date>"; the reason in `FLAVOUR`, wrapped; "Claimed by" with "<name> ·
   <date>" in `ACCENT`; "In your dex" with "×3" in `GOOD` or "not yet" in `DIM`. Then
   **Withdraw** (64 px) on your own open bounty, then the list "SUGGESTIONS" (16 px
-  rows): the name in class colour with the reason muted on the right. A clicked
+  rows, scrolls, at most 50): the name in class colour with the reason muted on the
+  right, cut to 22 characters with "…" when longer. A clicked
   suggestion turns into "Post a bounty on <name>?" with "click again", both in `ACCENT`
   and marked like a selected row.
+- **Suggestion reasons**, exactly: "killed you ×3" (SoulDex's own), "Spy: killed you
+  ×3", "Spy: Kill on Sight", "Spy KoS: <reason>", "Naughty or Nice list", "Naughty:
+  <note>", "Kill on Sight list", "KoS: <reason>". Every reason from another addon starts
+  with that addon's name or short name, so the row says where it came from. Order: your
+  own killers, then Spy's killers, then the lists; newest first within each.
 - **Words:** bounties are **posted**, **withdrawn** and **claimed**; a claimed bounty is
   a trophy. Chat lines, exactly: "Bounty posted: the soul of <name>.", "Bounty
   withdrawn: <name> walks free.", "<Poster> wants the soul of <name>. It's in the Black
@@ -143,14 +149,27 @@ the left list stays visible. Top to bottom:
   icon with a border in that colour (the game's icon for the creature type; the rank
   emblem, whole and on a dark backing, for unknown types and other client languages;
   crossed swords for players), the name in that colour, a line "Elite · Lv 11 Humanoid
-  · Gnoll" (players: "Lv 38 Orc Rogue"), and the points as a badge at the top right.
+  · Gnoll" (players: "Lv 38 Orc Rogue", or "Lv 38 Female Orc Rogue" when the sex is
+  known), and the points as a badge at the top right.
 - The flavour line, set off by a bar on its left (`QUOTE_BAR`), no quote marks, in
   `FLAVOUR`.
 - Mastery, on every soul's card (mobs, raid creatures and players): twelve stars, lit ones in the accent, "+N" past
   twelve, a 3 px bar under it, and "12 / 25 to next star" right-aligned under the bar.
 - Four cells in a 2 × 2 grid, small caps label over value. Mobs: Claimed, First, Where,
   Last. Players: Sharded, Guild, First, Last. A missing value is a dash.
-- Players: their places listed below the cells (scrolls).
+- Players: a list below the cells (scrolls), 15 px lines with the label in `HEADER` on
+  the left and the value on the right. A line is shown only when its value is known,
+  in this order and with exactly these words:
+  - "Rank": "First Sergeant · rank 5"; "First Sergeant" or "rank 5" alone when only one
+    is known.
+  - "Title": the PvP title ("the Insane"), left out when it equals the rank's title.
+  - "Guild rank": "Officer".
+  - "Fights": "×7  4 won · 2 lost".
+  - "Killing blows": "×3".
+  - "Killed you": "×2".
+  - Then the places: the zone in `TEXT`, coordinates and "×count" on the right.
+
+  A browsed friend's card has none of the six lines: they are not sent.
 - "« Back" at the bottom right.
 
 ## The Me tab

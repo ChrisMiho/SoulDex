@@ -44,6 +44,7 @@ this page in the same change when the "why" changes.
 | `Rarity` | Rarity colours and labels, class colours as hex |
 | `Ranks` | The eight ranks, a score's rank, rank-ups, emblem paths |
 | `Flavour` | Mob flavour lines and guild-announcement tails |
+| `Foes` | What SoulDex knows about enemy players beyond the claim: the players read this session by GUID, PvP-title and rank-title helpers, the death-recap decision, the remembered-killers store |
 | `Dex` | The dex model on `SoulDexDB`: recording, counting, worth, mastery, repairs of damaged data |
 | `Milestones` | Milestone definitions, progress, earning |
 | `View` | Turning a dex into rows for each tab, the Me card, search (`View.find`) |
@@ -54,7 +55,7 @@ this page in the same change when the "why" changes.
 | `Catch` | The capture window (which kill a new shard belongs to) |
 | `Whisper` | The soul-name whisper: tokens, reply parsing, ask decisions, the pending queue, marker repair |
 | `Shards` | The item-GUID → soul map and its clean-up |
-| `Fights` | PvP fights with claimed players: live fights, results, the pending cache and its expiry, honor-kill parsing |
+| `Fights` | PvP fights with claimed players: live fights, results, killing blows, the pending cache and its expiry, honor-kill parsing (name and rank) |
 | `UIFormat` | Line descriptors, cards, colours (`COLORS`), text helpers for the window |
 | `BookView` | The Black Book's rows, detail lines, chat lines and tooltip line |
 | `ToastFx` | The popup's arrival and mote rules by rank, and where every effect is at a given moment (see Popup effects) |
@@ -67,7 +68,7 @@ this page in the same change when the "why" changes.
 | `ToastDraw` | The popup's effect textures: builds them once, places them where `ToastFx` says, hides them |
 | `Toast` | The new-soul and rank-up popups (its text builders are pure and tested) |
 | `Capture` | Secret-value guards, spell events, bag scans, recording, popups and sounds after a claim, guild announcements, the soul-name whisper wiring |
-| `FightWatch` | Fight detection: combat, target and death events feeding `Fights`; hands pending fights to a claimed player (an `onCatch` hook) |
+| `FightWatch` | Fight detection: combat, target and death events feeding `Fights`; `PARTY_KILL` killing blows; reading the death recap and its retries; noting players seen; hands pending fights and remembered deaths to a claimed player (an `onCatch` hook) |
 | `Tooltip` | Shard tooltips and the unit tooltip line |
 | `UIList` | The pooled scrolling list and the painting helpers (theme-aware) |
 | `UI` | The window: title bar, toolbar, tabs, lists, Me tab, browsing |
@@ -76,6 +77,7 @@ this page in the same change when the "why" changes.
 | `Options` | The options panel and the game Settings page |
 | `Net` | Friends: AceComm, summaries, dex transfer, the Friends tab |
 | `BookNet` | The Black Book's game side: sending and receiving books and claims through `Net`, the claim hook, chat lines, Post target |
+| `EnemyLists` | Black Book suggestion sources read from other addons' saved tables (Spy, Naughty or Nice, Kill on Sight); its table walkers are pure and tested |
 | `MinimapButton` | The LibDBIcon button |
 | `Init` | `ns.Print`, the version, the slash command, key binding and addon-list globals, start-up order |
 
@@ -102,10 +104,13 @@ Several game files also expose pure helpers for tests (e.g. `Capture.npcID`,
   `Net.handle(kind, fn)` let another game file ride on Friends' sending rules without
   editing `Net`: `BookNet` is the only user. Each hook runs under `pcall`.
 - `BlackBook.addSource(fn)`: adds a suggestion source. `fn(ctx)` (`ctx.db` is
-  `SoulDexDB`) returns rows `{ name, class?, reason, when?, source }`;
+  `SoulDexDB`) returns rows `{ name, class?, reason, when?, source, weight? }`;
   `BlackBook.merge(rows, book, me)` cleans the names, drops yourself and names with an
-  open bounty, keeps the newest row per name and sorts newest first. A source that
-  fails or returns junk is skipped. The built-in source is `BlackBook.beaten`.
+  open bounty, keeps one row per name (the highest `weight`, then the newest; a class
+  known to any row is kept), sorts by weight, then newest, then name, and keeps the
+  first 50 (`MAX_SUGGESTIONS`). A source that fails or returns junk is skipped. The
+  built-in source is `BlackBook.beaten` (weight 3, `BlackBook.OWN`); `EnemyLists` adds
+  three more (see Enemy lists).
 - `ns.log(cat, msg, fields)`: the diagnostic log. Callers go through a guard, so without
   `DebugLog` (the tests) nothing changes.
 
@@ -126,8 +131,9 @@ At `PLAYER_LOGIN` the one-time rescore line prints if `takeRescoreNotice` says t
 |-----|-------|
 | `mobs[key]` | `{ name, level/levels, classification, creatureType, family, points, bonus, places = { [zone] = { count, first, last, myLevel, x, y } } }`; key: see Mob keys below |
 | `places[zone]` | `{ group }`: "Eastern Kingdoms", "Kalimdor", "Other", "Raids" or "Dungeons" |
-| `players["Name-Realm"]` | `{ name, class, race, guild, count, first, last, firstLevel, lastLevel, points, bonus, places = { ... }, fights, wins, losses, fought }` (the last four only once fought) |
-| `pendingFights["Name-Realm"]` | `{ name, first, last, fights, wins, losses }`: fights with players not yet claimed, kept 24 h after `last` |
+| `players["Name-Realm"]` | `{ name, class, race, guild, count, first, last, firstLevel, lastLevel, points, bonus, places = { ... }, fights, wins, losses, fought }` (the last four only once fought), and, each only once known: `sex` (2 male, 3 female), `raceToken` (the English race token), `faction` ("Alliance" / "Horde"), `guildRank`, `honorLevel`, `honorTitle`, `title` (the PvP title), `killRank` (the rank title an honorable-kill line gave), `blows` (your killing blows), `deaths` and `died` (deaths the recap pinned on them, and the last one's time) |
+| `pendingFights["Name-Realm"]` | `{ name, first, last, fights, wins, losses, blows }`: fights with, and killing blows on, players not yet claimed, kept 24 h after `last`; a row made by a killing blow alone has `fights = 0` |
+| `killers["Name-Realm"]` | `{ name, class?, count, last }`: players the death recap named who have no soul in the dex; the 50 newest, 30 days after `last`. Used only for Black Book suggestions |
 | `raids[npcID]` | `{ instanceID, name, count, first, last, myLevel, points, known, classification, ... }`; in a TBD raid the key can be `"<raidKey>:<name>"` (see Raid data) |
 | `unknown[zone]` | `{ count, first, last }` |
 | `milestones[id]` | the time it was earned |
@@ -145,7 +151,10 @@ At `PLAYER_LOGIN` the one-time rescore line prints if `takeRescoreNotice` says t
 
 Every load normalises what it reads: damaged entries are dropped or reset, unknown
 setting values fall back to the default, and old keys (`shardSlots`, removed settings)
-are deleted. Nothing in the dex is ever corrected downwards: points only go up.
+are deleted. Nothing in the dex is ever corrected downwards: points only go up. A
+player entry's optional fields need no migration: `Dex.new` sets each to nil unless it
+has the right type (plain text of at most 48 bytes with no `|` or control bytes, a whole
+number from 1, a positive time), and a save without them simply has none.
 
 ## Scoring
 
@@ -393,7 +402,130 @@ world:
   after each closed fight.
 - Fights earn no points and are not sent to Friends.
 - Log category `pvp`: fight starts and ends (with where it was kept), skips and why,
-  deaths, honor kills, merges and purges.
+  deaths, honor kills, merges and purges, and everything in the next three sections.
+
+## The richer player record (`Capture.readFoe`, `Foes`, `Dex`)
+
+`Capture.readUnit` reads a player's extra fields in the same call that reads the name,
+so they are from the same moment as the soul: `UnitSex` (only 2 or 3 is kept; 1 means
+unknown), the second value of `UnitRace` (the English token), `UnitFactionGroup`, the
+second value of `GetGuildInfo` (kept only with a readable guild name), `UnitHonorLevel`
+and `UnitPVPName`.
+
+- Each call goes through `Capture.call`, which returns nothing for a function the client
+  lacks, and each value through `str` / `num` (the secret guards) and then a `Foes`
+  type check, so a secret, missing or odd value is simply not in `info`.
+- **Rank title:** `Foes.rankKeys(level, faction, sex)` gives the global string name
+  Blizzard's own inspect frame uses, `PVP_RANK_<4 + level>_<1 Alliance | 0 Horde>`
+  (`_FEMALE` added for sex 3, falling back to the plain one), for levels 1 to 14 only
+  and only with a readable faction. No key, no title; the level is still kept.
+- **PvP title:** `Foes.title` returns what `UnitPVPName` adds to the name: the full name
+  (or, failing that, the first part) is cut out and the rest trimmed. A PvP name equal
+  to the name, or one that does not contain it, gives nothing.
+- **Saving** (`Dex:recordPlayer`): a field is written only when `info` has it, so an
+  unreadable read never erases a known value. Two exceptions keep pairs honest: a
+  different readable guild clears `guildRank` unless the new rank was read too, and a
+  different readable `honorLevel` clears `honorTitle` unless the new title was found.
+- **The honorable-kill line:** `Fights.honorKill` tries `COMBATLOG_HONORGAIN` and then
+  `COMBATLOG_HONORGAIN_NO_RANK` (Forever's read "%s dies (Honorable Kill: %s). You gain
+  %d Honor." and the same without the rank), never an English pattern. `honorRank` takes
+  the text between the literal pieces around the second `%s`; a rank is saved as
+  `killRank` only on an entry already in the dex. It is kept apart from `honorTitle`
+  because it is not known that both come from the same rank system; the card shows
+  `honorTitle` with its level, else `killRank` alone. The line has no realm and may
+  write a two-part name with a dash, so when "First-Last" matches no fight or entry and
+  "First Last" does, the second is used.
+- None of these fields is in the `D` wire format; `Comm` is unchanged.
+
+## Killing blows (`PARTY_KILL`)
+
+`PARTY_KILL(attackerGUID, targetGUID)` is a standalone event on this client (there is no
+combat log). `FightWatch.partyKill` counts one killing blow only when all hold:
+
+- both GUIDs are plain strings (the event is secret where identity is restricted);
+- the attacker is `UnitGUID("player")`, itself readable (so a pet's or a party member's
+  kill counts nothing);
+- the target's GUID starts `Player-` and is in `Foes.seen`.
+
+`Foes.seen` is the list of players SoulDex has read itself, by GUID: filled by
+`Capture.readUnit` (casts, fights, Post target) and by `FightWatch.see` on
+`PLAYER_TARGET_CHANGED`, `UPDATE_MOUSEOVER_UNIT` and `NAME_PLATE_UNIT_ADDED`. It holds
+the full two-part name, realm and class, at most 500 players (the one read longest ago
+goes first), in memory only. A name never comes from the event or from a GUID lookup, so
+a GUID SoulDex cannot tie to a name it read counts nothing. `Fights:blow` adds to
+`blows` on the dex entry, or on the `pendingFights` row (made with `fights = 0` if
+there is none), which follows the existing 24 h route onto a claimed soul.
+
+## Who killed you (the death recap)
+
+With no combat log, the only record of a death is the game's own recap:
+`C_DeathRecap.GetRecapEvents()` returns rows newest first, the killing blow first, each
+with `timestamp`, `sourceGUID`, `sourceName`, `sourceFlags`, `overkill`, `hideCaster` and
+more. `FightWatch.readRecap` copies up to five rows into plain tables: a field is copied
+only if it is readable and a string, number or boolean; a secret field is listed in
+`row.secret`; a row or table that cannot be read is marked. `Foes.decide(recap, seen,
+prev, died, me)` (pure) then names a killer or gives a reason. Every rule errs towards
+naming nobody:
+
+- **No recap** (no API, no rows): nobody, try again.
+- **Which row:** the first row whose `overkill` is 0 or more, else row 1.
+- **Stale:** the recap's id (the number in `GetRecapLink`'s `death:<id>`) or the row's
+  `timestamp` equals the last one seen (`prev`): it is an earlier death's recap, which
+  the game keeps showing until the new one arrives. Try again.
+- **Dated:** when `timestamp` is clock time (above 1,000,000,000), it must be within
+  30 s of the moment `PLAYER_DEAD` fired (`GetServerTime` when readable, else `time`),
+  or it is old. When it is not clock time, the recap must differ from a known `prev` by
+  id or timestamp; with nothing to tell it apart ("cannot date the recap"), nobody.
+- **The source:** `hideCaster` true or secret: nobody. `sourceGUID` must be a plain
+  string starting `Player-`, not your own GUID (which must itself be readable), and
+  `sourceFlags` must be a readable number with the player bit (0x400) and the hostile
+  bit (0x40). A fall or drowning has no source; a creature is not a player.
+- **The name** comes only from `Foes.seen` by GUID. `sourceName` is never used: on this
+  client it may be the first part of a two-part name. A GUID SoulDex never read gives
+  "killer never read".
+
+**Timing.** `PLAYER_DEAD` (only when `UnitIsDeadOrGhost("player")` reads true, so a
+feigned death is skipped) starts tries at 0.3, 1, 2 and 4 s, because the recap can lag
+behind the death. A reason that may yet change (no recap, stale, old, unreadable) tries
+again; a final reason, a name, or the fourth try ends it. A client without `C_Timer`
+gets one try at once. The recap consulted then becomes `prev`.
+
+**The baseline.** `prev` is also read at start-up and whenever the player is alive again
+(`PLAYER_ALIVE`, `PLAYER_UNGHOST`, not dead, no tries running). So a recap that was
+already there after a `/reload`, or one that arrived after SoulDex gave up, is known as
+old before the next death and can never be blamed on it. If that read is unreadable,
+`prev` is marked unknown and only a clock-time row can name anyone.
+
+**Late names.** After "killer never read" the GUID is held (up to five, ten minutes).
+When `FightWatch.see` later reads that GUID (the player rezzes and sees or targets the
+killer), the death is counted then, with the time of the death.
+
+**Where a death goes** (`Foes.died`): `deaths` + 1 and `died` on the dex entry; with no
+entry, a row in `db.killers`, which is trimmed to the 50 newest and to 30 days. The
+`onCatch` hook (`Foes.claimed`) and every load move a row onto its dex entry once that
+exists. Nobody enters the dex from a death.
+
+**`deaths` and `losses`** are separate on purpose. `losses` is a fight
+result ("you died while fighting only them", decided at `PLAYER_DEAD` without the
+recap), and is what the Fights line shows as "lost". `deaths` counts only what the
+recap pinned on a player. The same death can raise both, and they can disagree (you
+fought A, B landed the blow), so they are never summed: `BlackBook.beaten` takes, per
+`Name-Realm` key, the larger of `deaths` and `losses` on the dex entry, `losses` on the
+pending row and `count` on the killers row, so one death is never counted twice. It can
+undercount a mix of the two; that is the safe side.
+
+**Log.** Every read writes `pvp recap read` with the try, whether the API and table were
+readable, the recap id, row count, the row picked, its timestamp and the death's, the
+names of that row's secret fields, the short source GUID, flags and overkill, the
+decision (a `Name-Realm` or `nobody`), `why`, and whether it will try again. Also `recap
+baseline`, `killed by` (with `how=recap` or `read later`), `death skipped: not dead`,
+`killing blow`, `killing blow unread`, `killing blow: player never read`, and
+`remembered deaths kept with the soul`.
+
+**Probe.** `scripts/probe/SoulDexProbe` logs the recap at `PLAYER_DEAD` and at each
+retry delay, `PARTY_KILL` with `GetPlayerInfoByGUID` of the victim, the honor line with
+the client's format strings, and on `/sdprobe pvp` every unit read above for target,
+mouseover and player (`/sdprobe recap` reads the recap alone).
 
 ## Friends (`Net`, `Comm`, `Friends`)
 
@@ -582,6 +714,34 @@ sent`, `book held`, `book refused`, `book whispered`, `merge` (with what changed
 `result`), `gossip`, `bounty hook`, `tidy`. `Net` logs the `send`, `sent` and `recv`
 lines for `B` and `C` like every other kind.
 
+### Enemy lists (`EnemyLists`)
+
+Three more suggestion sources read other addons' saved tables. They are **read only**:
+nothing is ever written into another addon's table, and nothing read is stored in
+`SoulDexDB` (a posted bounty keeps the name and reason like any other).
+
+- The tables are looked up when suggestions are built, never at file load: the other
+  addon may load after SoulDex. A global that is missing or not a table gives no rows.
+- Every level is type-checked and each addon's whole walk runs under `pcall`, so another
+  addon's change of format, or a table that errors when read, gives no rows and no
+  error. `BlackBook.suggestions` calls each source under `pcall` as well.
+- Each addon's rows are capped at 200 (strongest and newest first) and cached for 30 s
+  (`EnemyLists.rows`), because the Black Book redraws often and Spy's table can hold
+  thousands of players. Log `book enemy list read` when an addon's row count changes.
+- Every name goes through `BlackBook.cleanName` (letters, at most one space, 48 bytes);
+  a name that fails is skipped.
+
+| Addon | Global | Shape read | Rows |
+|-------|--------|------------|------|
+| Spy | `SpyPerCharDB` | `KOSData[name] = timeAdded`; `PlayerData[name] = { class, loses, time, isEnemy, reason = { [reasonText] = true or text or { text = ... } } }` | Each `KOSData` name: "Spy: Kill on Sight", or "Spy KoS: <text>" (a typed text before a reason's own name), weight 1, `when` the time added. Each player with `loses` of 1 or more: "Spy: killed you ×N", weight 2, `when` its `time`. A player marked `isEnemy = false` is skipped |
+| Naughty or Nice | `NaughtyOrNiceDB` | `lists.naughty[key] = { name, classFile, isEnemy, note, added }` | Entries with `isEnemy == true`, by `entry.name`: "Naughty or Nice list", or "Naughty: <note>", weight 1 |
+| Kill on Sight | `KillOnSightDB` | `scopes[scope].entries[guid] = { name, class, reason, at }` | Every scope's entries, by `entry.name`: "Kill on Sight list", or "KoS: <reason>", weight 1 |
+
+Spy's keys on this client are "First-Last" (a dash between the two name parts, no
+realm), so the first dash becomes a space before the name is cleaned. Spy's account-wide
+`SpyDB` is not read. Weights put SoulDex's own "killed you" (3) before Spy's (2) before
+any list (1) when one name comes from several sources.
+
 ### Window
 
 The Black Book is a view of the Friends tab (`db.window.friendsMode`), not a seventh
@@ -589,7 +749,9 @@ tab: the tab row is 366 px wide and the six tabs already fill most of it once th
 tab shows a browsed friend's name. `UI` draws the two mode buttons and hands the body to
 `UIBook.draw`; `BookView` builds every row. A suggestion is posted on the second click
 on the same row (`armed`), cleared by any other click, a tab change or the window
-closing. The board is always your own, also while browsing a friend's dex.
+closing. A row's left text is anchored to its right text, so a long reason would leave
+the name no room: `BookView.shortReason` cuts the shown reason to 22 characters; the
+bounty is posted with the whole one. The board is always your own, also while browsing a friend's dex.
 
 ## Diagnostic log
 
