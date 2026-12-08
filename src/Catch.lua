@@ -8,6 +8,7 @@ Catch.MAX_LIFE = 20
 Catch.SHADOWBURN = 5
 Catch.NEW_CHANNEL = 1.5
 Catch.SETTLE = 2.5
+Catch.ONE_SHARD = 2.5
 
 local Window = {}
 Window.__index = Window
@@ -36,6 +37,14 @@ local function capAt(c, t)
 	end
 end
 
+local function stop(c, now)
+	capAt(c, now + Catch.STOP_GRACE)
+	if not c.stopped then
+		c.stopped = true
+		c.stoppedAt = now
+	end
+end
+
 local function sameTarget(a, b)
 	if a.guid ~= nil or b.guid ~= nil then
 		return a.guid == b.guid
@@ -53,8 +62,7 @@ function Window:startCapture(kind, info, castGUID, now)
 	for _, c in ipairs(self.captures) do
 		if not sameTarget(c.info, info) then
 			if c.kind == "drainsoul" then
-				capAt(c, now + Catch.STOP_GRACE)
-				c.stopped = true
+				stop(c, now)
 			end
 			kept[#kept + 1] = c
 		end
@@ -70,8 +78,7 @@ end
 function Window:channelStopped(castGUID, now)
 	for _, c in ipairs(self.captures) do
 		if c.kind == "drainsoul" and (castGUID == nil or c.castGUID == nil or c.castGUID == castGUID) then
-			capAt(c, now + Catch.STOP_GRACE)
-			c.stopped = true
+			stop(c, now)
 		end
 	end
 end
@@ -152,4 +159,22 @@ function Window.settleChain(_, held, now)
 	end
 	held.old.used = true
 	return held.old
+end
+
+function Window:pair(count, now)
+	prune(self, now)
+	local free = {}
+	for _, c in ipairs(self.captures) do
+		if c.used or c.kind ~= "drainsoul" or not c.stopped or c.stoppedAt - c.started >= Catch.ONE_SHARD then
+			return nil
+		end
+		free[#free + 1] = c
+	end
+	if count < 2 or #free ~= count then
+		return nil
+	end
+	for _, c in ipairs(free) do
+		c.used = true
+	end
+	return free
 end

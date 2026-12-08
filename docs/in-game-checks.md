@@ -33,6 +33,9 @@ restart; `/reload` is enough otherwise). With the diagnostic log on, the log aft
 - Chain-cast in a dungeon pack (start the next Drain Soul the moment a mob dies, keep
   the second alive a few seconds): the first shard reads "Soul of <name>" about 3 s after
   it lands; the second is named once it dies.
+- Two low mobs in a dungeon pack, Drain Soul each for under 2 s so both die within a
+  second or so of each other: both shards are named, one "Soul of <first>" and one
+  "Soul of <second>", and both souls are in the dex.
 - Drain Soul A, break it, Drain Soul B to death more than 3 s later: only B. Start B
   within 3 s of breaking A and kill it fast: the shard may stay unnamed, never A's name.
 - Shadowburn a mob that dies within 5 s and gives a shard: it is claimed (never seen in

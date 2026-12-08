@@ -966,9 +966,13 @@ function Capture.start(db, dex)
 			end
 		end
 		local done = {}
-		for _, guid in ipairs(gained) do
+		local paired = window:pair(#gained, GetTime())
+		if paired then
+			log("shard", "new shards: one for each short channel", { shards = #gained })
+		end
+		for i, guid in ipairs(gained) do
 			local soul, after, park
-			local capture = window:take(GetTime())
+			local capture = paired and paired[i] or window:take(GetTime())
 			if capture then
 				log("shard", "new shard: capture taken", { shard = shortGuid(guid), info = who(capture.info) })
 				soul, after, park = claimShard(capture, guid)

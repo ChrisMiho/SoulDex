@@ -78,6 +78,8 @@ These were the user's own calls. Change them only when the user asks:
   every shard of that kill is named after it and the soul is counted once.
 - Chain-casting through a pack works: a shard that lands just after the next Drain Soul
   began is named after the earlier kill about 3 s later, once SoulDex can tell.
+- Two quick kills whose shards show up together are both claimed: each shard takes one
+  of the two souls. Which of the two shards carries which name is not known.
 - A shard SoulDex can't tie to one kill for certain stays soulless: two kills that could
   both own it, the bank, mailbox, trade or vendor window open, an item on the cursor,
   bag slots it can't read, or shards already in your bags at login.

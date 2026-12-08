@@ -5,6 +5,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Two quick kills in a row no longer leave both shards unnamed: when the shards arrive together, each takes one of the two souls.
+
 ## [1.10.1] - 2026-12-07
 
 - Popup arrivals and drifting motes now play at Initiate too, in their quietest form. Before, a rank-1 warlock saw the plain popup whatever they picked.

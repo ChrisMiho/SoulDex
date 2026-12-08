@@ -488,6 +488,68 @@ describe("Capture glue", function()
 			assert.is_false(db.shardSouls.B.soul)
 		end)
 
+		describe("two quick kills, both shards in one scan", function()
+			local WOLF = { name = "Wolf", guid = "Creature-0-1-0-2-299-9", level = 5, classification = "normal" }
+
+			local function twoKills(firstChannel)
+				world.target = HOGGER
+				local ns, db = boot()
+				local caught = {}
+				table.insert(ns.onCatch, function(result) caught[#caught + 1] = result end)
+				drain("cast1", "Hogger")
+				world.clock = world.clock + firstChannel
+				fire("UNIT_SPELLCAST_CHANNEL_STOP", "player", "cast1", 1120)
+				world.target = WOLF
+				drain("cast2", "Wolf")
+				world.clock = world.clock + 0.6
+				fire("UNIT_SPELLCAST_CHANNEL_STOP", "player", "cast2", 1120)
+				world.clock = world.clock + 0.3
+				putShard(1, "A")
+				putShard(2, "B")
+				fire("BAG_UPDATE_DELAYED")
+				flush()
+				return db, caught
+			end
+
+			it("names one shard for each kill", function()
+				local db, caught = twoKills(1.8)
+				local names = { db.shardSouls.A.soul.name, db.shardSouls.B.soul.name }
+				table.sort(names)
+				assert.same({ "Hogger", "Wolf" }, names)
+				assert.equal(1, db.mobs.Hogger.places["Elwynn Forest"].count)
+				assert.equal(1, db.mobs.Wolf.places["Elwynn Forest"].count)
+				assert.equal(2, #caught)
+			end)
+
+			it("names nothing when the first cast was interrupted and only one shard came", function()
+				world.target = HOGGER
+				local _, db = boot()
+				drain("cast1", "Hogger")
+				world.clock = world.clock + 0.8
+				fire("UNIT_SPELLCAST_CHANNEL_STOP", "player", "cast1", 1120)
+				world.target = WOLF
+				drain("cast2", "Wolf")
+				world.clock = world.clock + 0.6
+				fire("UNIT_SPELLCAST_CHANNEL_STOP", "player", "cast2", 1120)
+				world.clock = world.clock + 0.3
+				putShard(1, "A")
+				fire("BAG_UPDATE_DELAYED")
+				flush()
+				assert.is_false(db.shardSouls.A.soul)
+				assert.is_nil(db.mobs.Hogger)
+				assert.is_nil(db.mobs.Wolf)
+			end)
+
+			it("names neither when the first channel was long enough for a tick shard", function()
+				local db, caught = twoKills(4)
+				assert.is_false(db.shardSouls.A.soul)
+				assert.is_false(db.shardSouls.B.soul)
+				assert.is_nil(db.mobs.Hogger)
+				assert.is_nil(db.mobs.Wolf)
+				assert.equal(0, #caught)
+			end)
+		end)
+
 		describe("chain-casting", function()
 			local WOLF = { name = "Wolf", guid = "Creature-0-1-0-2-299-9", level = 5, classification = "normal" }
 			local later

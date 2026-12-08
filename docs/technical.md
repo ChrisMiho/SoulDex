@@ -244,6 +244,18 @@ hidden means the spell went elsewhere (a click-cast on a unit frame): no whisper
   (`Catch.SETTLE`): if the new channel still runs, its target was alive and the channel
   too young for a tick shard (the first comes about 3 s in), so the shard is the earlier
   kill's. Otherwise it stays soulless. Numbers from the diagnostic log (Zul'Farrak).
+- **Paired shards.** Two mobs can die so fast that both shards land in one bag scan
+  after both channels stopped. When a scan finds two or more new shards, exactly as many
+  captures are live, none of them used, and every one is a stopped Drain Soul whose
+  channel ran under 2.5 s (`Catch.ONE_SHARD`: too short for a tick shard, so one shard
+  each at most), each capture owns one shard (`Catch.pair`). An interrupted cast leaves
+  a capture with no shard, so the counts differ and nothing is named. A used capture
+  still live blocks the rule: its late second shard beside an interrupted cast would
+  make the counts match by accident. They are handed out oldest capture
+  first in scan order; nothing says which item came from which kill, so the two shards'
+  names may be swapped while the dex is right. A capture's first stop time is kept
+  (`stoppedAt`); later stops don't move it. Seen in Sunken Temple: channels of 1.8 s and
+  0.6 s, both shards in one scan 0.3 s after the second stop.
 
 ### The shard map (`Shards`, `Capture` bag scans)
 
