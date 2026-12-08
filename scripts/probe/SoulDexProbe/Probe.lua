@@ -292,6 +292,75 @@ frame:SetScript("OnEvent", function(_, event, ...)
 	if not ok then log("handler error in " .. event .. ": " .. s(err), true) end
 end)
 
+-- Hover probe: when a unit tooltip is built, what can be read about the unit? Logs the
+-- tooltip's own data (every plain field, the first three lines), what the tooltip says
+-- its unit is, its first line of text, and the mouseover unit. One line every 2 seconds
+-- at most, nothing in chat. Never calls SetUnit here: that would rebuild the tooltip.
+local function fieldsOf(tbl)
+	if isSecret(tbl) then return "<secret>" end
+	if type(tbl) ~= "table" then return s(tbl) end
+	local parts = {}
+	local ok = pcall(function()
+		for k, v in pairs(tbl) do
+			if isSecret(v) or type(v) ~= "table" then
+				parts[#parts + 1] = s(k) .. "=" .. s(v)
+			end
+		end
+	end)
+	if not ok then parts[#parts + 1] = "<pairs error>" end
+	table.sort(parts)
+	return "{" .. table.concat(parts, " ") .. "}"
+end
+
+local lastHover = 0
+local function hoverProbe(tip, data)
+	local now = GetTime()
+	if now - lastHover < 2 then return end
+	lastHover = now
+	local parts = { "data=" .. fieldsOf(data) }
+	if type(data) == "table" and not isSecret(data) then
+		local lines = data.lines
+		if type(lines) == "table" and not isSecret(lines) then
+			parts[#parts + 1] = try("lineCount", function() return #lines end)
+			for i = 1, 3 do
+				if lines[i] ~= nil then parts[#parts + 1] = "line" .. i .. "=" .. fieldsOf(lines[i]) end
+			end
+		else
+			parts[#parts + 1] = "lines=" .. s(lines)
+		end
+	end
+	parts[#parts + 1] = try("tipGetUnit", function() return tip:GetUnit() end)
+	parts[#parts + 1] = try("tipLine1", function()
+		local fs = tip.TextLeft1 or _G[tip:GetName() .. "TextLeft1"]
+		return fs and fs:GetText()
+	end)
+	parts[#parts + 1] = try("tipInfo", function()
+		local info = tip:GetPrimaryTooltipInfo()
+		return info and info.getterName, info and info.getterArgs and info.getterArgs[1]
+	end)
+	parts[#parts + 1] = try("isTarget", UnitIsUnit, "mouseover", "target")
+	parts[#parts + 1] = try("nameplateText", function()
+		local plate = C_NamePlate and C_NamePlate.GetNamePlateForUnit and C_NamePlate.GetNamePlateForUnit("mouseover")
+		local frame = plate and plate.UnitFrame
+		return frame and frame.name and frame.name:GetText()
+	end)
+	log("hover: " .. table.concat(parts, " ") .. " | " .. unitLine("mouseover") .. " | "
+		.. try("instance", GetInstanceInfo))
+end
+
+local function hoverHook(tip, data)
+	local ok, err = pcall(hoverProbe, tip, data)
+	if not ok then log("hover probe error: " .. s(err)) end
+end
+
+if TooltipDataProcessor and Enum and Enum.TooltipDataType and Enum.TooltipDataType.Unit ~= nil then
+	local ok, err = pcall(TooltipDataProcessor.AddTooltipPostCall, Enum.TooltipDataType.Unit, hoverHook)
+	log("hover probe: TooltipDataProcessor hook " .. s(ok) .. " " .. s(err))
+elseif GameTooltip then
+	local ok, err = pcall(GameTooltip.HookScript, GameTooltip, "OnTooltipSetUnit", hoverHook)
+	log("hover probe: OnTooltipSetUnit hook " .. s(ok) .. " " .. s(err))
+end
+
 SLASH_SOULDEXPROBE1 = "/sdprobe"
 SlashCmdList["SOULDEXPROBE"] = function(msg)
 	if msg == "clear" then
