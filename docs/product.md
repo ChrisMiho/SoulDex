@@ -26,6 +26,8 @@ what to try in game in [in-game-checks.md](in-game-checks.md), and open problems
   souls, and guild announcements for big moments.
 - Social: see other SoulDex warlocks in your party, raid and guild, plus anyone you add
   by name; compare scores and browse their dex.
+- The Black Book: a bounty board shared with those warlocks. Name an enemy player;
+  whoever claims that soul with a Soul Shard claims the bounty.
 
 **Non-goals**
 
@@ -62,6 +64,10 @@ These were the user's own calls. Change them only when the user asks:
 - The detail card slides in from the right; Back is easy to find without standing out.
 - Friends lists warlocks only. Anyone may request your dex (it makes no chat line for
   you).
+- Black Book: a bounty is claimed only by a Soul Shard claim of that player, by any
+  friend, the poster included; a claimed bounty stays as a trophy and the name can be
+  posted again; 15 open bounties a warlock, and only the poster withdraws; nothing is
+  posted without a click.
 - Mouseover and focus casts on hidden names stay Unknown unless the player ticks "I
   don't use mouseover macros". Casts through other macro targets (`@targettarget`,
   unit-frame click-casting) can be misnamed; accepted.
@@ -280,6 +286,9 @@ Groups start closed each session.
 
 ### Friends
 
+- **Leaderboard / Black Book** (saved): two buttons at the right of the toolbar choose
+  what the Friends tab shows. Leaderboard is described here; the Black Book has its own
+  section below.
 - **Views** (saved, apart from the Me tab's): **All**, **Mobs**, **PvP**, as buttons in
   the toolbar where the Me tab has its own. All ranks by score, Mobs by unique mobs, PvP
   by unique players claimed. Each row shows the number its view ranks by. Equal numbers
@@ -330,6 +339,82 @@ Groups start closed each session.
   quietly and replaces it if it is still on screen. Offline, the copy opens and nothing
   is sent. Removing the person removes the copy.
 - Without AceComm (an unbuilt checkout) Friends is off with one chat line.
+
+### Black Book
+
+A bounty board shared between the SoulDex warlocks who already see each other on
+Friends: guild, party or raid, and anyone added by name (each side sees the other's
+bounties once it has added them or shares a guild or group). It is the **Black Book**
+view of the Friends tab, chosen with the toolbar's **Black Book** button (**Leaderboard**
+goes back); `/souldex bounty` opens it. The title reads "SoulDex · Black Book". While
+browsing a friend's dex it is still your own board.
+
+- **A bounty** is an enemy player's name, who posted it, when, and an optional reason of
+  up to 40 characters. Names are kept without a realm, in one spelling ("stabby-Realm"
+  is "Stabby").
+- **Posting.** Nothing is posted unless you click or type the command:
+  - type a name in the **Name...** box and press Enter or **Post**, or
+    `/souldex bounty <name>`;
+  - **Post target** posts your current target if it is an enemy player whose name
+    SoulDex can read (not in instances or battlegrounds, where names are hidden);
+    otherwise "Target an enemy player whose name you can read first.";
+  - click a row under **SUGGESTIONS**; the row then reads "Post a bounty on <name>?" and
+    "click again", and only a second click on it posts. Any other click, a tab change or
+    closing the window takes the question back.
+  - The **Reason...** box under the name box adds a reason to whichever of the three you
+    use. A suggestion posted with the box empty takes its own reason ("killed you ×3").
+- **Suggestions** are players who beat you, from the fights SoulDex already keeps
+  (losses against claimed players, and against others in the last 24 hours), newest
+  first, each with "killed you ×N". A name with an open bounty, by anyone, is not
+  suggested.
+- **Limits.** At most 15 open bounties of your own, shown as "N / 15" on the OPEN header;
+  a 16th says "Your Black Book is full: 15 open bounties. Withdraw one first.". One open
+  bounty of yours per name ("You already have a bounty on <name>."); not yourself ("You
+  can't put a bounty on yourself."); a name with digits or symbols is refused ("That
+  isn't a character name."). Two warlocks may each have a bounty on the same name.
+- **Withdrawing.** Only the poster can: select your own open bounty and press
+  **Withdraw**. It disappears for everyone.
+- **Claiming.** A bounty is claimed when a warlock's dex records a claim of that player
+  (a Soul Shard from them), at a time after the bounty was posted. Any friend can claim
+  it, the poster too. One soul claims every open bounty on that name, whoever posted
+  them. A kill without a shard claims nothing.
+- **After a claim** the bounty moves to **CLAIMED** as a trophy with who took the soul
+  and when. The 100 newest trophies are kept; when older ones go, other people's go
+  before the ones you claimed. The same name can be posted again as a new bounty.
+- **Left list:** a header OPEN with your own open count ("3 / 15"), then every open
+  bounty, newest first: the name (in class colour when your dex knows the class, or the
+  bounty was posted from a target or a suggestion) and the poster, or "yours" on your
+  own. Then a header CLAIMED with the number of trophies, and the trophies newest first
+  with the claimer ("you" for yours). With no bounties at all: "No names in the Black
+  Book yet. Someone out there has it coming."; with only trophies: "No open bounties."
+- **Right side:** for the selected bounty: the name and "open" or "claimed"; "Lv 38 Orc
+  Rogue" and "<Guild>" when your own dex has that player; "Posted by <name> · <date>"
+  ("you" for your own); the reason; for a trophy "Claimed by <name> · <date>"; "In your
+  dex ×3", or "not yet". Under it **Withdraw** (your own open bounty only), then the
+  SUGGESTIONS list ("Nobody has killed you lately. Give it time." when empty). With
+  nothing selected: "Name an enemy. Whoever takes their soul with a Soul Shard claims
+  the bounty."
+- **Chat lines** (your own chat frame, one per event):
+  - "Bounty posted: the soul of <name>." and "Bounty withdrawn: <name> walks free." for
+    your own.
+  - "<Poster> wants the soul of <name>. It's in the Black Book." when a friend posts a
+    bounty you had not seen that is under 10 minutes old (several at once: "<Poster>
+    added N names to the Black Book."). Older bounties arriving at login print nothing.
+  - "Bounty claimed: you took the soul of <name>, wanted by <poster>." when you claim
+    one ("wanted by A and B", "wanted by N warlocks", or "your own bounty").
+  - "Bounty claimed: <claimer> took the soul of <name>." when a friend does, and
+    "..., as you asked." when the bounty was yours. Once per bounty; a claim you only
+    learn of later is announced if you knew the bounty as open, or the claim is under
+    10 minutes old.
+  - The switch **Black Book messages in chat** (on by default) silences the lines about
+    what friends posted and claimed. Your own post, withdrawal and claim always print.
+- **Who sees what.** Only warlocks send and are listed. Your bounties go to your guild
+  and group, and to anyone who has added you, as you post them and from time to time; a
+  claim goes out at once. A friend who was offline catches up when they are next
+  online. During a boss fight (chat locked) nothing is sent; it goes out when the fight
+  ends. Open bounties of someone who is no longer on your Friends list are dropped
+  within a minute; trophies stay.
+- Friends on an older SoulDex see nothing of the Black Book and are not disturbed by it.
 
 ## Points
 
@@ -446,6 +531,9 @@ rank-up popup, and from Reaper (rank 5, 2,500 points) on is announced to the gui
   from before SoulDex keep the plain tooltip. The name follows the shard through bags,
   the bank and relogs (only the 400 most recently seen shards out of the bags keep it).
   No switch.
+- **Unit:** hovering a player with an open bounty adds "Black Book: bounty posted by
+  <name>" in orange ("by you" for your own; "+N" when N more warlocks want the same
+  soul), under the same switch as the line below.
 - **Unit:** hovering a creature or player you have claimed adds "Soul collected" (or
   "Soul collected ×N") at the bottom, in lavender. A creature counts its own kind only
   (an elite Defias Pillager is not collected by a normal one), unless its kind can't be
@@ -477,6 +565,8 @@ saved with the character (`SoulDexLog`). Commands below; details in
 | `/souldex options` | The options panel (also the gear in the window) |
 | `/souldex find <text>` | Up to 8 matching souls in chat: "Hogger ×12 · Elwynn Forest" (a player's class, a raid creature's raid), then "...and N more." |
 | `/souldex add <name>`, `remove <name>` | Manage the Friends list |
+| `/souldex bounty <name>` | Post a bounty on that player in the Black Book |
+| `/souldex bounty` | Open the window on the Black Book |
 | `/souldex scale <60-160>` | Window size in percent (to any 5%) |
 | `/souldex reset` | Window back to the middle at 100%, column split restored |
 | `/souldex test` | A sample popup ("ELITE SOUL CLAIMED", Hogger), with the sound when on; nothing recorded |
@@ -503,7 +593,8 @@ other. The panel opens on Game, stays 200 px wide and does not change size betwe
 The Settings page has no tabs: it shows one column under two headings, GAME and LOOK.
 
 - **Game** tab, top to bottom: the switches New-soul popup, New-soul sound, Guild
-  announcements, Login message in chat, "Soul collected" on tooltips, Minimap button,
+  announcements, Login message in chat, "Soul collected" on tooltips (it also covers
+  the tooltip's Black Book line), Black Book messages in chat, Minimap button,
   "I don't use mouseover macros" (off by default; its (i) explains it and warns, in
   orange, to leave it off with mouseover or focus macros) and Diagnostic log, then
   **Reset window**.
@@ -558,6 +649,14 @@ All settings are saved per character.
 - Anyone can whisper a request for your dex and get it, including the players you have
   claimed (one at a time, 10 s apart; no chat line on your side).
 - Hiding the UI (Alt-Z) resets browsing to your own dex.
+- Black Book: a claim is announced by the claimer's own copy of SoulDex and passed on by
+  friends, so it is trusted as sent; of two claims on one bounty the earlier time wins.
+  Names carry no realm, so a bounty on "Stabby" is claimed by a soul of any Stabby. A
+  warlock whose clock is minutes ahead posts bounties that can't be claimed until
+  everyone else's clock passes the posting time (the game's server time is used where
+  the client gives it). A bounty withdrawn while a friend was offline stays on their
+  board until they next hear the poster's book. Trophies are not removed when the
+  poster or the claimer leaves your Friends list.
 - Fights count only enemies you target; a win means they died during the fight, not that
   you landed the killing blow. Two players with the same name on different realms share
   honor-kill credit.

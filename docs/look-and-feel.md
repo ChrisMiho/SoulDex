@@ -67,7 +67,9 @@ a fel-green edge.
   2. A 2 px rank progress line in place of a rule: dark track, accent fill.
   3. The toolbar strip (20 px): search box, Sort, Show or Group; on Me and on Friends
      the All / Mobs / PvP buttons (the same three buttons, each tab with its own saved
-     choice). Show opens a menu under it (16 px rows, the choice on the left, its
+     choice). On Friends the right end holds **Leaderboard** (74 px) and **Black Book**
+     (70 px), the chosen one drawn like a chosen view button; with Black Book chosen the
+     All / Mobs / PvP buttons are hidden. Show opens a menu under it (16 px rows, the choice on the left, its
      count muted on the right, the current one marked like a selected row) in the
      button's colours, on top of the lists.
   4. The body: a compact **left list** (124 px wide, draggable to 200 px) and a **right
@@ -91,6 +93,46 @@ a fel-green edge.
 - **Compare colours** (the same in every theme): **Missing** (they have it, you don't)
   is green (`GOOD`); **Only mine** is amber `ffb84d` and not clickable; **Shared** keeps
   its own colour.
+
+## The Black Book
+
+A view of the Friends tab, not a tab of its own: seven tabs do not fit the 366 px tab
+row once the Me tab carries a browsed friend's name. It uses the Friends tab's split,
+164 px on the left.
+
+- **Left, top to bottom:** the list (180 px, 16 px rows): the header "OPEN" in `HEADER`
+  with "N / 15" on the right, the open bounties, the header "CLAIMED" with the trophy
+  count, the trophies. An open row is the name in its class colour (`TEXT` when the
+  class is not known) with the poster on the right in `MUTED`, or "yours" in `ACCENT`.
+  A trophy row is the name in `DIM` with the claimer on the right ("you" in `ACCENT`).
+  The selected row has the accent marker. Under the list, two rows of 16 px: the
+  **Name...** box and **Post** (38 px), then the **Reason...** box and **Post target**
+  (74 px). The boxes look like the Friends add box (`PANE_BG`, `DIVIDER`).
+- **Right, top to bottom:** the selected bounty (110 px, 15 px lines, scrolls): the name
+  large in class colour (white when unknown) with "open" in `ACCENT` or "claimed" in
+  `DIM`; a rule; "Lv 38 Orc Rogue" with "<Guild>" muted on the right; "Posted by" with
+  "<name> · <date>"; the reason in `FLAVOUR`, wrapped; "Claimed by" with "<name> ·
+  <date>" in `ACCENT`; "In your dex" with "×3" in `GOOD` or "not yet" in `DIM`. Then
+  **Withdraw** (64 px) on your own open bounty, then the list "SUGGESTIONS" (16 px
+  rows): the name in class colour with the reason muted on the right. A clicked
+  suggestion turns into "Post a bounty on <name>?" with "click again", both in `ACCENT`
+  and marked like a selected row.
+- **Words:** bounties are **posted**, **withdrawn** and **claimed**; a claimed bounty is
+  a trophy. Chat lines, exactly: "Bounty posted: the soul of <name>.", "Bounty
+  withdrawn: <name> walks free.", "<Poster> wants the soul of <name>. It's in the Black
+  Book.", "<Poster> added N names to the Black Book.", "Bounty claimed: you took the soul
+  of <name>, wanted by <poster>." (or "wanted by A and B.", "wanted by N warlocks.",
+  "your own bounty."), "Bounty claimed: <claimer> took the soul of <name>.", "Bounty
+  claimed: <claimer> took the soul of <name>, as you asked.", "You already have a bounty
+  on <name>.", "You can't put a bounty on yourself.", "That isn't a character name.",
+  "Your Black Book is full: 15 open bounties. Withdraw one first.", "Target an enemy
+  player whose name you can read first."
+- **Empty states:** "No names in the Black Book yet. Someone out there has it coming.",
+  "No open bounties.", "Nobody has killed you lately. Give it time.", and with nothing
+  selected "Name an enemy. Whoever takes their soul with a Soul Shard claims the
+  bounty."
+- **Tooltip line:** "Black Book: bounty posted by <name>" in the boss orange (`ff9a5a`),
+  the same in every theme.
 
 ## The trophy card
 
@@ -196,7 +238,7 @@ them. Everything fits without scrolling.
 - A small panel, 200 px wide. Two tabs sit under the title, drawn like the window's
   tabs: the chosen one has white text and an accent underline. It opens on **Game**. The
   panel is as tall as the taller tab, so its edges stay put when the tab changes.
-- **Game:** the eight switches, then Reset window. **Look:** Theme, a POPUP group
+- **Game:** the nine switches, then Reset window. **Look:** Theme, a POPUP group
   (Arrival and Drifting motes), SIZE, Test popup. Group headings (POPUP, SIZE) are small
   caps with a rule above.
 - At rank 1 a muted line under the POPUP group, "Grows with your rank.", keeps its (i)

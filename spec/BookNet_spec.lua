@@ -161,6 +161,11 @@ describe("BookNet", function()
 			assert.is_true(N.whisperDue({ rev = 3, at = 100 }, 3, 1000, 2))
 		end)
 
+		it("the model and the wire count time from the same moment", function()
+			assert.equal(Comm.EPOCH, B.EPOCH)
+			assert.equal("2026-01-01 00:00:00", os.date("!%Y-%m-%d %H:%M:%S", Comm.EPOCH))
+		end)
+
 		it("spreads gossip over a few seconds by name", function()
 			local N = ns.BookNet
 			assert.equal(N.gossipDelay("Fel"), N.gossipDelay("Fel"))

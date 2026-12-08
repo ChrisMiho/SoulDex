@@ -142,3 +142,17 @@ Small items from reviews. None affects the default popup.
   in from beyond the bar but not Vortex's; one paragraph there runs past the wrap width.
 - **Ideas not built:** moving the claim sound to the emblem's flare; letting the rank-up
   popup wait for a long arrival; a rotated light for the tracers' last run.
+
+## Black Book: what is still open
+
+The Black Book is built but has never run in the game: every check in
+[in-game-checks.md](in-game-checks.md#black-book) is still to do.
+
+- A claim animation on the `ns.onBounty` hook (claimer, poster, witness).
+- More suggestion sources through `BlackBook.addSource`, such as enemies seen by the Spy
+  addon.
+- A tab of its own instead of a view of the Friends tab, if seven tabs can be made to
+  fit while a friend's name sits on the Me tab (measure the tab row in game first).
+- Claims pass between friends unsigned. If that is ever abused, take a claim only from
+  the claimer or the poster.
+- The README and the CurseForge page do not mention the Black Book yet.

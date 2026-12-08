@@ -241,7 +241,7 @@ restart; `/reload` is enough otherwise). With the diagnostic log on, the log aft
 
 ## Options
 
-- `/souldex options` or the gear: the panel opens on the Game tab with eight switches,
+- `/souldex options` or the gear: the panel opens on the Game tab with nine switches,
   then "Reset window". The Look tab holds the Theme row, a POPUP group (Arrival and
   Drifting motes), SIZE with two rows, then "Test popup". The panel is the same size on
   both tabs, the tab strip sits clear of the first row under it, and the switches' (i)
@@ -344,6 +344,78 @@ Two players on a packaged build, same realm.
   `/console addonChatRestrictionsForced 0` (or the boss ends): within a minute A sees
   B's current score, and B's log shows the `S` whisper to A with `result="ok"`. No red
   "Interface action failed" appears for B at any point.
+
+## Black Book
+
+Two warlocks, A and B, on this build, same guild or group, each with an enemy player
+(E) they can reach. Turn the diagnostic log on for both.
+
+- **Layout.** Friends tab: the toolbar shows All / Mobs / PvP on the left and
+  **Leaderboard** and **Black Book** on the right, nothing overlapping. Click Black
+  Book: the title reads "SoulDex · Black Book", the view buttons go, the left side
+  shows "OPEN" with "0 / 15" and "No names in the Black Book yet. Someone out there has
+  it coming.", then the Name... box with Post and the Reason... box with Post target;
+  the right side shows "Name an enemy. Whoever takes their soul with a Soul Shard claims
+  the bounty.", and SUGGESTIONS. Nothing is cut off or overlaps at 60% and at 160%
+  window size, and in each of the four themes. Close and reopen the window, `/reload`:
+  it is still on the Black Book. Leaderboard goes back.
+- **Typing.** Type a name in Name..., a reason in Reason..., press Enter: "Bounty posted:
+  the soul of <name>.", the boxes empty, the bounty selected with "yours" beside it,
+  "1 / 15", the reason on the right, **Withdraw** under it. Escape in a box empties it
+  without closing the window; with no box focused Escape closes the window.
+- **Refusals.** Post the same name again: "You already have a bounty on <name>.". Your
+  own name: "You can't put a bounty on yourself.". "abc123": "That isn't a character
+  name.".
+- **Sharing.** Within a few seconds B sees A's bounty under OPEN with A's name beside
+  it, and one chat line "<A> wants the soul of <name>. It's in the Black Book.". B's
+  **Withdraw** is hidden on it. B unticks "Black Book messages in chat", A posts
+  another: B gets no line, the bounty still appears.
+- **Post target.** A targets E out in the world and presses Post target: posted, the
+  name in E's class colour. With a friendly player, an NPC or nothing targeted: "Target
+  an enemy player whose name you can read first." and nothing posted.
+- **Tooltip.** Both hover E: "Black Book: bounty posted by <A>" in orange (A sees "by
+  you"). With "Soul collected" on tooltips unticked the line is gone.
+- **Slash.** `/souldex bounty Somename` posts; `/souldex bounty` opens the window on the
+  Black Book from any tab; `/souldex help` lists both.
+- **Suggestions.** Let E kill A while A fights only E, then open the Black Book: E is
+  under SUGGESTIONS with "killed you ×1". Click it: the row reads "Post a bounty on
+  <E>?" and "click again"; click another row or a bounty: the question is gone and
+  nothing was posted. Click E twice: posted, with the reason "killed you ×1", and E no
+  longer suggested.
+- **Claim.** B kills E with Drain Soul and gets the shard: B sees the usual popup and
+  one line "Bounty claimed: you took the soul of <E>, wanted by <A>."; A sees "Bounty
+  claimed: <B> took the soul of <E>, as you asked."; a third warlock sees "Bounty
+  claimed: <B> took the soul of <E>.". On all three the bounty is under CLAIMED with
+  "Claimed by <B> · <date>", and E's tooltip line is gone. A kill of E without a shard
+  changes nothing.
+- **Again.** A posts E again: a new open bounty next to the trophy.
+- **Withdraw.** A selects an open bounty of their own, presses Withdraw: "Bounty
+  withdrawn: <name> walks free."; within about 30 s it is gone on B too.
+- **Offline poster.** A posts E and logs out. B claims E. A logs in: within about a
+  minute A sees the line "..., as you asked." once and the bounty under CLAIMED. A
+  `/reload`s: no second line.
+- **Login sync.** B has several old bounties. A third warlock logs in: the bounties
+  appear, with no chat lines for the old ones.
+- **Limit.** Post 15 names: "15 / 15"; a 16th says "Your Black Book is full: 15 open
+  bounties. Withdraw one first.".
+- **Added friends.** C is in neither guild nor group; A and C add each other with
+  `/souldex add`. Within about a minute each sees the other's open bounties.
+- **Removing a friend.** With B offline and outside A's guild and group, A removes B
+  from Friends so that B's row is gone: within a minute B's open bounties are gone from
+  A's board, the trophies stay.
+- **Old version.** A guild member on SoulDex 1.10.1 or older, warlock, with Lua errors
+  on, while A posts, withdraws and B claims: they see no error and no new chat line,
+  their Friends tab works as before, and their log (if on) shows `recv` lines for kinds
+  `B` and `C` with `result="not accepted"`.
+- **Chat lock.** A enters `/console addonChatRestrictionsForced 1` (or is in a boss
+  fight) and posts a bounty: A's log shows `book held` and B sees nothing. A enters
+  `/console addonChatRestrictionsForced 0` (or the boss ends): within a minute B has
+  the bounty. No red "Interface action failed" for A at any point.
+- **No strange whispers.** With an added friend offline, post and claim: no "No player
+  named ..." line appears.
+- **Log.** After the above, `SoulDex.lua` has `book` lines for `post`, `book sent`,
+  `merge`, `claim`, `claim sent`, `claim heard` and, for the offline-poster check,
+  `gossip`.
 
 ## PvP fights
 

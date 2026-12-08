@@ -50,11 +50,13 @@ this page in the same change when the "why" changes.
 | `Browse` | Sorting, filtering, grouping and comparing rows |
 | `Comm` | The Friends wire format: encode and decode |
 | `Friends` | The friends store, name normalising, the leaderboard |
+| `BlackBook` | The Black Book model on `db.blackBook`: posting, withdrawing, claiming, merging a poster's book, trophies, suggestions and their sources |
 | `Catch` | The capture window (which kill a new shard belongs to) |
 | `Whisper` | The soul-name whisper: tokens, reply parsing, ask decisions, the pending queue, marker repair |
 | `Shards` | The item-GUID → soul map and its clean-up |
 | `Fights` | PvP fights with claimed players: live fights, results, the pending cache and its expiry, honor-kill parsing |
 | `UIFormat` | Line descriptors, cards, colours (`COLORS`), text helpers for the window |
+| `BookView` | The Black Book's rows, detail lines, chat lines and tooltip line |
 | `ToastFx` | The popup's arrival and mote rules by rank, and where every effect is at a given moment (see Popup effects) |
 
 **Game-facing modules** hold frames, events, timers, chat and every WoW call:
@@ -69,9 +71,11 @@ this page in the same change when the "why" changes.
 | `Tooltip` | Shard tooltips and the unit tooltip line |
 | `UIList` | The pooled scrolling list and the painting helpers (theme-aware) |
 | `UI` | The window: title bar, toolbar, tabs, lists, Me tab, browsing |
+| `UIBook` | The Black Book view inside the Friends tab: lists, boxes, buttons |
 | `UIDetail` | The trophy card |
 | `Options` | The options panel and the game Settings page |
 | `Net` | Friends: AceComm, summaries, dex transfer, the Friends tab |
+| `BookNet` | The Black Book's game side: sending and receiving books and claims through `Net`, the claim hook, chat lines, Post target |
 | `MinimapButton` | The LibDBIcon button |
 | `Init` | `ns.Print`, the version, the slash command, key binding and addon-list globals, start-up order |
 
@@ -85,6 +89,23 @@ Several game files also expose pure helpers for tests (e.g. `Capture.npcID`,
   `result` is the `Dex.record*` result (`{ isNew, points, total, kind, gained, ... }`)
   and `entry` is `{ info, ctx, kind, color }` (`color` nil for an Unknown soul). Each
   hook runs protected, so one failing hook can't stop the others.
+- `ns.onBounty`: functions called with `(bounty, role)` when a bounty is claimed, each
+  protected like `onCatch`. `bounty` is the saved row (`{ id, target, poster, posted,
+  reason, claimedBy, claimedAt }`); `role` is `"claimer"` (your own shard claimed it,
+  fired once for every bounty that soul claimed, your own bounties included),
+  `"poster"` (someone else claimed a bounty you posted) or `"witness"` (someone else
+  claimed someone else's). It fires once per bounty per client, at the moment the claim
+  is made or first heard, and only for a claim that is news: one you knew as open, or
+  one under 10 minutes old. The "Black Book messages in chat" switch does not silence
+  it. Nothing listens to it yet; it is there for a claim animation.
+- `Net.hooks` (`announce(why)`, `unlocked()`, `tick()`, `answered(name, target)`) and
+  `Net.handle(kind, fn)` let another game file ride on Friends' sending rules without
+  editing `Net`: `BookNet` is the only user. Each hook runs under `pcall`.
+- `BlackBook.addSource(fn)`: adds a suggestion source. `fn(ctx)` (`ctx.db` is
+  `SoulDexDB`) returns rows `{ name, class?, reason, when?, source }`;
+  `BlackBook.merge(rows, book, me)` cleans the names, drops yourself and names with an
+  open bounty, keeps the newest row per name and sorts newest first. A source that
+  fails or returns junk is skipped. The built-in source is `BlackBook.beaten`.
 - `ns.log(cat, msg, fields)`: the diagnostic log. Callers go through a guard, so without
   `DebugLog` (the tests) nothing changes.
 
@@ -116,8 +137,9 @@ At `PLAYER_LOGIN` the one-time rescore line prints if `takeRescoreNotice` says t
 | `shardSouls[itemGUID]` | `{ soul = <soul table> or false, seen, pending = { token, ctx }? }` |
 | `announceQueue` | guild messages held during a chat lockdown |
 | `friends[key]` | `{ summary, seen, added, version, dex, dexAt, dexSummary }` |
-| `settings` | `Settings.DEFAULTS`: `popup`, `sound`, `announce`, `greeting`, `unitTooltip`, `popupScale`, `theme`, `noCastMacros` |
-| `window` | position, `scale`, last tab, `split`, sort choices, `meView`, `friendsView` (the Friends leaderboard's view: `all`, `mobs` or `pvp`; anything else reads as `all`), `folds` (`{ [continent] = true }` for folded Mobs headers) |
+| `blackBook` | `{ list = { ["<poster>:<id>"] = { id, target, poster, posted, reason?, class?, claimedBy?, claimedAt?, told? } } }`: every bounty this client knows, open and claimed. Names are `Friends.normalise`d; times are Unix seconds; `class` is kept only on this client (from a target or suggestion); `told` marks a claim already announced here |
+| `settings` | `Settings.DEFAULTS`: `popup`, `sound`, `announce`, `greeting`, `unitTooltip`, `bookChat`, `popupScale`, `theme`, `noCastMacros`, `arrival`, `motes` |
+| `window` | position, `scale`, last tab, `split`, sort choices, `meView`, `friendsMode` (`"book"` while the Friends tab shows the Black Book, otherwise absent), `friendsView` (the Friends leaderboard's view: `all`, `mobs` or `pvp`; anything else reads as `all`), `folds` (`{ [continent] = true }` for folded Mobs headers) |
 | `scoring` | the scoring version the dex was last scored under (`Points.SCORING`), written by `takeRescoreNotice` |
 | `minimap` | LibDBIcon's own table: `hide`, `minimapPos` |
 
@@ -391,6 +413,8 @@ before anything acts on them.
 | `R` | ask for the dex | whisper |
 | `W` | the dex is coming, with its size in bytes | whisper |
 | `D` | the dex: `M` mob, `P` player, `X` raid lines; each soul's full worth as points, no dates, coordinates or guilds | whisper |
+| `B` | one poster's whole Black Book (see Black Book) | guild and group; whispered after a `Q` answer |
+| `C` | one claimed bounty (see Black Book) | guild and group, and whispered to added friends who are online |
 
 `V` is never inside `S`: older copies read a summary only in its exact format and would
 drop it. An entry that can't be encoded (no name, a negative number) is left out of a
@@ -451,12 +475,121 @@ Every `send` and `sent` log line carries `locked`; a held broadcast logs
   the guild roster (`GetGuildRosterInfo`'s 11th value) or group says is another class;
   an unreadable class is kept.
 - Accepted: guild and group channels, and whispers from added friends or from someone
-  whose dex was asked for. A `D` is accepted only from the person currently asked.
+  whose dex was asked for. `B` and `C` follow the rule for `S`. A `D` is accepted only from the person currently asked.
   Anyone may whisper `R` and get a dex (accepted by the user).
 - Saved copies: every dex received is kept with the time it arrived and the sender's
   summary then; it is "up to date" while their latest summary has the same numbers.
 - People never added and unheard for 30 days are dropped at login. Clean up removes
   nobody when the guild roster isn't loaded or any name is unreadable.
+
+## Black Book (`BlackBook`, `BookNet`, `BookView`, `UIBook`)
+
+### Model
+
+- A bounty's identity is its poster and `id`. The id is the posting time in seconds
+  since `BlackBook.EPOCH`, raised above the poster's highest known id, so two posts in
+  one second differ and a reinstalled poster (whose counter would restart) can't reuse
+  the id of an old trophy still held by friends.
+- `BlackBook.post` refuses a bad name, yourself, a second open bounty of yours on the
+  name and a 16th open bounty. `withdraw` removes your own open bounty. `claim(book,
+  name, claimer, now)` marks every open bounty on that name whose `posted` is earlier
+  than `now`.
+- `mergeBook(book, poster, rows)` applies a poster's whole book: an open bounty of
+  theirs that the book no longer lists is removed (withdrawn); only the 15 oldest open
+  rows are taken (the limit is enforced on both ends); a claim in the book is applied;
+  a bounty known here as claimed stays claimed whatever the book says (reported as
+  `stale`, which starts gossip); their trophies the book no longer lists stay.
+- Two claims on one bounty: the earlier `claimedAt` wins, ties go to the claimer whose
+  name sorts first, so every client settles on the same one whatever order they arrive.
+- `retain` keeps 100 trophies, dropping the oldest of other people's claims before any
+  of your own. `dropStrangers` removes open bounties whose poster is not in
+  `db.friends` (at load and on the one-minute tick); a book from that poster brings
+  them back if they are listed again.
+- Every row read from saved data or the wire goes through one check (`cleanRow`): a
+  whole id from 1 to 999,999,999, plain names (letters and at most one space, 48 bytes),
+  a positive `posted`, a claim only as claimer plus a time later than `posted`, and a
+  reason with tabs and newlines turned into spaces, control bytes, `|`, `{` and `}`
+  removed, trimmed, cut to 40 bytes on a letter boundary. A row that fails is dropped.
+
+### Wire
+
+`B` is a header line `B<tab>1` and one line per bounty, the sender being the poster:
+
+`<id> <tab> <target> <tab> <posted> <tab> <reason or empty> <tab> <claimer or empty> <tab> <claimed time or 0>`
+
+It lists the poster's open bounties and their bounties claimed in the last 14 days. An
+empty book is the header alone, and means "I have none": that is how a withdrawal of the
+last bounty travels.
+
+`C` is one line:
+
+`C <tab> 1 <tab> <id> <tab> <poster> <tab> <target> <tab> <posted> <tab> <claimer> <tab> <claimed time>`
+
+- **Times** are whole seconds since `Comm.EPOCH` (1 January 2026 00:00 UTC, the same
+  number as `BlackBook.EPOCH`; a test holds them equal). Unix time is about 1.8 billion
+  and breaks the 999,999,999 number rule; the offset fits until 2057. A time of 0 or
+  less is unreadable.
+- A row or claim that can't be encoded (no name, an id or time out of range, half a
+  claim) is left out, never sent damaged. A message with any malformed line is
+  unreadable as a whole.
+- `Comm.VERSION` stays 1. A copy without these kinds drops them in
+  `Net.OnCommReceived` at `not handlers[kind]`: it writes a `not accepted` log line (if
+  its log is on) and returns before decoding, so nothing errors and nothing reaches
+  chat. That path is the same in `v1.10.1`.
+- Clients use `GetServerTime()` for posting and claim times when it gives a readable
+  number, otherwise `time()`, so two clients' clocks don't decide whether a claim came
+  after its bounty. A soul named late is claimed at the time of the kill (`ctx.time`).
+
+### Sending
+
+Everything goes through `Net`'s `send`, so the Friends rules hold unchanged: warlocks
+only, the accept rules, the per-piece result check, the hidden "No player named" line
+for whispers.
+
+| What | When |
+|------|------|
+| Book to guild and group | at once on a post or withdrawal, at most every 30 s (a throttled one waits); with the summary at login and when a newcomer is heard; with a group change at most every 300 s; otherwise every 900 s |
+| Book by whisper | after a `Q` answer, when the book changed since that asker last got it or 900 s passed; never a first empty one |
+| Claim | at once to guild and group, and by whisper to each added friend heard in the last 10 minutes |
+| Gossip | a `C` on the channel a stale book came in on, 1 to 5 s later (by the sender's name, so answers spread out), at most once per bounty per 300 s, and not if a `C` for that bounty was heard meanwhile |
+
+- `Capture.chatLocked` is checked before every send. A book held or refused stays
+  `dirty` and goes out on the unlock events and the tick; a claim held or refused is
+  kept (up to 50) and sent the same way. Owed claims live in memory: after a reload a
+  claim of someone else's bounty reaches the poster through gossip instead.
+- **Gossip** is how an offline poster learns of a claim: their next book lists the
+  bounty as open, and everyone who knows better answers with the claim.
+
+### Trust
+
+These are friends, so the rule is simple. A `B` is the sender's own book: the poster is
+the sender, never a field. A `C` is taken from any accepted sender, whether they name
+themselves as the claimer (a claim) or someone else (gossip), when the bounty is known
+here, or its poster is the sender or someone in `db.friends`. A claim on a bounty of
+your own that you don't hold (withdrawn, or lost with the saved data) is ignored. The
+claimed time must be later than the posting time. A false claim can therefore only come
+from a friend, and the earliest-claim rule keeps every client on the same answer.
+
+### After a claim
+
+`BookNet`'s `onCatch` hook runs for a recorded player claim: it folds the dex name with
+`Friends.normalise`, claims the matching open bounties, prints one line, sends a `C` for
+each, and runs `ns.onBounty` as `"claimer"`. A claim heard from someone else prints one
+line and runs the hook as `"poster"` or `"witness"`, once (`told`), and only when it is
+news (see Hooks). Log category `book`: `start`, `post`, `post target`, `withdraw`, `book
+sent`, `book held`, `book refused`, `book whispered`, `merge` (with what changed),
+`claim`, `claim sent`, `claim owed`, `claim heard` (with `via` claim or gossip and a
+`result`), `gossip`, `bounty hook`, `tidy`. `Net` logs the `send`, `sent` and `recv`
+lines for `B` and `C` like every other kind.
+
+### Window
+
+The Black Book is a view of the Friends tab (`db.window.friendsMode`), not a seventh
+tab: the tab row is 366 px wide and the six tabs already fill most of it once the Me
+tab shows a browsed friend's name. `UI` draws the two mode buttons and hands the body to
+`UIBook.draw`; `BookView` builds every row. A suggestion is posted on the second click
+on the same row (`armed`), cleared by any other click, a tab change or the window
+closing. The board is always your own, also while browsing a friend's dex.
 
 ## Diagnostic log
 
@@ -467,7 +600,7 @@ player's choice overrides. Off, nothing is written and the log-only events are i
 A line is `<clock> <uptime.ms> <cat> <msg> key=value ...`. Secret values are written
 `<secret>`, never turned into text; another player's whisper text is never kept; GUIDs
 are cut to their last two parts; message contents are reduced to kind and size.
-Categories include `sess`, `cast`, `ask`, `bag`, `shard`, `rec`, `pop`, `tip`, `pvp`, `net`
+Categories include `sess`, `cast`, `ask`, `bag`, `shard`, `rec`, `pop`, `tip`, `pvp`, `book`, `net`
 (`start`, `announce`, `send`, `sent`, `recv` with a `result`), `ui` (`fold`, `all zones
 step`, `show` with every Show choice's count). `rec` "known name, new kind" marks a claim
 that started a second soul for a name. Tooltip lines are
