@@ -11,6 +11,6 @@
 - **Leaderboard views.** All, Mobs and PvP buttons on the Friends tab.
 - **Banked shards.** Soul Shards in the bank keep their names for as long as they stay there. Open the bank once after updating.
 
-**Install:** download `SoulDex-v1.11.0-alpha.1-forever.zip` below and unzip it into `Interface\AddOns`, replacing your old `SoulDex` folder. This build adds files, so quit the game fully and start it again.
+**Install:** download `SoulDex-v1.11.0-alpha.2-forever.zip` below and unzip it into `Interface\AddOns`, replacing your old `SoulDex` folder. This build adds files, so quit the game fully and start it again.
 
 *Write the name. The shard will do the rest.*
