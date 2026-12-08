@@ -72,6 +72,7 @@ read_globals = {
 	"GetNumGuildMembers",
 	"GetRealZoneText",
 	"GetRealmName",
+	"GetServerTime",
 	"GetTime",
 	"GetUnitName",
 	"GameFontHighlightSmall",

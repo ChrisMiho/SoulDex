@@ -267,6 +267,121 @@ function Comm.decodeDex(str)
 	return db
 end
 
+Comm.EPOCH = 1767225600
+
+local function exact(n)
+	if type(n) ~= "number" or n ~= n or n < 1 or n > MAX_INT or n ~= math.floor(n) then
+		return nil
+	end
+	return string.format("%d", n)
+end
+
+local function wireTime(t)
+	return type(t) == "number" and exact(t - Comm.EPOCH) or nil
+end
+
+local function readTime(s)
+	local n = parseInt(s)
+	if not n or n < 1 then
+		return nil
+	end
+	return n + Comm.EPOCH
+end
+
+local function readId(s)
+	local n = parseInt(s)
+	return n and n >= 1 and n or nil
+end
+
+local function name(v)
+	return type(v) == "string" and text(v) or nil
+end
+
+local function bookLine(row)
+	if type(row) ~= "table" then
+		return nil
+	end
+	local id, target, posted = exact(row.id), name(row.target), wireTime(row.posted)
+	if not (id and target and posted) then
+		return nil
+	end
+	local claimer, claimedAt = "", "0"
+	if row.claimedBy ~= nil or row.claimedAt ~= nil then
+		claimer, claimedAt = name(row.claimedBy), wireTime(row.claimedAt)
+		if not (claimer and claimedAt) then
+			return nil
+		end
+	end
+	local reason = type(row.reason) == "string" and clean(row.reason) or ""
+	return table.concat({ id, target, posted, reason, claimer, claimedAt }, TAB)
+end
+
+function Comm.encodeBook(rows)
+	local lines = { "B" .. TAB .. int(Comm.VERSION) }
+	for _, row in ipairs(rows) do
+		lines[#lines + 1] = bookLine(row)
+	end
+	return table.concat(lines, "\n")
+end
+
+function Comm.decodeBook(str)
+	if type(str) ~= "string" then
+		return nil
+	end
+	local lines = split(str, "\n")
+	local head = split(lines[1], TAB)
+	if #head ~= 2 or head[1] ~= "B" or not versionOk(head[2]) then
+		return nil
+	end
+	local rows = {}
+	for i = 2, #lines do
+		local f = split(lines[i], TAB)
+		local id, target, posted = readId(f[1]), text(f[2]), readTime(f[3])
+		if #f ~= 6 or not (id and target and posted) then
+			return nil
+		end
+		local row = { id = id, target = target, posted = posted, reason = text(f[4]) }
+		if f[5] ~= "" or f[6] ~= "0" then
+			row.claimedBy, row.claimedAt = text(f[5]), readTime(f[6])
+			if not (row.claimedBy and row.claimedAt) then
+				return nil
+			end
+		end
+		rows[#rows + 1] = row
+	end
+	return rows
+end
+
+function Comm.encodeClaim(claim)
+	if type(claim) ~= "table" then
+		return nil
+	end
+	local id, poster, target = exact(claim.id), name(claim.poster), name(claim.target)
+	local posted, claimer, claimedAt = wireTime(claim.posted), name(claim.claimedBy), wireTime(claim.claimedAt)
+	if not (id and poster and target and posted and claimer and claimedAt) then
+		return nil
+	end
+	return table.concat({ "C", int(Comm.VERSION), id, poster, target, posted, claimer, claimedAt }, TAB)
+end
+
+function Comm.decodeClaim(str)
+	if type(str) ~= "string" then
+		return nil
+	end
+	local f = split(str, TAB)
+	if #f ~= 8 or f[1] ~= "C" or not versionOk(f[2]) then
+		return nil
+	end
+	local claim = {
+		id = readId(f[3]), poster = text(f[4]), target = text(f[5]), posted = readTime(f[6]),
+		claimedBy = text(f[7]), claimedAt = readTime(f[8]),
+	}
+	if not (claim.id and claim.poster and claim.target and claim.posted and claim.claimedBy and claim.claimedAt) then
+		return nil
+	end
+	return claim
+end
+
 function Comm.decode(str)
 	if type(str) ~= "string" then
 		return nil
@@ -297,6 +412,15 @@ function Comm.decode(str)
 		local f = split(str, TAB)
 		if #f == 3 and f[1] == "V" and versionOk(f[2]) and ns.Version and ns.Version.parse(f[3]) then
 			return "V", f[3]
+		end	elseif kind == "B" then
+		local rows = Comm.decodeBook(str)
+		if rows then
+			return "B", rows
+		end
+	elseif kind == "C" then
+		local claim = Comm.decodeClaim(str)
+		if claim then
+			return "C", claim
 		end
 	end
 	return nil

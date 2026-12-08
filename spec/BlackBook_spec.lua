@@ -1,0 +1,536 @@
+describe("BlackBook", function()
+	local ns, B, book
+	local T = 1800000000
+
+	before_each(function()
+		ns = {}
+		LoadAddonFile("src/Friends.lua", ns)
+		LoadAddonFile("src/BlackBook.lua", ns)
+		B = ns.BlackBook
+		book = B.normalise(nil)
+	end)
+
+	local function count(t)
+		local n = 0
+		for _ in pairs(t) do
+			n = n + 1
+		end
+		return n
+	end
+
+	describe("names and reasons", function()
+		it("stores one spelling of a name and drops the realm", function()
+			assert.equal("Stabby", B.cleanName("  stabby-Firemaw "))
+			assert.equal("Forgot Shards", B.cleanName("forgot  shards"))
+			assert.equal("\195\137lise", B.cleanName("\195\169LISE"))
+		end)
+
+		it("refuses anything that is not a plain character name", function()
+			for _, bad in ipairs({ "", "  ", "a|cff", "two more words", "Bob2", "a\tb", "a\nb", "{rt8}", "x:y", 42,
+				string.rep("a", 49) }) do
+				assert.is_nil(B.cleanName(bad), tostring(bad))
+			end
+			assert.is_nil(B.cleanName(nil))
+		end)
+
+		it("cleans a reason: no pipes, tabs, newlines, control bytes or braces; trimmed; 40 bytes", function()
+			assert.equal("ganked me at the boat", B.cleanReason("  ganked me\tat the boat\n"))
+			assert.equal("rt8 cffbad", B.cleanReason("{rt8} |cffbad\1"))
+			assert.is_nil(B.cleanReason("  \t "))
+			assert.is_nil(B.cleanReason("||"))
+			assert.is_nil(B.cleanReason(nil))
+			assert.is_nil(B.cleanReason(12))
+			assert.equal(40, #B.cleanReason(string.rep("x", 60)))
+		end)
+
+		it("never cuts a reason in the middle of a letter", function()
+			local text = string.rep("x", 39) .. "\195\169"
+			assert.equal(string.rep("x", 39), B.cleanReason(text))
+		end)
+	end)
+
+	describe("posting", function()
+		it("posts a bounty with an id, the poster and the time", function()
+			local b = B.post(book, "Fel", "stabby-Realm", T, " camped the flight path ")
+			assert.equal("Stabby", b.target)
+			assert.equal("Fel", b.poster)
+			assert.equal(T, b.posted)
+			assert.equal("camped the flight path", b.reason)
+			assert.equal(T - B.EPOCH, b.id)
+			assert.equal(b, book.list[B.key("Fel", b.id)])
+			assert.is_nil(b.claimedBy)
+		end)
+
+		it("gives two bounties posted in one second different ids", function()
+			local a = B.post(book, "Fel", "Stabby", T)
+			local b = B.post(book, "Fel", "Gank", T)
+			assert.is_true(b.id > a.id)
+			assert.equal(2, count(book.list))
+		end)
+
+		it("keeps ids rising when the clock went back", function()
+			local a = B.post(book, "Fel", "Stabby", T)
+			local b = B.post(book, "Fel", "Gank", T - 500)
+			assert.equal(a.id + 1, b.id)
+		end)
+
+		it("refuses a bad name, yourself, and a second open bounty on one name", function()
+			assert.same({ nil, "name" }, { B.post(book, "Fel", "B0b", T) })
+			assert.same({ nil, "self" }, { B.post(book, "Fel", "fel", T) })
+			assert.is_truthy(B.post(book, "Fel", "Stabby", T))
+			assert.same({ nil, "duplicate" }, { B.post(book, "Fel", "STABBY-Other", T + 5) })
+		end)
+
+		it("lets two posters each hold a bounty on the same name", function()
+			assert.is_truthy(B.post(book, "Fel", "Stabby", T))
+			assert.is_truthy(B.post(book, "Bob", "Stabby", T))
+			assert.equal(2, #B.openFor(book, "stabby"))
+		end)
+
+		it("stops at 15 open bounties, and counts only open ones of your own", function()
+			local names = "abcdefghijklmnop"
+			for i = 1, 15 do
+				assert.is_truthy(B.post(book, "Fel", "Target" .. names:sub(i, i), T + i))
+			end
+			assert.equal(15, B.openCount(book, "Fel"))
+			assert.same({ nil, "limit" }, { B.post(book, "Fel", "Targetp", T + 20) })
+			assert.is_truthy(B.post(book, "Bob", "Targetp", T + 20))
+			B.claim(book, "Targeta", "Bob", T + 30)
+			assert.equal(14, B.openCount(book, "Fel"))
+			assert.is_truthy(B.post(book, "Fel", "Targetp", T + 40))
+		end)
+
+		it("posts the same name again once the old bounty was claimed", function()
+			local first = B.post(book, "Fel", "Stabby", T)
+			B.claim(book, "Stabby", "Bob", T + 10)
+			local again = B.post(book, "Fel", "Stabby", T + 20)
+			assert.is_truthy(again)
+			assert.are_not.equal(first.id, again.id)
+			assert.equal("Bob", first.claimedBy)
+			assert.is_nil(again.claimedBy)
+		end)
+
+		it("keeps the class a bounty was posted with", function()
+			assert.equal("ROGUE", B.post(book, "Fel", "Stabby", T, nil, "ROGUE").class)
+			assert.is_nil(B.post(book, "Fel", "Gank", T, nil, "not a class").class)
+		end)
+	end)
+
+	describe("withdrawing", function()
+		it("removes your own open bounty", function()
+			local b = B.post(book, "Fel", "Stabby", T)
+			assert.equal(b, B.withdraw(book, "Fel", B.key("Fel", b.id)))
+			assert.equal(0, count(book.list))
+		end)
+
+		it("leaves someone else's bounty and a claimed one alone", function()
+			local theirs = B.post(book, "Bob", "Stabby", T)
+			local mine = B.post(book, "Fel", "Gank", T)
+			B.claim(book, "Gank", "Bob", T + 5)
+			assert.is_nil(B.withdraw(book, "Fel", B.key("Bob", theirs.id)))
+			assert.is_nil(B.withdraw(book, "Fel", B.key("Fel", mine.id)))
+			assert.is_nil(B.withdraw(book, "Fel", "nothing"))
+			assert.equal(2, count(book.list))
+		end)
+	end)
+
+	describe("claiming", function()
+		it("claims every poster's open bounty on that name with one soul", function()
+			local a = B.post(book, "Fel", "Stabby", T)
+			local b = B.post(book, "Bob", "Stabby", T + 1)
+			local other = B.post(book, "Bob", "Gank", T + 1)
+			local claimed = B.claim(book, "stabby-Realm", "Fel", T + 60)
+			assert.equal(2, #claimed)
+			for _, bounty in ipairs({ a, b }) do
+				assert.equal("Fel", bounty.claimedBy)
+				assert.equal(T + 60, bounty.claimedAt)
+			end
+			assert.is_nil(other.claimedBy)
+		end)
+
+		it("claims nothing posted at or after the claim, and nothing twice", function()
+			local b = B.post(book, "Bob", "Stabby", T)
+			assert.same({}, B.claim(book, "Stabby", "Fel", T))
+			assert.same({}, B.claim(book, "Stabby", "Fel", T - 5))
+			assert.is_nil(b.claimedBy)
+			assert.equal(1, #B.claim(book, "Stabby", "Fel", T + 1))
+			assert.same({}, B.claim(book, "Stabby", "Zed", T + 2))
+			assert.equal("Fel", b.claimedBy)
+		end)
+
+		it("ignores a name that is not one", function()
+			B.post(book, "Bob", "Stabby", T)
+			assert.same({}, B.claim(book, nil, "Fel", T + 1))
+			assert.same({}, B.claim(book, "Stabby", nil, T + 1))
+		end)
+	end)
+
+	describe("a claim heard from someone else", function()
+		local function claimOf(b, by, at)
+			return { poster = b.poster, id = b.id, target = b.target, posted = b.posted, claimedBy = by, claimedAt = at }
+		end
+
+		it("marks an open bounty claimed", function()
+			local b = B.post(book, "Fel", "Stabby", T)
+			local result, bounty, wasOpen = B.applyClaim(book, claimOf(b, "bob", T + 9))
+			assert.equal("claimed", result)
+			assert.equal(b, bounty)
+			assert.is_true(wasOpen)
+			assert.equal("Bob", b.claimedBy)
+			assert.equal(T + 9, b.claimedAt)
+		end)
+
+		it("keeps the earlier of two claims, and the first name on a tie", function()
+			local b = B.post(book, "Fel", "Stabby", T)
+			B.applyClaim(book, claimOf(b, "Bob", T + 9))
+			assert.equal("known", (B.applyClaim(book, claimOf(b, "Zed", T + 20))))
+			assert.equal("Bob", b.claimedBy)
+			assert.equal("earlier", (B.applyClaim(book, claimOf(b, "Zed", T + 5))))
+			assert.equal("Zed", b.claimedBy)
+			assert.equal("earlier", (B.applyClaim(book, claimOf(b, "Abe", T + 5))))
+			assert.equal("Abe", b.claimedBy)
+			assert.equal("known", (B.applyClaim(book, claimOf(b, "Zed", T + 5))))
+			assert.equal("known", (B.applyClaim(book, claimOf(b, "Abe", T + 5))))
+		end)
+
+		it("refuses a claim made before the bounty was posted, or on another name", function()
+			local b = B.post(book, "Fel", "Stabby", T)
+			assert.is_nil(B.applyClaim(book, claimOf(b, "Bob", T)))
+			assert.is_nil(B.applyClaim(book, claimOf(b, "Bob", T - 1)))
+			local wrong = claimOf(b, "Bob", T + 5)
+			wrong.target = "Gank"
+			assert.is_nil(B.applyClaim(book, wrong))
+			assert.is_nil(b.claimedBy)
+		end)
+
+		it("keeps an unknown bounty as a trophy only when asked to", function()
+			local c = { poster = "Bob", id = 77, target = "Stabby", posted = T, claimedBy = "Zed", claimedAt = T + 5 }
+			assert.is_nil(B.applyClaim(book, c))
+			assert.equal(0, count(book.list))
+			local result, bounty, wasOpen = B.applyClaim(book, c, true)
+			assert.equal("claimed", result)
+			assert.is_false(wasOpen)
+			assert.equal(bounty, book.list[B.key("Bob", 77)])
+			assert.equal("Zed", bounty.claimedBy)
+		end)
+
+		it("refuses damaged claims", function()
+			assert.is_nil(B.applyClaim(book, nil, true))
+			assert.is_nil(B.applyClaim(book, { poster = "Bob", id = 1.5, target = "S", posted = T, claimedBy = "Z",
+				claimedAt = T + 1 }, true))
+			assert.is_nil(B.applyClaim(book, { poster = "Bob", id = 1, target = "S", posted = T, claimedAt = T + 1 }, true))
+			assert.equal(0, count(book.list))
+		end)
+	end)
+
+	describe("a poster's book", function()
+		local function row(id, target, posted, extra)
+			local r = { id = id, target = target, posted = posted }
+			for k, v in pairs(extra or {}) do
+				r[k] = v
+			end
+			return r
+		end
+
+		it("adds their open bounties and reports them", function()
+			local result = B.mergeBook(book, "bob-Realm", { row(5, "Stabby", T, { reason = "ganker" }) }, T + 10)
+			assert.equal(1, #result.added)
+			local b = book.list[B.key("Bob", 5)]
+			assert.equal(b, result.added[1])
+			assert.same({ id = 5, target = "Stabby", poster = "Bob", posted = T, reason = "ganker" }, b)
+			local again = B.mergeBook(book, "Bob", { row(5, "Stabby", T) }, T + 20)
+			assert.same({}, again.added)
+			assert.equal(1, count(book.list))
+		end)
+
+		it("withdraws their open bounty that the new book no longer lists", function()
+			B.mergeBook(book, "Bob", { row(5, "Stabby", T), row(6, "Gank", T) }, T + 10)
+			B.post(book, "Fel", "Stabby", T)
+			local result = B.mergeBook(book, "Bob", { row(6, "Gank", T) }, T + 20)
+			assert.equal(1, result.withdrawn)
+			assert.is_nil(book.list[B.key("Bob", 5)])
+			assert.is_truthy(book.list[B.key("Bob", 6)])
+			assert.equal(1, B.openCount(book, "Fel"))
+			assert.equal(1, B.mergeBook(book, "Bob", {}, T + 30).withdrawn)
+			assert.equal(1, count(book.list))
+		end)
+
+		it("keeps their claimed bounty when the book stops listing it", function()
+			B.mergeBook(book, "Bob", { row(5, "Stabby", T, { claimedBy = "Zed", claimedAt = T + 5 }) }, T + 10)
+			local result = B.mergeBook(book, "Bob", {}, T + 20)
+			assert.equal(0, result.withdrawn)
+			assert.equal("Zed", book.list[B.key("Bob", 5)].claimedBy)
+		end)
+
+		it("takes a claim the book reports, saying whether the bounty was known open", function()
+			B.mergeBook(book, "Bob", { row(5, "Stabby", T) }, T + 10)
+			local result = B.mergeBook(book, "Bob", {
+				row(5, "Stabby", T, { claimedBy = "Zed", claimedAt = T + 50 }),
+				row(6, "Gank", T, { claimedBy = "Zed", claimedAt = T + 60 }),
+			}, T + 100)
+			assert.equal(2, #result.claimed)
+			assert.equal("Zed", book.list[B.key("Bob", 5)].claimedBy)
+			local known = {}
+			for _, c in ipairs(result.claimed) do
+				known[c.bounty.id] = c.wasOpen
+			end
+			assert.same({ [5] = true, [6] = false }, known)
+		end)
+
+		it("a known claim beats a book that still lists the bounty open, and is reported for gossip", function()
+			B.mergeBook(book, "Bob", { row(5, "Stabby", T) }, T + 10)
+			B.claim(book, "Stabby", "Fel", T + 20)
+			local result = B.mergeBook(book, "Bob", { row(5, "Stabby", T) }, T + 30)
+			local b = book.list[B.key("Bob", 5)]
+			assert.equal("Fel", b.claimedBy)
+			assert.same({ b }, result.stale)
+			assert.same({}, result.claimed)
+		end)
+
+		it("of two claims the earlier wins; a later one in the book is answered", function()
+			B.mergeBook(book, "Bob", { row(5, "Stabby", T, { claimedBy = "Zed", claimedAt = T + 50 }) }, T + 60)
+			local b = book.list[B.key("Bob", 5)]
+			local later = B.mergeBook(book, "Bob", { row(5, "Stabby", T, { claimedBy = "Abe", claimedAt = T + 55 }) }, T + 70)
+			assert.equal("Zed", b.claimedBy)
+			assert.same({ b }, later.stale)
+			local earlier = B.mergeBook(book, "Bob", { row(5, "Stabby", T, { claimedBy = "Abe", claimedAt = T + 40 }) },
+				T + 80)
+			assert.equal("Abe", b.claimedBy)
+			assert.same({}, earlier.stale)
+			local same = B.mergeBook(book, "Bob", { row(5, "Stabby", T, { claimedBy = "Abe", claimedAt = T + 40 }) }, T + 90)
+			assert.same({}, same.stale)
+			assert.same({}, same.claimed)
+		end)
+
+		it("ignores a poster's open bounties past 15, keeping the oldest", function()
+			local rows = {}
+			local names = "abcdefghijklmnopqrst"
+			for i = 20, 1, -1 do
+				rows[#rows + 1] = row(i, "Target" .. names:sub(i, i), T + i)
+			end
+			local result = B.mergeBook(book, "Bob", rows, T + 100)
+			assert.equal(15, #result.added)
+			assert.equal(5, result.ignored)
+			assert.equal(15, B.openCount(book, "Bob"))
+			assert.is_truthy(book.list[B.key("Bob", 15)])
+			assert.is_nil(book.list[B.key("Bob", 16)])
+		end)
+
+		it("drops damaged rows and a second row with the same id", function()
+			local result = B.mergeBook(book, "Bob", {
+				row(5, "Stabby", T),
+				row(5, "Gank", T),
+				row(0, "Gank", T),
+				row(7, "G4nk", T),
+				row(8, "Gank", -1),
+				row(9, "Gank", T, { claimedBy = "Zed" }),
+				row(10, "Gank", T, { claimedBy = "Zed", claimedAt = T }),
+				"junk",
+			}, T + 10)
+			assert.equal(1, #result.added)
+			assert.equal(1, count(book.list))
+		end)
+
+		it("never merges a book without a poster", function()
+			assert.is_nil(B.mergeBook(book, "B0b", { row(5, "Stabby", T) }, T))
+			assert.is_nil(B.mergeBook(book, "Bob", "rows", T))
+		end)
+
+		it("lists your own open bounties and your bounties claimed in the last 14 days", function()
+			local open = B.post(book, "Fel", "Stabby", T)
+			local recent = B.post(book, "Fel", "Gank", T)
+			B.post(book, "Fel", "Camper", T)
+			B.post(book, "Bob", "Other", T)
+			B.claim(book, "Gank", "Bob", T + 100)
+			B.claim(book, "Camper", "Bob", T + 50)
+			local rows = B.ownRows(book, "Fel", T + 50 + 14 * 86400 + 1)
+			assert.same({ open, recent }, rows)
+		end)
+	end)
+
+	describe("trophies", function()
+		local function trophy(i, by)
+			book.list[B.key("Bob", i)] = {
+				id = i, target = "Stabby", poster = "Bob", posted = T, claimedBy = by, claimedAt = T + i,
+			}
+		end
+
+		it("keeps the newest 100 claimed bounties", function()
+			for i = 1, 105 do
+				trophy(i, "Zed")
+			end
+			B.post(book, "Fel", "Gank", T)
+			assert.equal(5, B.retain(book, "Fel"))
+			assert.equal(101, count(book.list))
+			assert.is_nil(book.list[B.key("Bob", 5)])
+			assert.is_truthy(book.list[B.key("Bob", 6)])
+			assert.equal(0, B.retain(book, "Fel"))
+		end)
+
+		it("drops other people's claims before your own, however old", function()
+			for i = 1, 10 do
+				trophy(i, "Fel")
+			end
+			for i = 11, 110 do
+				trophy(i, "Zed")
+			end
+			assert.equal(10, B.retain(book, "Fel"))
+			assert.is_truthy(book.list[B.key("Bob", 1)])
+			assert.is_nil(book.list[B.key("Bob", 11)])
+			assert.is_nil(book.list[B.key("Bob", 20)])
+			assert.is_truthy(book.list[B.key("Bob", 21)])
+		end)
+
+		it("drops your own oldest claims only when nothing else is left", function()
+			for i = 1, 103 do
+				trophy(i, "Fel")
+			end
+			assert.equal(3, B.retain(book, "Fel"))
+			assert.is_nil(book.list[B.key("Bob", 3)])
+			assert.is_truthy(book.list[B.key("Bob", 4)])
+		end)
+	end)
+
+	describe("people removed from Friends", function()
+		it("drops their open bounties, keeps their trophies and your own", function()
+			B.post(book, "Bob", "Stabby", T)
+			local claimed = B.post(book, "Bob", "Gank", T)
+			B.claim(book, "Gank", "Fel", T + 5)
+			B.post(book, "Zed", "Stabby", T)
+			local mine = B.post(book, "Fel", "Stabby", T)
+			assert.equal(1, B.dropStrangers(book, "Fel", { Zed = {} }))
+			assert.equal(3, count(book.list))
+			assert.is_truthy(book.list[B.key("Fel", mine.id)])
+			assert.is_truthy(book.list[B.key("Bob", claimed.id)])
+			assert.equal(2, #B.openFor(book, "Stabby"))
+		end)
+	end)
+
+	describe("saved data", function()
+		it("starts empty from nothing or junk", function()
+			assert.same({ list = {} }, B.normalise(nil))
+			assert.same({ list = {} }, B.normalise("x"))
+			assert.same({ list = {} }, B.normalise({ list = 4 }))
+		end)
+
+		it("drops damaged rows and keeps good ones in place", function()
+			local good = { id = 5, target = "Stabby", poster = "Bob", posted = T, reason = "why", class = "ROGUE" }
+			local trophy = { id = 6, target = "Gank", poster = "Bob", posted = T, claimedBy = "Fel", claimedAt = T + 1,
+				told = true }
+			local saved = {
+				list = {
+					[B.key("Bob", 5)] = good,
+					[B.key("Bob", 6)] = trophy,
+					[B.key("Bob", 7)] = { id = 8, target = "Gank", poster = "Bob", posted = T },
+					[B.key("Bob", 9)] = { id = 9, target = "", poster = "Bob", posted = T },
+					[B.key("Bob", 10)] = { id = 10, target = "Gank", poster = "Bob", posted = "soon" },
+					[B.key("Bob", 11)] = { id = 11, target = "Gank", poster = "Bob", posted = T, claimedBy = "Fel" },
+					[B.key("Bob", 12)] = "junk",
+					[13] = { id = 13, target = "Gank", poster = "Bob", posted = T },
+				},
+			}
+			local out = B.normalise(saved)
+			assert.equal(saved, out)
+			assert.equal(2, count(out.list))
+			assert.equal(good, out.list[B.key("Bob", 5)])
+			assert.equal(trophy, out.list[B.key("Bob", 6)])
+			assert.is_true(trophy.told)
+		end)
+
+		it("cleans a saved reason and drops unknown fields", function()
+			local saved = { list = { [B.key("Bob", 5)] = {
+				id = 5, target = "Stabby", poster = "Bob", posted = T, reason = "a|b", class = 4, extra = 1, told = "yes",
+			} } }
+			assert.same({ id = 5, target = "Stabby", poster = "Bob", posted = T, reason = "ab" },
+				B.normalise(saved).list[B.key("Bob", 5)])
+		end)
+	end)
+
+	describe("lists", function()
+		it("open bounties newest first, trophies by claim time", function()
+			local a = B.post(book, "Fel", "Stabby", T)
+			local b = B.post(book, "Bob", "Gank", T + 10)
+			local c = B.post(book, "Bob", "Camper", T + 5)
+			local d = B.post(book, "Fel", "Rat", T + 1)
+			B.claim(book, "Camper", "Fel", T + 20)
+			B.claim(book, "Rat", "Fel", T + 30)
+			assert.same({ b, a }, B.open(book))
+			assert.same({ d, c }, B.claimed(book))
+		end)
+	end)
+
+	describe("suggestions", function()
+		it("merges rows: one per name, newest first, no open bounties, not yourself", function()
+			B.post(book, "Bob", "Taken", T)
+			local claimed = B.post(book, "Bob", "Free", T)
+			B.claim(book, "Free", "Fel", T + 1)
+			assert.is_truthy(claimed.claimedBy)
+			local rows = B.merge({
+				{ name = "old-Realm", reason = "killed you \195\1512", when = 10, source = "fights" },
+				{ name = "New", reason = "killed you \195\1511", when = 30, source = "fights", class = "MAGE" },
+				{ name = "Old", reason = "seen nearby", when = 20, source = "spy" },
+				{ name = "taken", reason = "x", when = 99, source = "fights" },
+				{ name = "Fel", reason = "x", when = 99, source = "fights" },
+				{ name = "Free", reason = "a|b", source = "spy" },
+				{ name = "B4d", reason = "x", source = "spy" },
+				"junk",
+			}, book, "Fel")
+			assert.same({
+				{ name = "New", reason = "killed you \195\1511", when = 30, source = "fights", class = "MAGE" },
+				{ name = "Old", reason = "seen nearby", when = 20, source = "spy" },
+				{ name = "Free", reason = "ab", source = "spy" },
+			}, rows)
+		end)
+
+		it("offers players who beat you, from the dex and from pending fights", function()
+			local db = {
+				players = {
+					["Stabby-R"] = { name = "Stabby", class = "ROGUE", losses = 3, fought = 500 },
+					["Nice-R"] = { name = "Nice", class = "MAGE", wins = 2, fought = 900 },
+					["Odd-R"] = { name = "Odd", losses = "many" },
+				},
+				pendingFights = {
+					["Gank-R"] = { name = "Gank", losses = 1, last = 800, first = 1, fights = 1, wins = 0 },
+					["Calm-R"] = { name = "Calm", losses = 0, last = 950 },
+				},
+			}
+			local rows = B.merge(B.beaten(db), book, "Fel")
+			assert.same({
+				{ name = "Gank", reason = "killed you \195\1511", when = 800, source = "fights" },
+				{ name = "Stabby", reason = "killed you \195\1513", when = 500, source = "fights", class = "ROGUE" },
+			}, rows)
+			assert.same({}, B.beaten({}))
+		end)
+
+		it("asks every source, the built-in one included, and survives one that fails", function()
+			B.addSource(function(ctx)
+				return { { name = "Spied", reason = "seen in " .. ctx.zone, when = 5, source = "spy" } }
+			end)
+			B.addSource(function()
+				error("broken source")
+			end)
+			B.addSource(function()
+				return "junk"
+			end)
+			local db = { players = { ["Stabby-R"] = { name = "Stabby", losses = 1, fought = 9 } } }
+			local rows = B.suggestions(book, "Fel", { db = db, zone = "Duskwood" })
+			assert.equal(2, #rows)
+			assert.equal("Stabby", rows[1].name)
+			assert.equal("Spied", rows[2].name)
+			assert.equal("seen in Duskwood", rows[2].reason)
+		end)
+	end)
+
+	describe("your own dex", function()
+		it("finds a bounty's player by the same name folding", function()
+			local db = { players = {
+				["Stabby-R"] = { name = "Stabby", class = "ROGUE", count = 2 },
+				["Stabby-Other"] = { name = "Stabby", class = "ROGUE", count = 5 },
+				["Gank-R"] = { name = "Gank", count = 1 },
+			} }
+			assert.equal(db.players["Stabby-Other"], B.dexEntry(db, "Stabby"))
+			assert.is_nil(B.dexEntry(db, "Nobody"))
+			assert.is_nil(B.dexEntry({}, "Stabby"))
+		end)
+	end)
+end)

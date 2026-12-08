@@ -9,6 +9,7 @@ Options.ITEMS = {
 	{ key = "announce", label = "Guild announcements" },
 	{ key = "greeting", label = "Login message in chat" },
 	{ key = "unitTooltip", label = "\"Soul collected\" on tooltips" },
+	{ key = "bookChat", label = "Black Book messages in chat" },
 	{
 		key = "minimap", label = "Minimap button",
 		get = function()

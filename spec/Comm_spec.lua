@@ -284,4 +284,121 @@ describe("Comm", function()
 		assert.is_nil(Comm.decodeDex("D\t1\nQ\tnonsense"))
 		assert.is_nil(Comm.decodeDex("D\t1\nX\t1\t2\tn\tx\t1\t1"))
 	end)
+	describe("the Black Book", function()
+		local T = 1800000000
+
+		it("sends times as seconds since a fixed epoch, so they fit the number rule", function()
+			assert.is_true(T > 999999999)
+			local wire = Comm.encodeClaim({
+				id = 7, poster = "Bob", target = "Stabby", posted = T, claimedBy = "Fel", claimedAt = T + 60,
+			})
+			assert.equal("C\t1\t7\tBob\tStabby\t" .. (T - Comm.EPOCH) .. "\tFel\t" .. (T + 60 - Comm.EPOCH), wire)
+			for field in wire:gmatch("%d+") do
+				assert.is_true(#field <= 9)
+			end
+			local kind, claim = Comm.decode(wire)
+			assert.equal("C", kind)
+			assert.same({ id = 7, poster = "Bob", target = "Stabby", posted = T, claimedBy = "Fel", claimedAt = T + 60 },
+				claim)
+		end)
+
+		it("round-trips a book of open and claimed bounties", function()
+			local rows = {
+				{ id = 5, target = "Stabby", posted = T, reason = "camped the boat" },
+				{ id = 6, target = "Forgot Shards", posted = T + 1, claimedBy = "Fel", claimedAt = T + 90 },
+			}
+			local wire = Comm.encodeBook(rows)
+			assert.equal("B\t1\n5\tStabby\t" .. (T - Comm.EPOCH) .. "\tcamped the boat\t\t0\n6\tForgot Shards\t"
+				.. (T + 1 - Comm.EPOCH) .. "\t\tFel\t" .. (T + 90 - Comm.EPOCH), wire)
+			local kind, book = Comm.decode(wire)
+			assert.equal("B", kind)
+			assert.same(rows, book)
+		end)
+
+		it("an empty book is still a book", function()
+			assert.equal("B\t1", Comm.encodeBook({}))
+			assert.same({ "B", {} }, { Comm.decode("B\t1") })
+		end)
+
+		it("leaves out a row it can't encode instead of sending it damaged", function()
+			local wire = Comm.encodeBook({
+				{ id = 5, target = "Stabby", posted = T },
+				{ id = 0, target = "Gank", posted = T },
+				{ id = 6.5, target = "Gank", posted = T },
+				{ id = 7, target = "", posted = T },
+				{ id = 8, target = "Gank", posted = Comm.EPOCH - 5 },
+				{ id = 9, target = "Gank", posted = Comm.EPOCH + 2000000000 },
+				{ id = 10, target = "Gank", posted = T, claimedBy = "Fel" },
+				{ id = 11, target = "Gank", posted = T, claimedBy = "Fel", claimedAt = 12 },
+				{ id = 1000000000, target = "Gank", posted = T },
+				"junk",
+			})
+			assert.same({ { id = 5, target = "Stabby", posted = T } }, select(2, Comm.decode(wire)))
+		end)
+
+		it("strips tabs, newlines and pipes from names and reasons on the way out", function()
+			local wire = Comm.encodeBook({ { id = 5, target = "Sta\tb|by", posted = T, reason = "a\nb|c" } })
+			assert.same({ { id = 5, target = "Stabby", posted = T, reason = "abc" } }, select(2, Comm.decode(wire)))
+		end)
+
+		it("never encodes a claim with a missing or damaged field", function()
+			local good = { id = 7, poster = "Bob", target = "Stabby", posted = T, claimedBy = "Fel", claimedAt = T + 60 }
+			assert.is_truthy(Comm.encodeClaim(good))
+			for field, bad in pairs({
+				id = -1, poster = "", target = false, posted = 5, claimedBy = "", claimedAt = T * 3,
+			}) do
+				local claim = {}
+				for k, v in pairs(good) do
+					claim[k] = v
+				end
+				claim[field] = bad
+				assert.is_nil(Comm.encodeClaim(claim), field)
+			end
+			assert.is_nil(Comm.encodeClaim(nil))
+		end)
+
+		it("rejects malformed books", function()
+			local at = tostring(T - Comm.EPOCH)
+			for _, bad in ipairs({
+				"B",
+				"B\t2",
+				"B\t1\t",
+				"B\t1\n",
+				"B\t1\n5\tStabby\t" .. at,
+				"B\t1\n5\tStabby\t" .. at .. "\t\t\t0\textra",
+				"B\t1\nx\tStabby\t" .. at .. "\t\t\t0",
+				"B\t1\n0\tStabby\t" .. at .. "\t\t\t0",
+				"B\t1\n5\t\t" .. at .. "\t\t\t0",
+				"B\t1\n5\tStabby\t0\t\t\t0",
+				"B\t1\n5\tStabby\t-4\t\t\t0",
+				"B\t1\n5\tStabby\t1234567890\t\t\t0",
+				"B\t1\n5\tStabby\t" .. at .. "\t\tFel\t0",
+				"B\t1\n5\tStabby\t" .. at .. "\t\t\t77",
+				"B\t1\n5\tStabby\t" .. at .. "\t\t\t",
+			}) do
+				assert.is_nil(Comm.decode(bad), bad)
+			end
+		end)
+
+		it("rejects malformed claims", function()
+			local at = tostring(T - Comm.EPOCH)
+			for _, bad in ipairs({
+				"C",
+				"C\t1",
+				"C\t2\t7\tBob\tStabby\t" .. at .. "\tFel\t" .. at,
+				"C\t1\t7\tBob\tStabby\t" .. at .. "\tFel",
+				"C\t1\t7\tBob\tStabby\t" .. at .. "\tFel\t" .. at .. "\textra",
+				"C\t1\t0\tBob\tStabby\t" .. at .. "\tFel\t" .. at,
+				"C\t1\t7\t\tStabby\t" .. at .. "\tFel\t" .. at,
+				"C\t1\t7\tBob\t\t" .. at .. "\tFel\t" .. at,
+				"C\t1\t7\tBob\tStabby\t0\tFel\t" .. at,
+				"C\t1\t7\tBob\tStabby\t" .. at .. "\t\t" .. at,
+				"C\t1\t7\tBob\tStabby\t" .. at .. "\tFel\t0",
+				"C\t1\t7\tBob\tStabby\t" .. at .. "\tFel\t1e5",
+				"C\t1\t7\tBob\tStabby\t" .. at .. "\tFel\t" .. at .. "\nmore",
+			}) do
+				assert.is_nil(Comm.decode(bad), bad)
+			end
+		end)
+	end)
 end)

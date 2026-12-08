@@ -37,6 +37,7 @@ src\Milestones.lua
 src\View.lua
 src\Comm.lua
 src\Friends.lua
+src\BlackBook.lua
 src\Browse.lua
 src\Catch.lua
 src\Whisper.lua
@@ -48,10 +49,12 @@ src\Capture.lua
 src\FightWatch.lua
 src\Tooltip.lua
 src\UIFormat.lua
+src\BookView.lua
 src\UIList.lua
 src\UI.lua
 src\UIDetail.lua
 src\Options.lua
 src\Net.lua
+src\BookNet.lua
 src\MinimapButton.lua
 src\Init.lua

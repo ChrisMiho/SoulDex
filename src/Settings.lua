@@ -6,7 +6,7 @@ ns.Settings = Settings
 Settings.DEFAULTS = {
 	popup = true, sound = true, announce = true, greeting = true,
 	unitTooltip = true, popupScale = 1, theme = "soulshard", noCastMacros = false,
-	arrival = "plain", motes = false,
+	arrival = "plain", motes = false, bookChat = true,
 }
 
 Settings.SCALE_MIN, Settings.SCALE_MAX, Settings.SCALE_STEP, Settings.SCALE_DEFAULT = 0.6, 1.6, 0.1, 1

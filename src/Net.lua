@@ -46,7 +46,7 @@ function Net.allowed(last, now, gap)
 end
 
 function Net.accepts(kind, distribution, added, requested)
-	if kind == "S" then
+	if kind == "S" or kind == "B" or kind == "C" then
 		return GROUP_CHANNELS[distribution] == true or (distribution == "WHISPER" and added == true)
 	elseif kind == "Q" or kind == "R" then
 		return distribution == "WHISPER"
@@ -314,6 +314,17 @@ local function log(msg, fields)
 	end
 end
 
+Net.hooks = { announce = {}, unlocked = {}, tick = {}, answered = {} }
+
+local function runHooks(list, ...)
+	for _, fn in ipairs(list) do
+		local ok, err = pcall(fn, ...)
+		if not ok then
+			log("hook failed", { err = err })
+		end
+	end
+end
+
 local function locked()
 	return Capture.chatLocked() == true
 end
@@ -429,6 +440,34 @@ local function whisper(msg, target, prio, callback, arg)
 	send(msg, "WHISPER", target, prio, pieceSent, arg)
 end
 
+function Net.enabled()
+	return state.enabled
+end
+
+function Net.locked()
+	return locked()
+end
+
+function Net.myName()
+	return myName()
+end
+
+function Net.sendTo(msg, distribution, target, callback)
+	if distribution == "WHISPER" then
+		whisper(msg, target, nil, callback)
+	else
+		send(msg, distribution, nil, nil, callback)
+	end
+end
+
+function Net.broadcast(msg, callback)
+	local channels = Net.channels(yes(IsInGuild), yes(IsInRaid), yes(IsInGroup))
+	for _, channel in ipairs(channels) do
+		send(msg, channel, nil, nil, callback)
+	end
+	return #channels
+end
+
 local function summaryMessage()
 	return Comm.encodeSummary(Friends.summaryOf(ns.dex))
 end
@@ -456,6 +495,7 @@ local function broadcastNow(why)
 		send(msg, channel, nil, nil, broadcastSent)
 		send(version, channel, nil, nil, broadcastSent)
 	end
+	runHooks(Net.hooks.announce, why)
 end
 
 local function requestBroadcast(why)
@@ -504,6 +544,7 @@ local function answer(name, target)
 			owe(name, target)
 		end
 	end)
+	runHooks(Net.hooks.answered, name, target)
 end
 
 local function payOwed()
@@ -529,10 +570,15 @@ local function tick()
 	if state.enabled and Net.announceDue(state.lastBroadcast, GetTime(), state.refused) then
 		requestBroadcast(state.refused and "retry" or "heartbeat")
 	end
+	runHooks(Net.hooks.tick)
 	refreshFriends()
 end
 
 local handlers = {}
+
+function Net.handle(kind, fn)
+	handlers[kind] = fn
+end
 
 function handlers.S(name, _, summary, distribution)
 	local store, now = ns.db.friends, time()
@@ -1148,6 +1194,7 @@ local function start(db)
 			if state.refused then
 				requestBroadcast("retry")
 			end
+			runHooks(Net.hooks.unlocked)
 		elseif event == "PLAYER_GUILD_UPDATE" then
 			log("guild update", { inGuild = Capture.call(IsInGuild), guild = Capture.call(GetGuildInfo, "player") })
 		elseif event == "PLAYER_ENTERING_WORLD" then
