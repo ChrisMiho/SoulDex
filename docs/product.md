@@ -714,6 +714,9 @@ All settings are saved per character.
   click-casting) on a hidden name can be misnamed (accepted by the user).
 - A whisper reply that arrives as a secret value, or a chat addon that reads whispers
   itself (WIM, Prat, ElvUI), may show an `SDX1:` line in chat.
+- Hidden names are asked for at most twice in any 10 seconds. A third hidden-name mob
+  drained inside that time is named only if it is still your target when the 10
+  seconds are up; otherwise it is an Unknown soul.
 - Changing target between pressing Drain Soul or Shadowburn and the cast landing, on a
   hidden name, makes the soul Unknown.
 - A Shadowburn and a Drain Soul on two different mobs within the Shadowburn's 8 s, or a

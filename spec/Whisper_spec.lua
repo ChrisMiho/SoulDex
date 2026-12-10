@@ -94,6 +94,20 @@ describe("Whisper", function()
 		end)
 	end)
 
+	describe("sendWait", function()
+		it("lets two go at once and makes the third wait out the window", function()
+			assert.equal(0, W.sendWait({}, 100))
+			assert.equal(0, W.sendWait({ 99 }, 100))
+			assert.equal(W.WINDOW - 3, W.sendWait({ 97, 99 }, 100))
+			assert.equal(W.WINDOW - 3, W.sendWait({ 50, 97, 99 }, 100))
+		end)
+
+		it("is zero once the window has passed since the send before last", function()
+			assert.equal(0, W.sendWait({ 97, 99 }, 97 + W.WINDOW))
+			assert.equal(0, W.sendWait({ 10, 99 }, 100))
+		end)
+	end)
+
 	describe("shouldAsk", function()
 		local function base()
 			return {

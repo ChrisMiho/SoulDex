@@ -72,6 +72,11 @@ restart; `/reload` is enough otherwise). With the diagnostic log on, the log aft
 - After a drain, and after its popup, `/r` still targets whoever last whispered you.
 - In a listed raid, drain trash out of a boss fight: after the popup it is in that raid's
   list, not under Mobs > Raids.
+- In a dungeon, drain three different mobs within a few seconds (an AoE pull): no
+  `SDX1:` line and no "message hidden, Show Message" line in chat. The first two are
+  named; the third is named if you kept it targeted for about 10 seconds, else it is
+  an Unknown soul. The log has `held: too soon after the last asks` for the third. If
+  the log ever has a `flagged whisper:` line, report it with the lines around it.
 - If "Soul names in dungeons are off for this session" ever appears, report what you
   were doing.
 

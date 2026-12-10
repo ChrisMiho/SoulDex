@@ -2675,6 +2675,174 @@ describe("Capture glue", function()
 				assert.is_true(hides("CHAT_MSG_WHISPER", "SDX1:1:Scarlet Monk", "Forgot Shards", ME_GUID))
 			end)
 		end)
+
+		describe("a whisper the game flagged", function()
+			local uncensored
+
+			before_each(function()
+				world.censored, uncensored = {}, {}
+				_G.C_ChatInfo.IsChatLineCensored = function(id) return world.censored[id] end
+				_G.C_ChatInfo.UncensorChatLine = function(id)
+					uncensored[#uncensored + 1] = id
+					if world.revealed and world.revealed[id] then
+						world.lines[id] = world.revealed[id]
+					end
+				end
+			end)
+
+			local function hides(sender, guid, lineID)
+				for _, f in ipairs(filters) do
+					if f.event == "CHAT_MSG_WHISPER" then
+						return f.fn(nil, f.event, "", sender, "", "", "", "", 0, 0, "", 0, lineID, guid) == true
+					end
+				end
+			end
+
+			local function flagged(lineID, guid, sender)
+				fire("CHAT_MSG_WHISPER", "", sender or "Forgot Shards", "", "", "", "", 0, 0, "", 0, lineID, guid)
+			end
+
+			it("is hidden when it is the player's own and a name is being waited for", function()
+				world.target = MONK
+				boot()
+				drain("cast1", SECRET)
+				world.censored[7] = true
+				assert.is_true(hides("Forgot Shards", ME_GUID, 7))
+				assert.is_true(hides("Forgot Shards-Home", nil, 7))
+				assert.is_false(hides("Someone", "Player-1-OTHER", 7))
+				assert.is_false(hides(SECRET, SECRET, 7))
+				assert.is_false(hides("Forgot Shards", ME_GUID, 8))
+				world.censored[9] = SECRET
+				assert.is_false(hides("Forgot Shards", ME_GUID, 9))
+			end)
+
+			it("is left alone when no name is being waited for", function()
+				boot()
+				world.censored[7] = true
+				assert.is_false(hides("Forgot Shards", ME_GUID, 7))
+			end)
+
+			it("is left alone when chat history shows it is not SoulDex's", function()
+				world.target = MONK
+				boot()
+				drain("cast1", SECRET)
+				world.censored[7] = true
+				world.lines[7] = { text = "note to self", guid = ME_GUID }
+				assert.is_false(hides("Forgot Shards", ME_GUID, 7))
+			end)
+
+			it("names the soul from chat history, and stays hidden afterwards", function()
+				world.target = MONK
+				local ns = boot()
+				drain("cast1", SECRET)
+				local pend = pendOf(ns, sends[1])
+				world.censored[7] = true
+				world.lines[7] = { text = "SDX1:" .. tokenOf(sends[1]) .. ":Scarlet Monk", guid = ME_GUID }
+				flagged(7, ME_GUID)
+				assert.equal("named", pend.state)
+				assert.equal("Scarlet Monk", pend.name)
+				assert.equal(0, #uncensored)
+				assert.equal(0, ns.Capture.whispers.queue:count())
+				assert.is_true(hides("Forgot Shards", ME_GUID, 7))
+			end)
+
+			it("reveals the line to itself when history holds no text yet", function()
+				world.target = MONK
+				local ns = boot()
+				drain("cast1", SECRET)
+				local pend = pendOf(ns, sends[1])
+				world.censored[7] = true
+				world.revealed = { [7] = { text = "SDX1:" .. tokenOf(sends[1]) .. ":Scarlet Monk", guid = ME_GUID } }
+				flagged(7, ME_GUID)
+				assert.same({ 7 }, uncensored)
+				assert.equal("named", pend.state)
+				assert.equal("Scarlet Monk", pend.name)
+			end)
+
+			it("keeps the line to re-read when its text stays out of reach", function()
+				world.target = MONK
+				local ns = boot()
+				drain("cast1", SECRET)
+				local pend = pendOf(ns, sends[1])
+				world.censored[7] = true
+				flagged(7, ME_GUID)
+				assert.equal("waiting", pend.state)
+				assert.equal(7, ns.Capture.whispers.lines[1].id)
+				world.lines[7] = { text = "SDX1:" .. tokenOf(sends[1]) .. ":Scarlet Monk", guid = ME_GUID }
+				fire("PLAYER_REGEN_ENABLED")
+				flush()
+				assert.equal("named", pend.state)
+			end)
+
+			it("from someone else is never revealed or kept", function()
+				world.target = MONK
+				local ns = boot()
+				drain("cast1", SECRET)
+				world.censored[7] = true
+				flagged(7, "Player-1-OTHER", "Someone")
+				assert.equal(0, #uncensored)
+				assert.equal(0, #ns.Capture.whispers.lines)
+				assert.is_false(hides("Someone", "Player-1-OTHER", 7))
+			end)
+		end)
+
+		describe("asks close together", function()
+			local function wait(seconds)
+				for _ = 1, seconds do
+					world.clock = world.clock + 1
+					for _, ticker in ipairs(tickers) do
+						if not ticker.cancelled then
+							ticker.fn()
+						end
+					end
+				end
+			end
+
+			local function burst(ns)
+				for i = 1, 3 do
+					fire("PLAYER_TARGET_CHANGED")
+					drain("cast" .. i, SECRET)
+					fire("UNIT_SPELLCAST_CHANNEL_STOP", "player", "cast" .. i, 1120)
+					world.clock = world.clock + 1
+				end
+				return ns.Capture.whispers.queue
+			end
+
+			it("the third inside the window waits, then is sent while the target is the same", function()
+				world.target = MONK
+				local ns = boot()
+				local queue = burst(ns)
+				assert.equal(2, #sends)
+				assert.equal(3, queue:count())
+				wait(ns.Whisper.WINDOW - 4)
+				assert.equal(2, #sends)
+				wait(4)
+				assert.equal(3, #sends)
+				assert.equal(3, queue:count())
+			end)
+
+			it("the waiting one is dropped, unsent, when the target changes", function()
+				world.target = MONK
+				local ns = boot()
+				local queue = burst(ns)
+				fire("PLAYER_TARGET_CHANGED")
+				wait(ns.Whisper.WINDOW)
+				assert.equal(2, #sends)
+				assert.equal(2, queue:count())
+			end)
+
+			it("asks spaced past the window all go at once", function()
+				world.target = MONK
+				local ns = boot()
+				for i = 1, 3 do
+					fire("PLAYER_TARGET_CHANGED")
+					drain("cast" .. i, SECRET)
+					fire("UNIT_SPELLCAST_CHANNEL_STOP", "player", "cast" .. i, 1120)
+					world.clock = world.clock + ns.Whisper.WINDOW
+				end
+				assert.equal(3, #sends)
+			end)
+		end)
 	end)
 
 	describe("startup", function()

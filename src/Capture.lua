@@ -546,15 +546,30 @@ local function restoreTell(saved)
 	end
 end
 
-local function ownMarkerLine(msg, sender, guid)
-	if not plainString(msg) or not ns.Whisper.isMarker(msg) then
-		return false
-	end
+local function ownLine(sender, guid)
 	local myGuid = str(call(UnitGUID, "player"))
 	if myGuid and plainString(guid) and guid == myGuid then
 		return true
 	end
 	return isOwnName(sender)
+end
+
+local function ownMarkerLine(msg, sender, guid)
+	if not plainString(msg) or not ns.Whisper.isMarker(msg) then
+		return false
+	end
+	return ownLine(sender, guid)
+end
+
+local function ownFlaggedLine(sender, guid, lineID)
+	if not plainNumber(lineID) or not C_ChatInfo then
+		return false
+	end
+	local censored = call(C_ChatInfo.IsChatLineCensored, lineID)
+	if not readable(censored) or censored ~= true then
+		return false
+	end
+	return ownLine(sender, guid)
 end
 
 local function send(text)
@@ -1227,7 +1242,7 @@ function Capture.start(db, dex)
 
 	local Whisper = ns.Whisper
 	local queue = Whisper.newQueue()
-	local whispers = { queue = queue, lines = {} }
+	local whispers = { queue = queue, lines = {}, hidden = {}, sendTimes = {} }
 
 	local function settle(pend)
 		local guid = pend.shard
@@ -1351,6 +1366,57 @@ function Capture.start(db, dex)
 		whispers.lines = kept
 	end
 
+	local function readFlagged(lineID)
+		local function try(step)
+			local text = call(C_ChatInfo.GetChatLineText, lineID)
+			local guid = call(C_ChatInfo.GetChatLineSenderGUID, lineID)
+			log("wsp", "flagged whisper: " .. step, { line = lineID, text = ownText(text), guid = guid })
+			if plainString(text) and readable(guid) then
+				if Whisper.isMarker(text) then
+					accept(text, guid)
+				else
+					whispers.hidden[lineID] = nil
+				end
+				return true
+			end
+			return false
+		end
+		if try("history") then
+			return
+		end
+		call(C_ChatInfo.UncensorChatLine, lineID)
+		if not try("revealed") then
+			keepLine(lineID)
+		end
+	end
+
+	local function hidesFlagged(sender, guid, lineID)
+		if not ownFlaggedLine(sender, guid, lineID) then
+			return false
+		end
+		if not whispers.hidden[lineID] and queue:count() == 0 then
+			return false
+		end
+		local text = call(C_ChatInfo.GetChatLineText, lineID)
+		return not (plainString(text) and not Whisper.isMarker(text))
+	end
+
+	local function sendAsk(token)
+		local ok, lastTell = whisperSelf(Whisper.message(token))
+		if ok then
+			local times = whispers.sendTimes
+			times[#times + 1] = GetTime()
+			while #times > Whisper.BURST do
+				table.remove(times, 1)
+			end
+		end
+		return ok, lastTell
+	end
+
+	local function sendWait()
+		return Whisper.sendWait(whispers.sendTimes, GetTime())
+	end
+
 	local filtered = false
 	local blocked = false
 
@@ -1364,11 +1430,14 @@ function Capture.start(db, dex)
 			if pend.state == "waiting" and queue:get(pend.token) == pend then
 				state = state or Capture.askState()
 				local step = blocked and "fail" or Whisper.lateStep(pend.epoch, targetEpoch, state)
+				if step == "send" and sendWait() > 0 then
+					step = "wait"
+				end
 				if step ~= "wait" then
 					log("ask", "held ask: " .. step, { pend = pend.token, heldEpoch = pend.epoch, epoch = targetEpoch, state = state })
 				end
 				if step == "send" then
-					local ok, lastTell = whisperSelf(Whisper.message(pend.token))
+					local ok, lastTell = sendAsk(pend.token)
 					if ok then
 						pend.lastTell = lastTell
 					else
@@ -1392,6 +1461,7 @@ function Capture.start(db, dex)
 		local state = Capture.askState()
 		local noMacros = type(db.settings) == "table" and db.settings.noCastMacros == true
 		local later = not Whisper.shouldAsk(state, noMacros)
+		local paced = not later and sendWait() > 0
 		if later and not Whisper.shouldDefer(state, noMacros) then
 			state.noCastMacros = noMacros
 			log("ask", "not asked: guard says no", state)
@@ -1406,7 +1476,7 @@ function Capture.start(db, dex)
 		local details = Capture.readDetails("target")
 		local pend = { details = details, state = "waiting" }
 		local token = queue:add(pend, GetTime())
-		if later then
+		if later or paced then
 			for _, older in ipairs(held) do
 				if older.epoch == targetEpoch and older.shard == nil and older.state == "waiting" then
 					finish(older.token, nil)
@@ -1414,9 +1484,11 @@ function Capture.start(db, dex)
 			end
 			pend.epoch = targetEpoch
 			held[#held + 1] = pend
-			log("ask", "held until chat unlocks", { pend = token, epoch = targetEpoch, state = state })
+			log("ask", paced and "held: too soon after the last asks" or "held until chat unlocks", {
+				pend = token, epoch = targetEpoch, state = state, wait = paced and sendWait() or nil,
+			})
 		else
-			local ok, lastTell = whisperSelf(Whisper.message(token))
+			local ok, lastTell = sendAsk(token)
 			if not ok then
 				log("ask", "whisper could not be sent", { pend = token })
 				queue:remove(token)
@@ -1562,8 +1634,12 @@ function Capture.start(db, dex)
 	handlers.ADDON_ACTION_BLOCKED = actionBlocked
 	handlers.ADDON_ACTION_FORBIDDEN = actionBlocked
 
-	handlers.CHAT_MSG_WHISPER = function(text, _, _, _, _, _, _, _, _, _, lineID, guid)
-		if readable(text) and readable(guid) then
+	handlers.CHAT_MSG_WHISPER = function(text, sender, _, _, _, _, _, _, _, _, lineID, guid)
+		if queue:count() > 0 and not (plainString(text) and Whisper.isMarker(text))
+			and ownFlaggedLine(sender, guid, lineID) then
+			whispers.hidden[lineID] = true
+			readFlagged(lineID)
+		elseif readable(text) and readable(guid) then
 			accept(text, guid)
 		else
 			log("wsp", "whisper came in secret", { line = lineID, waiting = queue:count(), text = ownText(text), guid = guid })
@@ -1607,8 +1683,12 @@ function Capture.start(db, dex)
 		end
 	end)
 	local addFilter = Capture.chatFilterAdder()
-	local function hideOwnMarker(_, _, msg, sender, _, _, _, _, _, _, _, _, _, guid)
+	local function hideOwnMarker(_, _, msg, sender, _, _, _, _, _, _, _, _, lineID, guid)
 		local ok, hide = pcall(ownMarkerLine, msg, sender, guid)
+		if ok and hide then
+			return true
+		end
+		ok, hide = pcall(hidesFlagged, sender, guid, lineID)
 		return ok and hide or false
 	end
 	if addFilter then

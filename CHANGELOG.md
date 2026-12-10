@@ -15,6 +15,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - Black Book suggestions also come from your enemy lists in Spy, Naughty or Nice and Kill on Sight, if you run them. SoulDex only reads those lists, and nothing is posted without your click.
 - Friends tab: All, Mobs and PvP buttons rank the leaderboard by score, unique mobs or players claimed. Works with friends on older versions.
 - Two quick kills in a row no longer leave both shards unnamed: when the shards arrive together, each takes one of the two souls.
+- In dungeons and raids, draining several mobs within a few seconds could put a stray line in your chat and leave a shard unnamed. Fixed: the line no longer shows. A third mob drained within 10 seconds is named only if you keep it targeted; otherwise it is an Unknown soul.
 
 ## [1.10.1] - 2026-12-07
 

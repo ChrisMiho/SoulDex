@@ -7,6 +7,8 @@ Whisper.MARKER = "SDX1"
 Whisper.TIMEOUT = 60
 Whisper.CEILING = 600
 Whisper.MAX_NAME = 64
+Whisper.BURST = 2
+Whisper.WINDOW = 10
 
 local PREFIX = Whisper.MARKER .. ":"
 
@@ -158,6 +160,14 @@ function Whisper.lateStep(heldEpoch, epochNow, s)
 		return "wait"
 	end
 	return "send"
+end
+
+function Whisper.sendWait(times, now)
+	local oldest = times[#times - Whisper.BURST + 1]
+	if not oldest then
+		return 0
+	end
+	return math.max(0, oldest + Whisper.WINDOW - now)
 end
 
 local Queue = {}

@@ -339,6 +339,12 @@ its own.)
   target change or no target fails it. A recast on the same target replaces it, so a
   long fight ends in one whisper. The City of Dalaran probe showed `%t` still names a
   dead target right at `ENCOUNTER_END`, but not 1 s later.
+- **Pacing** (`Whisper.sendWait`, `BURST` 2, `WINDOW` 10 s): the game flags
+  ("censors") self-whispers sent in a burst. On build 71346 three sent within 3.3 s had
+  the third flagged, while pairs 1.3 s apart went through; the real threshold is
+  unknown, so the numbers are a guess with margin. An ask that would be the third
+  inside 10 s is held like a chat-locked one and sent when the window has passed, if
+  the target is still the same; a target change fails it (Unknown soul).
 - **Reply:** counts only if its token is pending, the sender GUID is the player's own
   and the name is plain (no `|`, `:`, braces, newline, `%t`, not empty or overlong).
   Raid markers come back as text (`{rt8}Mana Phantom`, or `{skull}`): every `{...}` and
@@ -355,6 +361,19 @@ its own.)
   `ChatFrame_AddMessageEventFilter`) hide `SDX1:` lines to and from the player for the
   session. No filter API, no whisper. A line whose text is secret can't be checked and
   may show; chat addons that read whispers themselves may show them too.
+- **Flagged whispers:** a whisper the game flagged (`C_ChatInfo.IsChatLineCensored`
+  on the line ID, arg 11) reaches `CHAT_MSG_WHISPER` without the marker text, and the
+  chat frame shows "message hidden, Show Message"; revealed, it is redrawn from chat
+  history with a `[Report]` link, past every filter. So a flagged line from the player
+  (own GUID or own name) is hidden while an ask is waiting, or once the handler has
+  marked its line ID (the handler may finish the ask before a chat frame's filter
+  runs). Its text is read from chat history (`GetChatLineText`); if that holds nothing
+  yet, SoulDex calls `C_ChatInfo.UncensorChatLine` on its own line and reads again,
+  then keeps the line ID for the usual re-read. History text that is plain and not a
+  marker means the line was the player's own note to self: it is shown. A flagged
+  line from anyone else is never touched. What the flagged event really carries is
+  inferred from one log and from how WIM handles such lines; the `flagged whisper:`
+  log lines record it.
 - **Safety net:** `ADDON_ACTION_BLOCKED` / `ADDON_ACTION_FORBIDDEN` with arg 1 =
   `SoulDex` (arg 2 can read `UNKNOWN()`, so it isn't checked) stops whispers for the
   session, fails every waiting one, and prints one line.
