@@ -5,17 +5,17 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-- The Black Book shows BOUNTY HUNTERS, a ranking of who has claimed the most bounties, until you click a bounty; click it again to go back.
-- The Black Book has one Post button. A typed name posts at once; with the name box empty it offers your target and asks first ("Post <name>? Click again").
-- Soul Shards kept in the bank keep their names for as long as they stay there. Before, a shard left in the bank for a month, or behind a few hundred used shards, went back to a plain "Soul Shard". Open the bank once after updating so SoulDex sees what is in it.
-- The Black Book: a bounty board you share with the warlocks on your Friends list. Post an enemy player by name, from your target, or from the list of players who killed you; whoever claims that soul with a Soul Shard claims the bounty, and everyone sees who took it. It is on the Friends tab (the Black Book button) and under `/souldex bounty`. Players with a bounty say so on their tooltip. Friends on older versions are not affected.
-- Claiming a bounty is now a moment of its own: a blood-red "BOUNTY CLAIMED" popup with its own arrival (lights, a seal stamped on your rank emblem, a double shockwave, falling embers) and a horn, whatever your rank and Arrival setting. The poster gets "YOUR BOUNTY CLAIMED" when someone else takes the soul. `/souldex test bounty` or the Look tab's Test bounty button shows a sample.
-- A player's trophy card shows more when the game lets SoulDex see it: their honour rank and title, their guild rank, male or female, and how many killing blows you landed on them.
-- SoulDex now knows who killed you, when the game's own death recap names a player it has seen. A claimed player's card counts it ("Killed you ×2"), and the Black Book suggests your killers whether or not you have their soul yet.
-- Black Book suggestions also come from your enemy lists in Spy, Naughty or Nice and Kill on Sight, if you run them. SoulDex only reads those lists, and nothing is posted without your click.
-- Friends tab: All, Mobs and PvP buttons rank the leaderboard by score, unique mobs or players claimed. Works with friends on older versions.
-- Two quick kills in a row no longer leave both shards unnamed: when the shards arrive together, each takes one of the two souls.
-- In dungeons and raids, draining several mobs within a few seconds could put a stray line in your chat and leave a shard unnamed. Fixed: the line no longer shows. A third mob drained within 10 seconds is named only if you keep it targeted; otherwise it is an Unknown soul.
+## [1.11.0] - 2026-12-09
+
+- The Black Book: a bounty board you share with the warlocks on your Friends list. Post an enemy player by name or from your target; whoever claims that soul with a Soul Shard claims the bounty, and everyone sees who took it. It is on the Friends tab and under `/souldex bounty`.
+- Claiming a bounty has its own blood-red "BOUNTY CLAIMED" popup and horn. `/souldex test bounty` shows a sample.
+- The Black Book suggests the players who killed you and your enemy lists in Spy, Naughty or Nice and Kill on Sight. Nothing is posted without your click.
+- It also ranks who has claimed the most bounties (BOUNTY HUNTERS).
+- A player's trophy card shows more when the game lets SoulDex see it: honour rank, title, guild rank, killing blows and "Killed you".
+- Friends tab: All, Mobs and PvP buttons rank the leaderboard by score, unique mobs or players claimed.
+- Soul Shards kept in the bank keep their names for as long as they stay there. Open the bank once after updating.
+- Fixed: in dungeons and raids, draining several mobs within a few seconds could put a stray line in your chat and leave a shard unnamed. A third mob drained within 10 seconds is named only if you keep it targeted; otherwise it is an Unknown soul.
+- Fixed: two quick kills in a row no longer leave both shards unnamed.
 
 ## [1.10.1] - 2026-12-07
 
