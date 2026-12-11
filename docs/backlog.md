@@ -54,6 +54,15 @@ creatures, give an Unknown soul.
 | G | Localised raid lists (Questie ships localised names). | 2 | A data job, no probe. |
 | H | `UnitIsUnit("target", "boss1")` says the target is the encounter's boss without a name; with B and one boss unit present, that names it without keeping it targeted. | 1 | Boss units exist in this client's instances and the comparison is readable mid-encounter. |
 | I | A small boss table: per instance, each encounter's ID and name, the boss it stands for, and its subzone. Encounters such as "The Four Horsemen" are marked "no single boss", never named. | 1, and a Dungeons list | Filled from logged encounters, never from memory: a wrong row is a wrong name. |
+| J | The game's own damage meter (`C_DamageMeter`, what Details reads on this client). Its "enemy damage taken" view lists each enemy of a fight (name, creature ID) and who hit it with which spell; the player's "damage done" view lists each spell and whom it hit. Secret during combat, read after it. | 1, 3, 4 | Unprobed: the enemy's name or creature ID must be readable after combat inside an instance. Names a fight's drained creatures, not the shard's: two different creatures drained in one fight name nothing. The claim would be named late, when combat ends. |
+
+**Probing J.** `/sdprobe meter` reads both views now; the probe also reads them when
+combat ends and 1, 3 and 6 s later (`meter(regen+N)` lines). Drain one creature to death
+in the open world, then trash and a boss in a dungeon, `/reload`, and read the log. A
+`SOULSPELL` line is Drain Soul or Shadowburn. What decides J: on the `enemyTaken source`
+lines, are `name` and `sourceCreatureID` readable in the instance, at which delay, and
+does a `SOULSPELL` line under that enemy name the player? On the `myDamage` lines, does
+the `SOULSPELL` line carry the enemy's name?
 
 Order: probe a dungeon boss (decides B, C, H together), build table I from what the log
 records, then B and H.

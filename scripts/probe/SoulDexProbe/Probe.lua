@@ -3,7 +3,7 @@
 -- (written to SavedVariables on /reload or logout). Every read is protected.
 local PREFIX = "|cff9482c9SoulDexProbe|r "
 local SHARD = 6265
-local MAX_LINES = 1500
+local MAX_LINES = 3000
 
 SoulDexProbeLog = SoulDexProbeLog or {}
 
@@ -300,6 +300,8 @@ local WINDOW_EVENTS = {
 	PLAYER_INTERACTION_MANAGER_FRAME_SHOW = true, PLAYER_INTERACTION_MANAGER_FRAME_HIDE = true,
 }
 
+local meterProbe
+
 local frame = CreateFrame("Frame")
 for _, ev in ipairs(SPELL_EVENTS) do
 	local ok, err = pcall(frame.RegisterUnitEvent, frame, ev, "player")
@@ -350,6 +352,14 @@ frame:SetScript("OnEvent", function(_, event, ...)
 				C_Timer.After(1, function() askTarget(event .. "+1") end)
 				C_Timer.After(3, function() askTarget(event .. "+3") end)
 			end
+		elseif event == "PLAYER_REGEN_ENABLED" then
+			-- The game's own damage meter keeps secrets for a while after combat: read it
+			-- now and at three delays.
+			log(event .. " | " .. unitLine("target"))
+			meterProbe("regen+0")
+			for _, delay in ipairs({ 1, 3, 6 }) do
+				C_Timer.After(delay, function() meterProbe("regen+" .. delay) end)
+			end
 		elseif event == "PLAYER_DEAD" then
 			-- The recap can lag behind the death: read it now and at the delays SoulDex uses.
 			log(event .. " " .. argsLine(...) .. " | " .. pvpLine("target"), true)
@@ -399,6 +409,105 @@ local function fieldsOf(tbl)
 	if not ok then parts[#parts + 1] = "<pairs error>" end
 	table.sort(parts)
 	return "{" .. table.concat(parts, " ") .. "}"
+end
+
+-- Meter probe: the game's own damage meter (C_DamageMeter, what Details reads here).
+-- Does it name the creatures hit by Drain Soul or Shadowburn, and when is that readable?
+-- Two views of the current fight: "enemy damage taken" (each enemy, then who hit it with
+-- what) and the player's own "damage done" (each spell, then whom it hit).
+local METER_SPELLS = { [1120] = true, [17877] = true }
+local MAX_SOURCES, MAX_SPELLS = 8, 10
+
+local function deepFields(tbl)
+	local out = fieldsOf(tbl)
+	if isSecret(tbl) or type(tbl) ~= "table" then return out end
+	pcall(function()
+		for k, v in pairs(tbl) do
+			if not isSecret(v) and type(v) == "table" and k ~= "combatSources" and k ~= "combatSpells" then
+				out = out .. " " .. s(k) .. "=" .. fieldsOf(v)
+				for k2, v2 in pairs(v) do
+					if not isSecret(v2) and type(v2) == "table" then
+						out = out .. " " .. s(k) .. "." .. s(k2) .. "=" .. fieldsOf(v2)
+					end
+				end
+			end
+		end
+	end)
+	return out
+end
+
+local function meterSpells(tag, label, sessionType, meterType, source, onlyMine)
+	local guid, creatureID
+	pcall(function() guid, creatureID = source.sourceGUID, source.sourceCreatureID end)
+	local ok, detail = pcall(C_DamageMeter.GetCombatSessionSourceFromType, sessionType, meterType, guid, creatureID)
+	if not ok or isSecret(detail) or type(detail) ~= "table" then
+		log("meter(" .. tag .. ") " .. label .. " spells=" .. s(detail))
+		return
+	end
+	local spells = detail.combatSpells
+	if isSecret(spells) or type(spells) ~= "table" then
+		log("meter(" .. tag .. ") " .. label .. " detail=" .. deepFields(detail) .. " combatSpells=" .. s(spells))
+		return
+	end
+	local shown = 0
+	for i = 1, #spells do
+		local spell = spells[i]
+		local id
+		pcall(function() id = spell.spellID end)
+		local mine = not isSecret(id) and METER_SPELLS[id]
+		if mine or (not onlyMine and shown < MAX_SPELLS) or (isSecret(id) and shown < MAX_SPELLS) then
+			shown = shown + 1
+			log("meter(" .. tag .. ") " .. label .. " spell" .. i .. (mine and " SOULSPELL " or " ") .. deepFields(spell))
+		end
+	end
+	log("meter(" .. tag .. ") " .. label .. " spells=" .. #spells .. " logged=" .. shown)
+end
+
+local function meterView(tag, viewName, sessionType, meterType, localOnly)
+	local ok, session = pcall(C_DamageMeter.GetCombatSessionFromType, sessionType, meterType)
+	if not ok or isSecret(session) or type(session) ~= "table" then
+		log("meter(" .. tag .. ") " .. viewName .. " session=" .. s(session))
+		return
+	end
+	local sources = session.combatSources
+	if isSecret(sources) or type(sources) ~= "table" then
+		log("meter(" .. tag .. ") " .. viewName .. " session=" .. fieldsOf(session) .. " combatSources=" .. s(sources))
+		return
+	end
+	log("meter(" .. tag .. ") " .. viewName .. " session=" .. fieldsOf(session) .. " sources=" .. #sources)
+	local shown = 0
+	for i = 1, #sources do
+		local source = sources[i]
+		local isLocal
+		pcall(function() isLocal = source.isLocalPlayer end)
+		local wanted = not localOnly or isSecret(isLocal) or isLocal
+		if wanted and shown < MAX_SOURCES then
+			shown = shown + 1
+			local label = viewName .. " source" .. i
+			log("meter(" .. tag .. ") " .. label .. " " .. deepFields(source))
+			meterSpells(tag, label, sessionType, meterType, source, not localOnly)
+		end
+	end
+end
+
+meterProbe = function(tag)
+	if type(C_DamageMeter) ~= "table" then
+		log("meter(" .. tag .. "): C_DamageMeter=" .. type(C_DamageMeter), true)
+		return
+	end
+	local types, sessions = Enum and Enum.DamageMeterType, Enum and Enum.DamageMeterSessionType
+	if type(types) ~= "table" or type(sessions) ~= "table" then
+		log("meter(" .. tag .. "): enums missing " .. type(types) .. " " .. type(sessions), true)
+		return
+	end
+	log("meter(" .. tag .. "): " .. try("available", C_DamageMeter.IsDamageMeterAvailable) .. " "
+		.. try("sessions", function() return #C_DamageMeter.GetAvailableCombatSessions() end) .. " "
+		.. try("instance", GetInstanceInfo) .. " | " .. restrictionLine(), tag == "manual")
+	local ok, err = pcall(function()
+		meterView(tag, "enemyTaken", sessions.Current, types.EnemyDamageTaken, false)
+		meterView(tag, "myDamage", sessions.Current, types.DamageDone, true)
+	end)
+	if not ok then log("meter(" .. tag .. ") error: " .. s(err), true) end
 end
 
 local lastHover = 0
@@ -461,6 +570,9 @@ SlashCmdList["SOULDEXPROBE"] = function(msg)
 		log(pvpLine("mouseover"), true)
 		log(pvpLine("player"), true)
 		log(recapLine("manual"), true)
+	elseif msg == "meter" then
+		-- The game's damage meter for the current (or last) fight, read right now.
+		meterProbe("manual")
 	elseif msg == "recap" then
 		log(recapLine("manual"), true)
 	elseif msg == "target" then
