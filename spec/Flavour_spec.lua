@@ -82,34 +82,60 @@ describe("Flavour", function()
 	end)
 
 	describe("announce", function()
-		it("adds one tail after the news, the same tail each time", function()
-			local line = Flavour.announce("SoulDex: reached the rank of Reaper!")
-			assert.equal(1, line:find("SoulDex: reached the rank of Reaper! ", 1, true))
-			local tail = line:sub(#"SoulDex: reached the rank of Reaper! " + 1)
-			local known = false
-			for _, t in ipairs(Flavour.GUILD_TAILS) do
-				known = known or t == tail
+		local function tailOf(kind, line, head)
+			assert.equal(1, line:find(head .. " ", 1, true))
+			local tail = line:sub(#head + 2)
+			for _, t in ipairs(Flavour.GUILD_TAILS[kind]) do
+				if t == tail then
+					return tail
+				end
 			end
-			assert.is_true(known)
-			assert.equal(line, Flavour.announce("SoulDex: reached the rank of Reaper!"))
+			return nil
+		end
+
+		it("reads tag, title, news, then one tail of its kind, the same each time", function()
+			local line = Flavour.announce("Players", "Menace", "25 player souls claimed")
+			assert.truthy(tailOf("Players", line, "[SoulDex] Menace: 25 player souls claimed."))
+			assert.equal(line, Flavour.announce("Players", "Menace", "25 player souls claimed"))
+			local rank = Flavour.announce("Rank", "Rank 5 of 8", "Reaper")
+			assert.truthy(tailOf("Rank", rank, "[SoulDex] Rank 5 of 8: Reaper."))
+		end)
+
+		it("has tails for every kind of news, each a full sentence", function()
+			for _, kind in ipairs({ "Mobs", "Players", "Mastery", "Dungeons", "Raids", "Rank" }) do
+				local tails = Flavour.GUILD_TAILS[kind]
+				assert.is_true(#tails >= 4, kind)
+				for _, t in ipairs(tails) do
+					assert.truthy(t:find("^%u.*[%.\"]$"), t)
+					assert.is_nil(t:find("!", 1, true), t)
+				end
+			end
 		end)
 
 		it("uses more than one tail across messages", function()
 			local seen, count = {}, 0
 			for n = 1, 20 do
-				local line = Flavour.announce("SoulDex: Collector (" .. n * 100 .. " unique mobs)!")
-				if not seen[line] then
-					seen[line], count = true, count + 1
+				local news = n * 100 .. " different souls claimed"
+				local line = Flavour.announce("Mobs", "Collector", news)
+				local tail = tailOf("Mobs", line, "[SoulDex] Collector: " .. news .. ".")
+				assert.truthy(tail)
+				if not seen[tail] then
+					seen[tail], count = true, count + 1
 				end
 			end
 			assert.is_true(count >= 3)
 		end)
 
-		it("leaves nothing, empty text and a message too long for guild chat alone", function()
-			assert.is_nil(Flavour.announce(nil))
-			assert.equal("", Flavour.announce(""))
-			local long = string.rep("x", 250)
-			assert.equal(long, Flavour.announce(long))
+		it("leaves the tail off news of no known kind or too long for guild chat", function()
+			assert.equal("[SoulDex] Big one.", Flavour.announce(nil, nil, "Big one"))
+			assert.equal("[SoulDex] Big one.", Flavour.announce("Other", "", "Big one"))
+			local long = string.rep("x", 240)
+			assert.equal("[SoulDex] " .. long .. ".", Flavour.announce("Mobs", nil, long))
+		end)
+
+		it("says nothing without news", function()
+			assert.is_nil(Flavour.announce("Mobs", "Title", nil))
+			assert.is_nil(Flavour.announce("Mobs", "Title", ""))
 		end)
 	end)
 end)

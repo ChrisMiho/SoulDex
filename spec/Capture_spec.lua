@@ -1098,8 +1098,7 @@ describe("Capture glue", function()
 			putShard(1, "A")
 			fire("BAG_UPDATE_DELAYED")
 			flush()
-			assert.same({ "GUILD:" .. ns.Flavour.announce("SoulDex: Big one!") }, sentChat)
-			assert.truthy(sentChat[1]:find("SoulDex: Big one! ", 1, true))
+			assert.same({ "GUILD:[SoulDex] Big one." }, sentChat)
 			assert.equal(1, hooked)
 			_G.C_ChatInfo = nil
 			world.clock = 110
@@ -1212,8 +1211,8 @@ describe("Capture glue", function()
 				}
 				local ns = bootRanks({ popup = false, sound = false, announce = true })
 				catchHogger("cast1", 1, "A")
-				assert.same({ "GUILD:" .. ns.Flavour.announce("SoulDex: reached the rank of Reaper!") }, sentChat)
-				assert.truthy(sentChat[1]:find("SoulDex: reached the rank of Reaper! ", 1, true))
+				assert.same({ "GUILD:" .. ns.Flavour.announce("Rank", "Rank 2 of 3", "Reaper") }, sentChat)
+				assert.truthy(sentChat[1]:find("[SoulDex] Rank 2 of 3: Reaper. ", 1, true))
 			end)
 
 			it("stays out of guild chat when announcements are off", function()
@@ -1240,7 +1239,7 @@ describe("Capture glue", function()
 				db.settings = db.settings or { popup = false, sound = false, announce = true }
 				local ns = boot(db)
 				ns.Milestones.check = function() return { { text = "Completed Molten Core", announce = true } } end
-				ns.Flavour.announce = function(text) return text end
+				ns.Flavour.announce = function(_, _, news) return "SoulDex: " .. news .. "!" end
 				return ns, db
 			end
 

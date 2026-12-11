@@ -5,6 +5,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Guild announcements read better: the milestone's name, what you did, and a closing line that fits the news instead of a generic one.
+
 ## [1.11.0] - 2026-12-09
 
 - The Black Book: a bounty board you share with the warlocks on your Friends list. Post an enemy player by name or from your target; whoever claims that soul with a Soul Shard claims the bounty, and everyone sees who took it. It is on the Friends tab and under `/souldex bounty`.

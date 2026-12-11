@@ -355,8 +355,10 @@ Fully restart the game first: `art/fx/seal.tga` is a new file.
 ## Guild announcements
 
 - Earning an announced milestone in a guild prints "Milestone earned: ..." and one guild
-  line: the news, then one warlock line; the same milestone always gets the same line.
-  Rank-ups below Reaper are not announced.
+  line such as "[SoulDex] Menace: 25 player souls claimed." followed by one warlock line
+  that fits the news (a player line for players, a raid line for a raid); the same
+  milestone always gets the same line. A rank-up from Reaper on reads "[SoulDex] Rank 5
+  of 8: Reaper." and its own line; rank-ups below Reaper are not announced.
 - `/console addonChatRestrictionsForced 1`, earn an announced milestone (or complete a
   raid in a boss fight): only the chat line. `/console addonChatRestrictionsForced 0` (or
   the boss dies): the guild line appears once. Held across a `/reload`: still goes out

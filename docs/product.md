@@ -634,9 +634,22 @@ rank-up popup, and from Reaper (rank 5, 2,500 points) on is announced to the gui
 
 ## Guild announcements
 
-On by default, only in a guild, for: unique-mob milestones from 100, unique-player
-milestones from 25, raids completed, Raid Reaper, and ranks from Reaper up. Each reads
-"SoulDex: <news>!" and ends with a short line in the warlock's voice. During a boss
+On by default, only in a guild, for: unique-mob and mastery milestones from 100,
+unique-player milestones from 25, Dungeon Master, raids completed, Raid Reaper, and ranks
+from Reaper up. Each is one line: the tag, the milestone's name, what was done, then a
+short line in the warlock's voice about that kind of news.
+
+| News | Line |
+|------|------|
+| Unique mobs | "[SoulDex] A Hundred Voices: 100 different souls claimed. <tail>" |
+| Unique players | "[SoulDex] Menace: 25 player souls claimed. <tail>" |
+| Mastery | "[SoulDex] Constellation: 100 mastery stars earned. <tail>" |
+| Dungeon Master | "[SoulDex] Dungeon Master: every boss in every dungeon claimed. <tail>" |
+| A raid | "[SoulDex] Molten Core Drained: every soul inside claimed. <tail>" |
+| Raid Reaper | "[SoulDex] Raid Reaper: every raid drained. <tail>" |
+| Rank | "[SoulDex] Rank 5 of 8: Reaper. <tail>" |
+
+During a boss
 encounter or chat lockdown they wait and go out once it ends (for up to an hour, at most
 10 held, kept over a reload). New raid bosses and small milestones are never announced.
 

@@ -400,7 +400,10 @@ preload that the game failed to stop would sound a horn at every login.
 the player isn't (yet) in a guild, survive a reload, expire after an hour, are capped at
 10, and are dropped when announcements are switched off. They go out on
 `ADDON_RESTRICTION_STATE_CHANGED`, `ENCOUNTER_END`, leaving combat or the next login.
-A tail from `Flavour.announce` is added unless the whole would pass 255 bytes.
+`Flavour.announce(kind, title, news)` builds the line; `kind` is the milestone's group
+(or `"Rank"`) and picks the pool of tails, and `news` is the milestone's `news`, a
+sentence written for guild chat next to the shorter `text` the list shows. The tail is
+left off when the kind has no pool or the whole would pass 255 bytes.
 
 ## PvP fights (`Fights`, `FightWatch`)
 

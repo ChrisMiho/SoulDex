@@ -33,11 +33,16 @@ a fel-green edge.
   still sealed: 8 bosses wait inside. Every soul you claim here is kept."
 - **Flavour lines** on mob cards are short and silly, built from templates ("A Wolf of
   Elwynn. Bites first, howls later."). Fixed per mob. Players get none.
-- **Guild tails** follow every guild announcement, picked by the message so the same
-  news always reads the same: "They always look so surprised.", "They never learn.",
-  "The shards keep coming.", "A shard for every one of them.", "Soul Shards don't farm
-  themselves.", "The bags grow heavier.", "Somewhere, a demon is taking notes.", "No soul
-  goes to waste."
+- **Guild announcements** read "[SoulDex] <name>: <what was done>. <tail>": a plain
+  statement, no exclamation marks, no brackets around the goal. They are never in the
+  first person: the line is sent under the player's name, so it must not put words in
+  their mouth.
+- **Guild tails** end every guild announcement: one dry, dark sentence about that kind
+  of news, never a generic one. Each kind (mobs, players, mastery, dungeons, raids,
+  rank) has its own four to six in `Flavour.GUILD_TAILS`, picked by the message so the
+  same news always reads the same. Players: "They all respawned. Their souls did not."
+  Mobs: "The bag whispers at night now." Mastery: "Practice makes permanent." Raids:
+  "Nothing left in there but echoes." Rank: "The imp has stopped talking back."
 - **Rank names** (score from): Initiate 0, Acolyte 50, Soul Thief 250, Shardbinder
   1,000, Reaper 2,500, Soul Harvester 5,000, Soul Tyrant 10,000, Lord of Souls 25,000.
 - **Milestone names.** Unique mobs: 10 First Harvest, 50 Soul Collector, 100 A Hundred

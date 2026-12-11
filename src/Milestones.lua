@@ -42,30 +42,33 @@ Milestones.SET = 2
 local function definitions(dex)
 	local defs = {}
 	local group
-	local function add(id, title, text, announce, progress, goal)
+	local function add(id, title, text, announce, progress, goal, news)
 		defs[#defs + 1] = {
 			id = id, title = title, text = text, announce = announce, progress = progress, goal = goal,
-			group = group,
+			group = group, news = news,
 		}
 	end
 	group = "Mobs"
 
 	local mobs = dex:uniqueMobs()
 	for _, n in ipairs(MOB_STEPS) do
-		add("mobs_" .. n, MOB_TITLES[n], n .. " unique mobs", n >= MOB_ANNOUNCE_FROM, mobs, n)
+		add("mobs_" .. n, MOB_TITLES[n], n .. " unique mobs", n >= MOB_ANNOUNCE_FROM, mobs, n,
+			n .. " different souls claimed")
 	end
 
 	group = "Players"
 	local players = dex:uniquePlayers()
 	for _, n in ipairs(PLAYER_STEPS) do
 		local text = n == 1 and "First player soul" or (n .. " player souls")
-		add("players_" .. n, PLAYER_TITLES[n], text, n >= PLAYER_ANNOUNCE_FROM, players, n)
+		add("players_" .. n, PLAYER_TITLES[n], text, n >= PLAYER_ANNOUNCE_FROM, players, n,
+			n .. " player souls claimed")
 	end
 
 	group = "Mastery"
 	local stars = dex:masteryStars()
 	for _, n in ipairs(MASTERY_STEPS) do
-		add("mastery_" .. n, MASTERY_TITLES[n], n .. " mastery stars", n >= MASTERY_ANNOUNCE_FROM, stars, n)
+		add("mastery_" .. n, MASTERY_TITLES[n], n .. " mastery stars", n >= MASTERY_ANNOUNCE_FROM, stars, n,
+			n .. " mastery stars earned")
 	end
 
 	if ns.Dungeons then
@@ -78,16 +81,19 @@ local function definitions(dex)
 				done = done + 1
 			end
 		end
-		add("dungeons_all", "Dungeon Master", "every dungeon conquered", true, done, #dungeons)
+		add("dungeons_all", "Dungeon Master", "every dungeon conquered", true, done, #dungeons,
+			"every boss in every dungeon claimed")
 	end
 
 	group = "Raids"
 	local raids = ns.Raids.completable()
 	for _, raid in ipairs(raids) do
 		local caught, total = dex:raidProgress(raid.instanceID)
-		add("raid_" .. raid.key, raid.name .. " Drained", "every soul", true, caught, total)
+		add("raid_" .. raid.key, raid.name .. " Drained", "every soul", true, caught, total,
+			"every soul inside claimed")
 	end
-	add("raids_all", "Raid Reaper", "every raid drained", true, dex:raidsCompleted(), #raids)
+	add("raids_all", "Raid Reaper", "every raid drained", true, dex:raidsCompleted(), #raids,
+		"every raid drained")
 	return defs
 end
 
@@ -141,7 +147,10 @@ function Milestones.check(dex, now)
 	for _, def in ipairs(definitions(dex)) do
 		if not earned[def.id] and reached(def) then
 			earned[def.id] = now
-			newly[#newly + 1] = { id = def.id, title = def.title, text = def.text, announce = def.announce }
+			newly[#newly + 1] = {
+				id = def.id, title = def.title, text = def.text, announce = def.announce,
+				group = def.group, news = def.news,
+			}
 		end
 	end
 	return newly

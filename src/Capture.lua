@@ -623,7 +623,7 @@ local function milestones(db, dex)
 			local label = ns.Milestones.label(m)
 			ns.Print("Milestone earned: " .. label)
 			if m.announce and settings.announce then
-				announce(db, ns.Flavour.announce("SoulDex: " .. label .. "!"))
+				announce(db, ns.Flavour.announce(m.group, m.title, m.news or m.text))
 			end
 		end)
 	end
@@ -679,7 +679,7 @@ local function rankUp(db, rank)
 	local place = " (rank " .. rank.index .. " of " .. rank.count .. ")."
 	ns.Print("Rank up: you are now |cff9dff3a" .. rank.name .. "|r" .. place)
 	if db.settings.announce and rank.index >= ns.Ranks.ANNOUNCE_FROM then
-		announce(db, ns.Flavour.announce("SoulDex: reached the rank of " .. rank.name .. "!"))
+		announce(db, ns.Flavour.announce("Rank", "Rank " .. rank.index .. " of " .. rank.count, rank.name))
 	end
 end
 

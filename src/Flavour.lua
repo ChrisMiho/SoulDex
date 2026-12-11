@@ -230,22 +230,61 @@ function Flavour.line(name, creatureType, family, zone)
 end
 
 local GUILD_TAILS = {
-	"They always look so surprised.",
-	"They never learn.",
-	"The shards keep coming.",
-	"A shard for every one of them.",
-	"Soul Shards don't farm themselves.",
-	"The bags grow heavier.",
-	"Somewhere, a demon is taking notes.",
-	"No soul goes to waste.",
+	Mobs = {
+		"The bag whispers at night now.",
+		"No two of them screamed alike.",
+		"The wilds are a little quieter.",
+		"There is always room for one more.",
+		"Every one of them is still in there.",
+	},
+	Players = {
+		"Each one thought they'd get away.",
+		"They all respawned. Their souls did not.",
+		"None of them were asked.",
+		"The begging stops when the shard closes.",
+		"They can keep the gear.",
+		"Somewhere, a graveyard is busy.",
+	},
+	Mastery = {
+		"Practice makes permanent.",
+		"Some souls are worth taking twice.",
+		"The same souls, again and again, until it is art.",
+		"They stopped being surprised. That is mastery.",
+		"Repetition is its own dark ritual.",
+	},
+	Dungeons = {
+		"The dungeons are just buildings now.",
+		"Nothing down there is left to bargain with.",
+		"Every hall emptied, every master bottled.",
+		"The party came for loot. The souls left with the warlock.",
+	},
+	Raids = {
+		"Nothing left in there but echoes.",
+		"The loot was never the point.",
+		"Even the bosses fit in a shard.",
+		"The raid came for loot. The souls left with the warlock.",
+		"Its masters serve a smaller room now.",
+	},
+	Rank = {
+		"The demons have started saying \"sir\".",
+		"The Twisting Nether knows the name.",
+		"Power, paid for with other people's souls.",
+		"The imp has stopped talking back.",
+		"Every step up is built on the ones below.",
+	},
 }
 Flavour.GUILD_TAILS = GUILD_TAILS
 
-function Flavour.announce(text)
-	if type(text) ~= "string" or text == "" then
+function Flavour.announce(kind, title, news)
+	if type(news) ~= "string" or news == "" then
+		return nil
+	end
+	local text = "[SoulDex] " .. (present(title) and (title .. ": ") or "") .. news .. "."
+	local tails = GUILD_TAILS[kind]
+	if not tails then
 		return text
 	end
-	local line = text .. " " .. GUILD_TAILS[hash(text) % #GUILD_TAILS + 1]
+	local line = text .. " " .. tails[hash(text) % #tails + 1]
 	if #line > 255 then
 		return text
 	end
