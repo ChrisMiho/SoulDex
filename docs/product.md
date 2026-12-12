@@ -407,7 +407,7 @@ never under a friend's name or behind a card.
   up to 40 characters. Names are kept without a realm, in one spelling ("stabby-Realm"
   is "Stabby").
 - **Posting.** Nothing is posted unless you click or type the command:
-  - type a name in the name box ("Name, or your target") and press Enter
+  - type a name in the name box ("Name or target") and press Enter
     or **Post**, or `/souldex bounty <name>`. A typed name posts at once, with no
     question;
   - with the name box empty, **Post** takes your current target if it is an enemy

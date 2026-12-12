@@ -202,7 +202,7 @@ function V.nameHint(target)
 	if type(target) == "string" and target ~= "" then
 		return "Post " .. target .. "? Click again"
 	end
-	return "Name, or your target"
+	return "Name or target"
 end
 
 local function newestFirst(a, b)

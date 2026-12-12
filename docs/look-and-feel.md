@@ -125,7 +125,7 @@ posting, one player, or one claim's story.
     the claimer on the right in `MUTED`, "you" in `ACCENT`), a 6 px gap, "BOUNTIES YOU
     CLAIMED" with N, the rows ("for <poster>" in `MUTED`).
 - **Right, Wanted, nothing selected (the add panel):** the header "ADD A BOUNTY"; the
-  name box (hint "Name, or your target") with **Post** (38 px) beside it;
+  name box (hint "Name or target") with **Post** (38 px) beside it;
   the **Reason (optional)** box at full width under it (the boxes 16 px high, 4 px in from
   each side, in the Friends add box's colours `PANE_BG` and `DIVIDER`); then a list that
   scrolls: "Whoever takes their soul with a Soul Shard claims the bounty." in `MUTED`,
