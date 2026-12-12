@@ -35,6 +35,13 @@ jobs:
         with:
           fetch-depth: 0 # full history, for the changelog
 
+      # The packager publishes CHANGELOG.md whole. On a full release nothing is
+      # listed under "## [Unreleased]", so the heading is taken out of this
+      # checkout's copy (the repository keeps it). An alpha or beta has lines
+      # there and is left as it is.
+      - name: Leave an empty Unreleased heading out of the published changelog
+        run: scripts/trim-changelog.sh CHANGELOG.md
+
       # The zip and its CurseForge display name are always
       # SoulDex-v<version>-forever.zip; scripts/build.sh uses the same name.
       # Exactly one of the next two steps runs.
