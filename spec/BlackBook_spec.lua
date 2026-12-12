@@ -118,8 +118,81 @@ describe("BlackBook", function()
 		end)
 
 		it("keeps the class a bounty was posted with", function()
-			assert.equal("ROGUE", B.post(book, "Fel", "Stabby", T, nil, "ROGUE").class)
-			assert.is_nil(B.post(book, "Fel", "Gank", T, nil, "not a class").class)
+			assert.equal("ROGUE", B.post(book, "Fel", "Stabby", T, nil, { class = "ROGUE" }).class)
+			assert.is_nil(B.post(book, "Fel", "Gank", T, nil, { class = "not a class" }).class)
+		end)
+
+		it("posts with details", function()
+			local b = B.post(book, "Me", "Stabby", T, nil, { class = "ROGUE", level = 38, race = "Night Elf", kills = 2 })
+			assert.equal("ROGUE", b.class)
+			assert.equal(38, b.level)
+			assert.equal("Night Elf", b.race)
+			assert.equal(2, b.kills)
+			assert.is_nil(B.post(book, "Me", "Gank", T).level)
+		end)
+	end)
+
+	describe("details", function()
+		it("keeps valid details and drops bad ones", function()
+			local d = B.cleanDetails({ class = "ROGUE", level = 38, race = "Night Elf", guild = "Some|Guild", kills = 2,
+				last = T, auto = true })
+			assert.same({ class = "ROGUE", level = 38, race = "Night Elf", guild = "SomeGuild", kills = 2, last = T,
+				auto = true }, d)
+			assert.same({}, B.cleanDetails({ class = "rogue", level = 0, race = "Orc1", guild = "", kills = 0, last = -1,
+				auto = "yes" }))
+			assert.same({}, B.cleanDetails(nil))
+		end)
+
+		it("bounds each field", function()
+			assert.equal(255, B.cleanDetails({ level = 255 }).level)
+			assert.is_nil(B.cleanDetails({ level = 256 }).level)
+			assert.is_nil(B.cleanDetails({ level = 40.5 }).level)
+			assert.equal("Dark Iron Dwarf", B.cleanDetails({ race = "Dark Iron Dwarf" }).race)
+			assert.is_nil(B.cleanDetails({ race = "Night  Elf" }).race)
+			assert.is_nil(B.cleanDetails({ race = " Orc" }).race)
+			assert.is_nil(B.cleanDetails({ race = string.rep("a", 33) }).race)
+			assert.equal(48, #B.cleanDetails({ guild = string.rep("g", 60) }).guild)
+			assert.is_nil(B.cleanDetails({ kills = 1.5 }).kills)
+			assert.is_nil(B.cleanDetails({ auto = false }).auto)
+		end)
+
+		it("normalise keeps the detail fields", function()
+			local saved = { list = { [B.key("Me", 1)] = {
+				id = 1, target = "Stabby", poster = "Me", posted = T, class = "ROGUE", level = 38, race = "Orc",
+				guild = "Bad", kills = 3, last = T, auto = true, level2 = 5,
+			} } }
+			local row = B.normalise(saved).list[B.key("Me", 1)]
+			assert.equal(38, row.level)
+			assert.same({ id = 1, target = "Stabby", poster = "Me", posted = T, class = "ROGUE", level = 38, race = "Orc",
+				guild = "Bad", kills = 3, last = T, auto = true }, row)
+		end)
+
+		it("a merged book row keeps class and details", function()
+			B.mergeBook(book, "Ann", { { id = 5, target = "Stabby", posted = T, class = "ROGUE", guild = "Bad" } }, T + 1)
+			assert.equal("ROGUE", book.list["Ann:5"].class)
+			assert.equal("Bad", book.list["Ann:5"].guild)
+		end)
+
+		it("the poster's later book replaces reason and details", function()
+			B.mergeBook(book, "Ann", { { id = 5, target = "Stabby", posted = T, reason = "a", level = 30, race = "Orc" } },
+				T + 1)
+			local same = B.mergeBook(book, "Ann", { { id = 5, target = "Stabby", posted = T, reason = "a", level = 30,
+				race = "Orc" } }, T + 2)
+			assert.equal(0, same.updated)
+			local result = B.mergeBook(book, "Ann", { { id = 5, target = "Stabby", posted = T, reason = "b", level = 31 } },
+				T + 3)
+			local row = book.list["Ann:5"]
+			assert.equal("b", row.reason)
+			assert.equal(31, row.level)
+			assert.is_nil(row.race)
+			assert.equal(1, result.updated)
+		end)
+
+		it("a claim learned from someone else keeps no details", function()
+			local how, c = B.applyClaim(book, { poster = "Ann", id = 5, target = "Stabby", posted = T, claimedBy = "Zed",
+				claimedAt = T + 5, class = "ROGUE", level = 38, guild = "Bad", auto = true }, true)
+			assert.equal("claimed", how)
+			assert.same({ id = 5, target = "Stabby", poster = "Ann", posted = T, claimedBy = "Zed", claimedAt = T + 5 }, c)
 		end)
 	end)
 

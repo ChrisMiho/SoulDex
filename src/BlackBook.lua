@@ -14,6 +14,7 @@ BlackBook.AHEAD = 600
 BlackBook.MAX_ID = 999999999
 BlackBook.MAX_SUGGESTIONS = 50
 BlackBook.OWN = 3
+BlackBook.RACE_MAX = 32
 
 local TIMES = "\195\151"
 
@@ -38,13 +39,13 @@ end
 
 local cleanName = BlackBook.cleanName
 
-function BlackBook.cleanReason(text)
+local function cleanText(text, max)
 	if type(text) ~= "string" then
 		return nil
 	end
 	text = text:gsub("[\t\n\r]", " "):gsub("[%z\1-\31\127|{}]", ""):gsub(" +", " "):match("^ *(.-) *$")
-	if #text > BlackBook.REASON_MAX then
-		local cut = BlackBook.REASON_MAX
+	if #text > max then
+		local cut = max
 		while cut > 0 and text:byte(cut + 1) >= 128 and text:byte(cut + 1) < 192 do
 			cut = cut - 1
 		end
@@ -54,6 +55,10 @@ function BlackBook.cleanReason(text)
 		return nil
 	end
 	return text
+end
+
+function BlackBook.cleanReason(text)
+	return cleanText(text, BlackBook.REASON_MAX)
 end
 
 local function stamp(v)
@@ -68,6 +73,41 @@ local function validClass(v)
 	return type(v) == "string" and v:match("^%u+$") ~= nil and v or nil
 end
 
+local function validRace(v)
+	if type(v) ~= "string" or #v > BlackBook.RACE_MAX then
+		return nil
+	end
+	if v:match("^[%a\128-\255 ]+$") and not v:match("^ ") and not v:match(" $") and not v:match("  ") then
+		return v
+	end
+	return nil
+end
+
+local DETAILS = { "class", "level", "race", "guild", "kills", "last", "auto" }
+
+function BlackBook.cleanDetails(t)
+	local out = {}
+	if type(t) ~= "table" then
+		return out
+	end
+	out.class = validClass(t.class)
+	local level = t.level
+	if type(level) == "number" and level >= 1 and level <= 255 and level == math.floor(level) then
+		out.level = level
+	end
+	out.race = validRace(t.race)
+	out.guild = cleanText(t.guild, BlackBook.NAME_MAX)
+	local kills = t.kills
+	if type(kills) == "number" and kills >= 1 and kills < math.huge and kills == math.floor(kills) then
+		out.kills = kills
+	end
+	out.last = stamp(t.last)
+	if t.auto == true then
+		out.auto = true
+	end
+	return out
+end
+
 local function cleanRow(row, poster)
 	if type(row) ~= "table" or not validId(row.id) then
 		return nil
@@ -79,8 +119,11 @@ local function cleanRow(row, poster)
 	end
 	local out = {
 		id = row.id, target = target, poster = poster, posted = posted,
-		reason = BlackBook.cleanReason(row.reason), class = validClass(row.class),
+		reason = BlackBook.cleanReason(row.reason),
 	}
+	for field, value in pairs(BlackBook.cleanDetails(row)) do
+		out[field] = value
+	end
 	if row.claimedBy ~= nil or row.claimedAt ~= nil then
 		local by, at = cleanName(row.claimedBy), stamp(row.claimedAt)
 		if not (by and at and at > posted) then
@@ -94,7 +137,10 @@ local function cleanRow(row, poster)
 	return out
 end
 
-local FIELDS = { "id", "target", "poster", "posted", "reason", "class", "claimedBy", "claimedAt", "told" }
+local FIELDS = {
+	"id", "target", "poster", "posted", "reason", "class", "level", "race", "guild", "kills", "last", "auto",
+	"claimedBy", "claimedAt", "told",
+}
 
 function BlackBook.normalise(book)
 	if type(book) ~= "table" then
@@ -184,7 +230,7 @@ function BlackBook.openCount(book, poster)
 	return n
 end
 
-function BlackBook.post(book, me, target, now, reason, class)
+function BlackBook.post(book, me, target, now, reason, details)
 	me, target = cleanName(me), cleanName(target)
 	if not (me and target and stamp(now)) then
 		return nil, "name"
@@ -210,8 +256,11 @@ function BlackBook.post(book, me, target, now, reason, class)
 	end
 	local bounty = {
 		id = id, target = target, poster = me, posted = now,
-		reason = BlackBook.cleanReason(reason), class = validClass(class),
+		reason = BlackBook.cleanReason(reason),
 	}
+	for field, value in pairs(BlackBook.cleanDetails(details)) do
+		bounty[field] = value
+	end
 	book.list[BlackBook.key(me, id)] = bounty
 	return bounty
 end
@@ -264,7 +313,10 @@ function BlackBook.applyClaim(book, claim, allowNew)
 		if not allowNew then
 			return nil
 		end
-		c.told, c.class = nil, nil
+		c.told = nil
+		for _, field in ipairs(DETAILS) do
+			c[field] = nil
+		end
 		book.list[key] = c
 		return "claimed", c, false
 	end
@@ -287,13 +339,13 @@ function BlackBook.mergeBook(book, poster, rows, now)
 	if not poster or type(rows) ~= "table" then
 		return nil
 	end
-	local result = { added = {}, claimed = {}, stale = {}, withdrawn = 0, ignored = 0, replaced = 0 }
+	local result = { added = {}, claimed = {}, stale = {}, withdrawn = 0, ignored = 0, replaced = 0, updated = 0 }
 	local clean, seen = {}, {}
 	for _, row in ipairs(rows) do
 		local c = cleanRow(row, poster)
 		if c and not seen[c.id] then
 			seen[c.id] = true
-			c.told, c.class = nil, nil
+			c.told = nil
 			if BlackBook.ahead(c, now) then
 				result.ignored = result.ignored + 1
 			else
@@ -347,6 +399,17 @@ function BlackBook.mergeBook(book, poster, rows, now)
 		if listed[c.id] == c then
 			local key = BlackBook.key(poster, c.id)
 			local b = book.list[key]
+			if b and b.claimedBy == nil and b.target == c.target and b.posted == c.posted then
+				local changed = b.reason ~= c.reason
+				b.reason = c.reason
+				for _, field in ipairs(DETAILS) do
+					changed = changed or b[field] ~= c[field]
+					b[field] = c[field]
+				end
+				if changed then
+					result.updated = result.updated + 1
+				end
+			end
 			if not b then
 				book.list[key] = c
 				if c.claimedBy then

@@ -418,11 +418,11 @@ local function ready()
 	return false
 end
 
-function BookNet.post(text, reason, class)
+function BookNet.post(text, reason, details)
 	if not ready() then
 		return nil
 	end
-	local bounty, why = B.post(book(), me(), text, now(), reason, class)
+	local bounty, why = B.post(book(), me(), text, now(), reason, details)
 	if not bounty then
 		log("post", { result = why })
 		ns.Print(V.refused(why, B.cleanName(text)))
@@ -457,7 +457,7 @@ function BookNet.postTarget(reason)
 		ns.Print("Type a name, or target an enemy player whose name you can read first.")
 		return nil
 	end
-	return BookNet.post(info.name, reason, info.class)
+	return BookNet.post(info.name, reason, { class = info.class })
 end
 
 function BookNet.withdraw(key)

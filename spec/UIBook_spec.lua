@@ -93,16 +93,16 @@ describe("UIBook", function()
 		ns.Capture = { plainString = function(v) return type(v) == "string" and v ~= "" end }
 		ns.BookNet = {
 			me = function() return "Fel" end,
-			post = function(name, reason, class)
-				calls[#calls + 1] = { "post", name, reason, class }
-				return (ns.BlackBook.post(db.blackBook, "Fel", name, T, reason, class))
+			post = function(name, reason, details)
+				calls[#calls + 1] = { "post", name, reason, details }
+				return (ns.BlackBook.post(db.blackBook, "Fel", name, T, reason, details))
 			end,
 			targetInfo = function()
 				return targetNow and { name = targetNow, class = "ROGUE" } or nil
 			end,
 			postTarget = function(reason)
 				calls[#calls + 1] = { "target", reason }
-				return targetNow and (ns.BlackBook.post(db.blackBook, "Fel", targetNow, T, reason, "ROGUE")) or nil
+				return targetNow and (ns.BlackBook.post(db.blackBook, "Fel", targetNow, T, reason, { class = "ROGUE" })) or nil
 			end,
 			withdraw = function(key)
 				calls[#calls + 1] = { "withdraw", key }
@@ -332,7 +332,7 @@ describe("UIBook", function()
 		local armed = row("Post a bounty on Gank?")
 		assert.equal("click again", armed.right.text)
 		armed.scripts.OnClick(armed)
-		assert.same({ { "post", "Gank", "killed you \195\1512", "ROGUE" } }, calls)
+		assert.same({ { "post", "Gank", "killed you \195\1512", { class = "ROGUE" } } }, calls)
 		assert.equal("yours", row("Gank").right.text)
 		assert.is_falsy(row("Post a bounty on Gank?"))
 	end)

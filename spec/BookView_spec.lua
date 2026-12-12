@@ -95,7 +95,7 @@ describe("BookView", function()
 		end)
 
 		it("open bounties first, your own marked, then trophies newest first", function()
-			local mine = B.post(book, "Fel", "Stabby", T, nil, "ROGUE")
+			local mine = B.post(book, "Fel", "Stabby", T, nil, { class = "ROGUE" })
 			local theirs = B.post(book, "Bob", "Gank", T + 10)
 			local done = B.post(book, "Bob", "Camper", T)
 			B.claim(book, "Camper", "Zed", T + 50)

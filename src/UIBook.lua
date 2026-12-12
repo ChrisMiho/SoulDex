@@ -130,7 +130,7 @@ local function clickSuggestion(name)
 		redraw()
 		return
 	end
-	posted(ns.BookNet.post(row.name, reason() or row.reason, row.class))
+	posted(ns.BookNet.post(row.name, reason() or row.reason, { class = row.class }))
 end
 
 local function build(parent)
