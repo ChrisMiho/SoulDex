@@ -153,7 +153,7 @@ At `PLAYER_LOGIN` the one-time rescore line prints if `takeRescoreNotice` says t
 | `friends[key]` | `{ summary, seen, added, version, dex, dexAt, dexSummary }` |
 | `blackBook` | `{ list = { ["<poster>:<id>"] = { id, target, poster, posted, reason?, class?, level?, race?, guild?, kills?, last?, auto?, claimedBy?, claimedAt?, told? } }, backfilled? }`: `backfilled` is true once the first-load backfill of remembered killers has run (see Automatic entries); `list` holds every bounty this client knows, open and claimed. Names are `Friends.normalise`d; times are Unix seconds; the detail fields (`class`, `level` 1..255, `race` 32 bytes, `guild` 48 bytes, `kills` >= 1, `last` time, `auto` true) are cleaned by `BlackBook.cleanDetails`, set when posting, and replaced with the poster's row when their later book arrives (`mergeBook` counts `updated`); a claim learned from someone else keeps none; `told` marks a claim already announced here |
 | `settings` | `Settings.DEFAULTS`: `popup`, `sound`, `announce`, `greeting`, `unitTooltip`, `bookChat`, `bookAuto`, `popupScale`, `theme`, `noCastMacros`, `arrival`, `motes` |
-| `window` | position, `scale`, last tab, `split`, sort choices, `meView`, `friendsMode` (`"book"` while the Friends tab shows the Black Book, otherwise absent), `friendsView` (the Friends leaderboard's view: `all`, `mobs` or `pvp`; anything else reads as `all`), `folds` (`{ [continent] = true }` for folded Mobs headers) |
+| `window` | position, `scale`, last tab, `split`, sort choices, `meView`, `friendsMode` (`"book"` while the Friends tab shows the Black Book, otherwise absent), `friendsView` (the Friends leaderboard's view: `all`, `mobs`, `pvp` or `bounties`; anything else reads as `all`; `meView` never holds `bounties`), `folds` (`{ [continent] = true }` for folded Mobs headers) |
 | `scoring` | the scoring version the dex was last scored under (`Points.SCORING`), written by `takeRescoreNotice` |
 | `minimap` | LibDBIcon's own table: `hide`, `minimapPos` |
 
@@ -624,8 +624,16 @@ drop it. An entry that can't be encoded (no name, a negative number) is left out
 The leaderboard's views rank on what `S` already carries (`Friends.leaderboard`'s view
 argument: `all` score, `mobs` unique mobs, `pvp` players), so every version that sends a
 summary is ranked in all three. Each row's `ranked` is the number its view sorts by. The
-toolbar's three view buttons serve both Me and Friends; a click saves `meView` or
-`friendsView` by the tab showing.
+toolbar's view buttons (`View.FRIENDS_VIEWS`) serve both Me and Friends; a click saves
+`meView` (through `View.meView`) or `friendsView` (through `View.friendsView`) by the tab
+showing. The fourth, **Bounties**, shows on Friends only.
+
+The Bounties view sends and reads nothing: `Net`'s Friends tab draws
+`BookView.hunters(db.blackBook)` (the trophies this copy holds) with `Net.bountyRows`
+and the selected warlock with `BookView.hunterLines`. It keeps its own selection
+(`state.hunter`) so the leaderboard's selected person and their Browse dex status are
+untouched; Browse dex and the hover remove × are off there, as a hunter need not be a
+listed friend.
 
 ### Timing
 
@@ -790,8 +798,8 @@ Every `send` and `sent` log line carries `locked`; a held broadcast logs
   tries again.
 - `onBook` and `onRow` never print "wants the soul" for an automatic row.
 - `BookView.reasonText(b, me)` is the reason, else "killed you ×N" / "killed <poster> ×N"
-  for a row with kills; the detail view shows it in the reason's place and then the
-  "Killed <poster> ×N" line only under a real reason.
+  for a row with kills; a trophy's detail view shows it in the reason's place and then
+  the "Killed <poster> ×N" line only under a real reason.
 - **Size.** A full book of 15 hand-posted rows (40-byte reasons) and 180 automatic rows
   encodes to about 19,100 bytes with likely values (12-letter names, 24-letter guilds,
   8-digit ids and times, two-digit kills), about 30 s at `Net.transferTime`'s rate; 200
@@ -985,11 +993,27 @@ result's card is otherwise kept while its search lasts, and would sit over the b
 the open card, the armed suggestion, the Show and Group choices and the browse state
 (`state.dex`, `owner`, `compare`, `savedAt`).
 
-Pressing **Reason** sets `state.editing` to the selected key and loads the reason into
-the Reason box; Enter there calls `BookNet.setReason`, and Escape, a list row,
+**One row per target.** `BookView.targets(book, me, db)` groups the open rows by
+target: `rows` newest first, `mine` (your own open row, the lowest id if there were
+ever two), `posters` (distinct posters), `wanted`, `killers` and `kills` from
+`BlackBook.wanted`, `class` from the first row that has one, else your dex, and
+`newest`. Most Wanted groups sort first by `killers`, then `kills`; the rest by
+`newest`, then name. `UIBook`'s `state.selected` is a target name for an open player and
+`BlackBook.key(poster, id)` for a trophy; the two never collide because a key holds ":"
+and a name cannot. `BookView.pick` returns a group for a name and the row for a
+trophy's key (an open row's key picks nothing). Each draw re-picks, so a name whose
+rows are all claimed or withdrawn stops being selected. `state.mine` is the key of the
+group's `mine`: **Withdraw** and **Reason** act on it and are hidden without it.
+
+The close "×" (`UI.textButton`, 16 px) sits over the top right of the right pane, above
+the list's rows; the first detail line's right text is moved left by an `inset` (a
+`UIList` row field, default 4 px) so "open" or "Most Wanted" is not under it.
+
+Pressing **Reason** sets `state.editing` to `state.mine` and loads the reason into the
+Reason box; Enter there calls `BookNet.setReason`, and Escape, a list row,
 **Withdraw**, a suggestion, **Post** or a tab change ends the edit (all but Post and
-the post paths also empty the box). `draw` ends it when the selection is no longer your
-own open bounty.
+the post paths also empty the box). `draw` ends it when `state.mine` is no longer the
+key being edited.
 
 The Name and Reason boxes never take focus by themselves, and a click on a bounty row,
 **Withdraw** or a suggestion clears it from both: a list row is not an edit box, so the

@@ -588,6 +588,93 @@ describe("UI", function()
 		assert.is_false(all.shown)
 	end)
 
+	it("the Friends tab has a Bounties view; the Me tab never shows or saves it", function()
+		_G.UnitName = function() return "Fel" end
+		_G.time = function() return 5000 end
+		_G.LibStub = nil
+		_G.StaticPopupDialogs = {}
+		_G.StaticPopup_Show = function() end
+		_G.IsInGuild = function() return false end
+		for _, file in ipairs({ "Comm", "Friends", "Shards", "Capture", "Net", "BlackBook", "BookView", "UIBook" }) do
+			LoadAddonFile("src/" .. file .. ".lua", ns)
+		end
+		local db = loadDb()
+		db.friends.Ann = { added = true, seen = 4990, summary = { score = 9999, mobs = 0, players = 5, raids = 0 } }
+		local B = ns.BlackBook
+		db.blackBook = B.normalise(nil)
+		for _, name in ipairs({ "One", "Two", "Three" }) do
+			B.post(db.blackBook, "Bob", name, 100)
+		end
+		B.claim(db.blackBook, "One", "Zed", 200)
+		B.claim(db.blackBook, "Two", "Zed", 86400 * 3)
+		B.claim(db.blackBook, "Three", "Fel", 300)
+		ns.UI.toggle()
+		ns.UI.selectTab("Friends")
+		local function labelled(text, viewOnly)
+			return find("Button", function(f)
+				local label = rawget(f, "label")
+				return (not viewOnly or rawget(f, "view")) and label and label.text == text
+			end)
+		end
+		local function rowWith(text)
+			return find("Button", function(f)
+				local left = rawget(f, "left")
+				return f.shown and left and left.text == text
+			end)
+		end
+		local bounties = labelled("Bounties", true)
+		assert.equal("bounties", bounties.view)
+		assert.is_true(bounties.shown)
+		assert.is_true(labelled("Leaderboard").shown and labelled("Black Book").shown)
+		assert.is_falsy(bounties.on)
+		assert.is_truthy(rowWith("1. Ann"))
+
+		bounties.scripts.OnClick(bounties)
+		assert.equal("bounties", db.window.friendsView)
+		assert.equal("bounties", ns.UI.friendsView())
+		assert.is_nil(db.window.meView)
+		assert.is_true(bounties.on)
+		assert.is_falsy((rowWith("1. Ann")))
+		assert.equal("\195\1512", rowWith("1. Zed").right.text)
+		assert.equal("\195\1511", rowWith("2. Fel (you)").right.text)
+		assert.equal("\195\1512", rowWith("Bounties claimed").right.text)
+		assert.equal(ns.UIFormat.dateText(86400 * 3), rowWith("Two").right.text)
+		assert.is_truthy(rowWith("One"))
+		assert.is_false(labelled("Browse dex").shown)
+
+		local fel = rowWith("2. Fel (you)")
+		fel.scripts.OnClick(fel)
+		assert.is_truthy(rowWith("Three"))
+		assert.is_falsy((rowWith("Two")))
+		local crosses = 0
+		fel.scripts.OnEnter(fel)
+		for _, f in ipairs(created) do
+			local label = rawget(f, "label")
+			if label and label.text == "\195\151" and f.shown and f.parent == fel then
+				crosses = crosses + 1
+			end
+		end
+		assert.equal(0, crosses)
+
+		ns.UI.selectTab("Me")
+		assert.is_false(bounties.shown)
+		assert.equal("all", ns.UI.meView())
+		ns.UI.setMeView("bounties")
+		assert.equal("all", db.window.meView)
+		ns.UI.selectTab("Friends")
+		assert.is_true(bounties.on)
+
+		db.blackBook = B.normalise(nil)
+		ns.UI.refresh()
+		assert.is_truthy(rowWith("No bounty claimed yet. The first name crossed out could be yours."))
+
+		local all = labelled("All", true)
+		all.scripts.OnClick(all)
+		assert.equal("all", db.window.friendsView)
+		assert.is_truthy(rowWith("1. Ann"))
+		assert.is_true(labelled("Browse dex").shown)
+	end)
+
 	it("saves option switches as they are clicked", function()
 		local db = loadDb()
 		ns.Options.toggle()

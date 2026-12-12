@@ -427,26 +427,49 @@ Two players on a packaged build, same realm.
 Two warlocks, A and B, on this build, same guild or group, each with an enemy player
 (E) they can reach. Turn the diagnostic log on for both.
 
-- **Layout.** Friends tab: the toolbar shows All / Mobs / PvP on the left and
-  **Leaderboard** and **Black Book** on the right, nothing overlapping. Click Black
-  Book: the title reads "SoulDex · Black Book", the view buttons go, the left side
-  shows "OPEN" with "0 / 15" and "No names in the Black Book yet. Someone out there has
-  it coming.", then the Name... box with Post and the Reason... box under it at full width;
-  the right side shows BOUNTY HUNTERS with "No bounty claimed yet. The first name crossed
-  out could be yours." and "Name an enemy. Whoever takes their soul with a Soul Shard
-  claims the bounty." (both readable without scrolling, or the pane scrolls), and
-  SUGGESTIONS. Nothing is cut off or overlaps at 60% and at 160%
+- **Layout.** Friends tab: the toolbar shows All / Mobs / PvP / Bounties on the left
+  ("Bounties" fits its button) and **Leaderboard** and **Black Book** on the right, a
+  gap between them, nothing overlapping. The Me tab shows only All / Mobs / PvP. Click
+  Black Book: the title reads "SoulDex · Black Book", the view buttons go, the left side
+  shows "OPEN" with "0 / 15 · 0 / 180" on one line beside it and "No names in the Black
+  Book yet. Someone out there has it coming.", then the Name... box with Post and the
+  Reason... box under it at full width; the right side shows "Open bounties 0", "Most
+  Wanted 0", "Bounties claimed 0", "No bounty claimed yet. The first name crossed out
+  could be yours." and "Name an enemy. Whoever takes their soul with a Soul Shard claims
+  the bounty." (readable without scrolling, or the pane scrolls), and SUGGESTIONS. Nothing is cut off or overlaps at 60% and at 160%
   window size, and in each of the four themes. Close and reopen the window, `/reload`:
   it is still on the Black Book. Leaderboard goes back.
 - **Typing.** Type a name in Name..., a reason in Reason..., press Enter: "Bounty posted:
   the soul of <name>.", the boxes empty, the bounty selected with "yours" beside it,
   "1 / 15", the reason on the right, **Withdraw** under it. Escape in a box empties it
   without closing the window; with no box focused Escape closes the window.
-- **Bounty hunters.** Open the Black Book with bounties in it: none is selected and the
-  top right is BOUNTY HUNTERS. After claims by two warlocks: "1. <name>" with "×N", most
-  claims first, your own row "you" in the accent colour. Click a bounty: its card takes
-  the board's place. Click the same bounty again: the board is back. Withdraw a selected
-  bounty: the board is back.
+- **Summary and close.** Open the Black Book with bounties in it: none is selected and
+  the top right is the summary with the three counts and, after a claim, LATEST CLAIMS
+  with up to five trophies ("<claimer> · <date>", "you" in the accent colour). Click a
+  name: its card takes the summary's place and a "×" shows at the pane's top right,
+  clear of "open" / "Most Wanted" (no overlap at 60% and 160%). Click the ×: the summary
+  is back and the row is no longer marked. Click the name, then the same name again:
+  the summary is back. The same with a trophy. Withdraw the only bounty on a selected
+  name: the summary is back.
+- **Two posters on one name.** A and B both post E (by name or from target). On both:
+  one row for E, "yours" beside it; a third warlock sees "2 warlocks". Select E: one
+  line per poster, newest first, "<name> · <date>" ("you" for your own), each poster's
+  reason under their line. A presses **Reason**: it holds A's reason, Enter changes only
+  A's (B's line unchanged). A presses **Withdraw**: E stays listed with "<B>" beside it
+  and stays selected, Withdraw and Reason go. B sees the same with A's line gone.
+- **Most Wanted.** E kills A and B in the open world (each gets "Black Book: <E> killed
+  you. Added." or a bumped count). On both: E is at the top of OPEN with "Most Wanted" in
+  the accent colour; selected, "Most Wanted" on the right of the name and "killed 2
+  warlocks ×N" under the details line, each poster's line with "×<their kills>". The
+  summary's "Most Wanted" counts 1. Hovering E reads "Black Book: Most Wanted". The OPEN
+  header's second number counts the automatic entries ("· 1 / 180").
+- **Bounties leaderboard.** After claims by two warlocks, Leaderboard, then **Bounties**:
+  "1. <name>" with "×N", most claims first, your own row "<name> (you)" as on All. The
+  first row is selected; its right side lists "Bounties claimed ×N" and each soul with
+  its date, newest first. Click your own row: your souls. No Browse dex button and no ×
+  on hover. `/reload`: still on Bounties. Click All: the score leaderboard, with Browse
+  dex. On a book with no trophies: "No bounty claimed yet. The first name crossed out
+  could be yours."
 - **Refusals.** Post the same name again: "You already have a bounty on <name>.". Your
   own name: "You can't put a bounty on yourself.". "abc123": "That isn't a character
   name.".
@@ -470,7 +493,7 @@ Two warlocks, A and B, on this build, same guild or group, each with an enemy pl
   "Killed you"), without E being in B's dex. A bounty typed by name for a stranger shows
   no details line and no "Killed" line.
 - **Tooltip.** Both hover E: "Black Book: bounty posted by <A>" in orange (A sees "by
-  you"). With "Soul collected" on tooltips unticked the line is gone.
+  you"); a Most Wanted E reads "Black Book: Most Wanted". With "Soul collected" on tooltips unticked the line is gone.
 - **Slash.** `/souldex bounty Somename` posts; `/souldex bounty` opens the window on the
   Black Book from any tab; `/souldex help` lists both. Search for a soul, open its card,
   then `/souldex bounty`: the Black Book shows with no card over it and the search box
@@ -506,7 +529,7 @@ Two warlocks, A and B, on this build, same guild or group, each with an enemy pl
   mouse wheel, and a long reason ends in "…" with the name still readable. The log has
   `book enemy list read addon=spy rows=<n> ok=true`.
 - **Again.** A posts E again: a new open bounty next to the trophy.
-- **Withdraw.** A selects an open bounty of their own, presses Withdraw: "Bounty
+- **Withdraw.** A selects a name with an open bounty of their own, presses Withdraw: "Bounty
   withdrawn: <name> walks free."; within a few seconds it is gone on B too (A's log
   `row sent what=withdraw`, B's `gone heard result=removed`).
 - **Change the reason.** A selects an open bounty of their own: **Reason** shows beside

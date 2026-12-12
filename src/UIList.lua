@@ -244,6 +244,8 @@ function List:set(items, onClick, keepScroll)
 		L.textColor(left, item.color or "TEXT")
 		right:SetText(item.right or "")
 		L.textColor(right, item.rightColor or "MUTED")
+		right:ClearAllPoints()
+		right:SetPoint("RIGHT", -(item.inset or 4), 0)
 		left:ClearAllPoints()
 		if item.wrap then
 			left:SetPoint("TOPLEFT", 4, -1)

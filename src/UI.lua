@@ -141,7 +141,7 @@ end
 
 local function friendsViewNow()
 	local w = ns.db and ns.db.window
-	return ns.View.meView(w and w.friendsView)
+	return ns.View.friendsView(w and w.friendsView)
 end
 
 local function bookNow()
@@ -497,7 +497,7 @@ local function drawToolbar()
 	local book = bookNow()
 	local hasViews = tab == "Me" or (tab == "Friends" and not book)
 	for _, button in ipairs(viewButtons) do
-		setShown(button, hasViews)
+		setShown(button, hasViews and (tab == "Friends" or ns.View.meView(button.view) == button.view))
 		button.on = button.view == view
 		paintViewButton(button)
 	end
@@ -932,8 +932,8 @@ local function buildToolbar()
 		button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 	end
 
-	for i, id in ipairs(ns.View.ME_VIEWS) do
-		local button = UI.button(bar, ns.View.ME_LABELS[id], VIEW_W, 16, function()
+	for i, id in ipairs(ns.View.FRIENDS_VIEWS) do
+		local button = UI.button(bar, ns.View.VIEW_LABELS[id], VIEW_W, 16, function()
 			if state.tab == "Friends" then
 				UI.setFriendsView(id)
 			else
@@ -1383,7 +1383,7 @@ end
 
 function UI.setFriendsView(view)
 	if ns.db and ns.db.window then
-		ns.db.window.friendsView = ns.View.meView(view)
+		ns.db.window.friendsView = ns.View.friendsView(view)
 	end
 	if frame and frame:IsShown() then
 		draw("select")

@@ -247,6 +247,26 @@ function Net.leaderRows(rows, selected)
 	return out
 end
 
+function Net.bountyRows(hunters, me, selected)
+	local C = ns.UIFormat.COLORS
+	local out = {}
+	for i, h in ipairs(hunters) do
+		local mine = h.name == me
+		out[#out + 1] = {
+			text = i .. ". " .. h.name .. (mine and " (you)" or ""),
+			color = mine and C.TITLE or C.TEXT,
+			right = "\195\151" .. h.count,
+			rightColor = C.MUTED,
+			value = h.name,
+			selected = h.name == selected,
+		}
+	end
+	if #out == 0 then
+		out[1] = { text = "No bounty claimed yet. The first name crossed out could be yours.", color = C.MUTED, wrap = true }
+	end
+	return out
+end
+
 function Net.personLines(row, entry, fmt)
 	local F = ns.UIFormat
 	local C = F.COLORS
@@ -1019,7 +1039,7 @@ local function onRowLeave(row)
 	end
 end
 
-local function decorateRows()
+local function decorateRows(canRemove)
 	local UI = ns.UI
 	for _, row in ipairs(tab.list.rows) do
 		local remove = removeButtons[row]
@@ -1037,7 +1057,7 @@ local function decorateRows()
 			row:SetScript("OnLeave", onRowLeave)
 			removeButtons[row] = remove
 		end
-		removable[row] = row.value ~= nil
+		removable[row] = canRemove and row.value ~= nil
 		remove:Hide()
 		if removable[row] and row.IsMouseOver and row:IsShown() and row:IsMouseOver() then
 			onRowEnter(row)
@@ -1142,6 +1162,30 @@ local function statusText(name)
 	return ""
 end
 
+local function selectHunter(name)
+	state.hunter = name
+	ns.UI.refresh()
+end
+
+local function drawBounties(db)
+	local book, V = db.blackBook, ns.BookView
+	local hunters = (book and V) and V.hunters(book) or {}
+	local me = myName()
+	local picked
+	for _, h in ipairs(hunters) do
+		if h.name == state.hunter then
+			picked = h.name
+		end
+	end
+	picked = picked or (hunters[1] and hunters[1].name)
+	state.hunter = picked
+	tab.list:set(Net.bountyRows(hunters, me, picked), selectHunter, true)
+	decorateRows(false)
+	tab.info:set(picked and V.hunterLines(book, picked, me) or {}, nil, false)
+	ns.UIList.setShown(tab.browse, false)
+	tab.status:SetText("")
+end
+
 local function drawTab(left, right)
 	if not tab.list then
 		buildTab(left, right)
@@ -1152,6 +1196,10 @@ local function drawTab(left, right)
 	end
 	local me = Net.me(dex)
 	local view = ns.UI and ns.UI.friendsView and ns.UI.friendsView() or nil
+	if view == "bounties" then
+		drawBounties(db)
+		return
+	end
 	local rows, others, byName = Friends.leaderboard(db.friends, me, time(), view), {}, {}
 	for _, r in ipairs(rows) do
 		if not r.isMe then
@@ -1162,7 +1210,7 @@ local function drawTab(left, right)
 	local selectedRow = byName[state.selected] or others[1]
 	state.selected = selectedRow and selectedRow.name
 	tab.list:set(Net.leaderRows(rows, state.selected), selectPerson, true)
-	decorateRows()
+	decorateRows(true)
 	tab.info:set(selectedRow and Net.personLines(selectedRow, db.friends[selectedRow.name]) or {}, nil, false)
 	ns.UIList.setShown(tab.browse, selectedRow ~= nil)
 	tab.status:SetText(selectedRow and statusText(selectedRow.name) or "")

@@ -6,9 +6,10 @@ ns.UIBook = UIBook
 local ROW_H, LINE_H, BOX_H, BUTTON_H, GAP = 16, 15, 16, 16, 3
 local POST_W, WITHDRAW_W, REASON_W = 38, 64, 48
 local INFO_H = 110
+local CLOSE_W = 16
 
 local parts = {}
-local state = { selected = nil, armed = nil, target = nil, editing = nil }
+local state = { selected = nil, armed = nil, target = nil, editing = nil, mine = nil }
 
 UIBook.parts = parts
 
@@ -73,7 +74,7 @@ end
 local function posted(bounty)
 	state.armed, state.target, state.editing = nil, nil, nil
 	if bounty then
-		state.selected = ns.BlackBook.key(bounty.poster, bounty.id)
+		state.selected = bounty.target
 		parts.name:SetText("")
 		parts.reason:SetText("")
 	end
@@ -115,19 +116,19 @@ local function withdraw()
 	endEdit()
 	unfocus()
 	state.armed, state.target = nil, nil
-	if state.selected and ns.BookNet.withdraw(state.selected) then
-		state.selected = nil
+	if state.mine then
+		ns.BookNet.withdraw(state.mine)
 	end
 	redraw()
 end
 
 local function editReason()
-	local bounty = ns.BlackBook and state.selected and ns.db.blackBook.list[state.selected]
-	if not (bounty and ns.BookView.canWithdraw(bounty, ns.BookNet.me())) then
+	local bounty = state.mine and ns.db.blackBook.list[state.mine]
+	if not bounty then
 		return
 	end
 	unfocus()
-	state.armed, state.target, state.editing = nil, nil, state.selected
+	state.armed, state.target, state.editing = nil, nil, state.mine
 	parts.reason:SetText(bounty.reason or "")
 	parts.reason:SetFocus()
 	redraw()
@@ -157,6 +158,13 @@ local function selectBounty(key)
 	endEdit()
 	unfocus()
 	state.selected, state.armed, state.target = key ~= state.selected and key or nil, nil, nil
+	redraw()
+end
+
+local function deselect()
+	endEdit()
+	unfocus()
+	state.selected, state.armed, state.target = nil, nil, nil
 	redraw()
 end
 
@@ -220,6 +228,11 @@ local function build(parent)
 	right:SetSize(rightW, h)
 	parts.info = UI.newList(right, rightW, INFO_H, LINE_H, true)
 	parts.info.frame:SetPoint("TOPLEFT", 0, 0)
+	parts.close = UI.textButton(right, "\195\151", CLOSE_W)
+	parts.close:SetPoint("TOPRIGHT", 0, 0)
+	parts.close:SetFrameLevel(right:GetFrameLevel() + 10)
+	parts.close:SetScript("OnClick", deselect)
+	parts.close:Hide()
 	parts.withdraw = UI.button(right, "Withdraw", WITHDRAW_W, BUTTON_H, withdraw)
 	parts.withdraw:SetPoint("TOPLEFT", 4, -(INFO_H + 2))
 	parts.edit = UI.button(right, "Reason", REASON_W, BUTTON_H, editReason)
@@ -250,19 +263,30 @@ function UIBook.draw(parent, keepLeft, keepRight)
 	if not parts.list then
 		build(parent)
 	end
-	local bounty = V.pick(book, state.selected)
-	state.selected = bounty and ns.BlackBook.key(bounty.poster, bounty.id) or nil
+	local B = ns.BlackBook
+	local picked = V.pick(book, state.selected, me, db)
+	if not picked then
+		state.selected = nil
+	end
+	local mine = picked and picked.rows and picked.mine
+	state.mine = mine and B.key(mine.poster, mine.id) or nil
 	parts.list:set(V.listRows(book, me, state.selected, db, RAID_CLASS_COLORS), selectBounty, keepLeft)
-	local entry = bounty and ns.BlackBook.dexEntry(db, bounty.target) or nil
-	local lines = bounty and V.detailLines(bounty, me, entry, nil, RAID_CLASS_COLORS, LOCALIZED_CLASS_NAMES_MALE)
-		or V.hunterRows(book, me)
+	local lines
+	if picked then
+		local entry = B.dexEntry(db, picked.target)
+		local view = picked.rows and V.groupLines or V.detailLines
+		lines = view(picked, me, entry, nil, RAID_CLASS_COLORS, LOCALIZED_CLASS_NAMES_MALE)
+		lines[1].inset = CLOSE_W + 4
+	else
+		lines = V.summaryRows(book, me, db)
+	end
 	parts.info:set(lines, nil, keepRight)
-	local own = V.canWithdraw(bounty, me)
-	if state.editing and not (own and state.selected == state.editing) then
+	ns.UIList.setShown(parts.close, picked ~= nil)
+	if state.editing and state.editing ~= state.mine then
 		endEdit()
 	end
-	ns.UIList.setShown(parts.withdraw, own)
-	ns.UIList.setShown(parts.edit, own)
+	ns.UIList.setShown(parts.withdraw, state.mine ~= nil)
+	ns.UIList.setShown(parts.edit, state.mine ~= nil)
 	parts.name.hint:SetText(V.nameHint(state.target))
 	ns.UI.textColor(parts.name.hint, state.target and "ACCENT" or "MUTED")
 	parts.suggested = BookNet.suggestions()

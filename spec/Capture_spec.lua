@@ -3473,6 +3473,17 @@ describe("Capture glue", function()
 					assert.same({ "Black Book: bounty posted by you +1" }, tip.lines)
 				end)
 
+				it("a Most Wanted player reads Most Wanted", function()
+					local ns = load()
+					local book = withBook(ns)
+					ns.BlackBook.post(book, "Bob", "Stabby", 500).kills = 1
+					ns.BlackBook.post(book, "Zed", "Stabby", 600).kills = 2
+					world.target = STABBY
+					local tip = unitTip()
+					ns.Tooltip.onUnit(tip)
+					assert.same({ "Black Book: Most Wanted" }, tip.lines)
+				end)
+
 				it("comes after Soul collected, and goes once the bounty is claimed", function()
 					local ns = load()
 					local book = withBook(ns)

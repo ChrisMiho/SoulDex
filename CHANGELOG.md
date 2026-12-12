@@ -9,6 +9,9 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - Bounties carry the target's class, level, race and guild, and how many times they killed the poster, so friends see the class colour and details without having met the player.
 - A new bounty, a changed reason or a withdrawal reaches your guild and group the moment you make it, and a friend who was offline catches up soon after they log in, with much less addon traffic than before.
 - Players who kill you in the open world go into your Black Book by themselves, with how many times they killed you; a new one says "Black Book: <name> killed you. Added." Players SoulDex already remembered as your killers are added once after updating. A new switch in Options, "Add players who kill me to the Black Book", turns it off.
+- The Black Book lists each player once, however many warlocks want them; select one to see every warlock's reason. A player who has killed two or more of you is marked Most Wanted at the top of the list and on their tooltip.
+- A × closes the selected bounty, and with nothing selected the Black Book shows its open, Most Wanted and claimed counts and the latest claims.
+- Friends tab: a new Bounties button ranks who has claimed the most bounties, with the souls each one took.
 
 ## [1.11.1] - 2026-12-11
 

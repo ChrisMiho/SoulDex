@@ -259,6 +259,24 @@ describe("Net", function()
 			assert.is_false(rows[1].selected)
 		end)
 
+		it("Bounties rows rank hunters by souls claimed, you marked as on the other views", function()
+			local C = ns.UIFormat.COLORS
+			local rows = Net.bountyRows({
+				{ name = "Zed", count = 3 }, { name = "Fel", count = 2 }, { name = "Amy", count = 1 },
+			}, "Fel", "Amy")
+			assert.equal(3, #rows)
+			assert.same({ text = "1. Zed", color = C.TEXT, right = "\195\1513", rightColor = C.MUTED, value = "Zed",
+				selected = false }, rows[1])
+			assert.equal("2. Fel (you)", rows[2].text)
+			assert.equal(C.TITLE, rows[2].color)
+			assert.equal("Fel", rows[2].value)
+			assert.equal("\195\1512", rows[2].right)
+			assert.is_true(rows[3].selected)
+			local empty = Net.bountyRows({}, "Fel", nil)
+			assert.same({ { text = "No bounty claimed yet. The first name crossed out could be yours.", color = C.MUTED,
+				wrap = true } }, empty)
+		end)
+
 		it("leaderboard rows show the number the view ranks by", function()
 			local store = {
 				Ann = { seen = 990, summary = { score = 50, mobs = 2000, players = 1, raids = 0 } },
