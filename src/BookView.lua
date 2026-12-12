@@ -291,7 +291,7 @@ local function claimKey(b)
 	return b.target .. "/" .. b.claimedBy .. "/" .. b.claimedAt
 end
 
-function V.claims(book, db)
+function V.claims(book, dex)
 	local byKey, list = {}, {}
 	for _, b in ipairs(B.claimed(book)) do
 		local key = claimKey(b)
@@ -304,18 +304,16 @@ function V.claims(book, db)
 		c.rows[#c.rows + 1] = b
 		c.class = c.class or b.class
 	end
-	local dex
 	for _, c in ipairs(list) do
 		table.sort(c.rows, newestFirst)
-		if not c.class and db then
-			dex = dex or B.dexEntries(db)
+		if not c.class and dex then
 			c.class = dexClass(dex, c.target)
 		end
 	end
 	return list
 end
 
-function V.claim(book, key, db, list)
+function V.claim(book, key, claims)
 	if type(key) ~= "string" then
 		return nil
 	end
@@ -326,7 +324,7 @@ function V.claim(book, key, db, list)
 		end
 		key = claimKey(trophy)
 	end
-	for _, c in ipairs(list or V.claims(book, db)) do
+	for _, c in ipairs(claims or V.claims(book)) do
 		if c.key == key then
 			return c
 		end
@@ -358,7 +356,7 @@ function V.hunters(book)
 	return list
 end
 
-function V.hunterLines(book, name, me, db, fmt, classColors)
+function V.hunterLines(book, name, me, claims, fmt, classColors)
 	local count = 0
 	for _, b in ipairs(B.claimed(book)) do
 		if b.claimedBy == name then
@@ -371,7 +369,7 @@ function V.hunterLines(book, name, me, db, fmt, classColors)
 		{ hr = true },
 		{ text = "SOULS TAKEN", color = C.HEADER, header = true, right = "click one for its story" },
 	}
-	for _, c in ipairs(V.claims(book, db)) do
+	for _, c in ipairs(claims or V.claims(book)) do
 		if c.claimer == name then
 			lines[#lines + 1] = {
 				text = c.target, color = F.classHex(c.class, classColors) or C.TEXT,
@@ -448,18 +446,19 @@ function V.mineCount(book, me)
 	return #posted + #claimed
 end
 
-function V.mineRows(book, me, selected, db, classColors)
+function V.mineRows(book, me, selected, claims, classColors)
 	local posted, claimed = V.mine(book, me)
 	if #posted + #claimed == 0 then
 		return { F.note("None of your bounties has been claimed yet, and you have claimed none.") }
 	end
-	local dex
-	local function row(b, right, rightColor)
-		local class = b.class
-		if not class and db then
-			dex = dex or B.dexEntries(db)
-			class = dexClass(dex, b.target)
+	local classOf = {}
+	for _, c in ipairs(claims or V.claims(book)) do
+		for _, b in ipairs(c.rows) do
+			classOf[b] = c.class
 		end
+	end
+	local function row(b, right, rightColor)
+		local class = classOf[b] or b.class
 		local key = B.key(b.poster, b.id)
 		return {
 			text = b.target, color = F.classHex(class, classColors) or C.TEXT,
@@ -516,8 +515,13 @@ local function dexLine(entry)
 	}
 end
 
-local function topLine(right, rightColor)
-	return { text = "", right = right, rightColor = rightColor, height = V.TOP_H, header = true }
+function V.status(item)
+	if item.claimer then
+		return "claimed", C.DIM
+	elseif item.wanted then
+		return "Most Wanted", C.ACCENT
+	end
+	return "open", C.ACCENT
 end
 
 local function posterLines(lines, rows, me, fmt)
@@ -538,7 +542,6 @@ end
 function V.playerLines(g, me, entry, fmt, classColors, classNames)
 	local classToken = g.class or (entry and entry.class) or nil
 	local lines = {
-		topLine(g.wanted and "Most Wanted" or "open", C.ACCENT),
 		{ text = g.target, color = F.classHex(classToken, classColors) or C.WHITE, big = true },
 	}
 	lines[#lines + 1] = aboutLine(details(g.rows, g.class), entry, classNames)
@@ -556,13 +559,10 @@ end
 function V.storyLines(c, me, entry, fmt, classColors, classNames, back)
 	local classToken = c.class or (entry and entry.class) or nil
 	local name = { text = c.target, color = F.classHex(classToken, classColors) or C.WHITE, big = true }
-	local lines = {}
-	if back then
-		lines[1] = topLine("claimed", C.DIM)
-	else
-		name.right, name.rightColor = "claimed", C.DIM
+	if not back then
+		name.right, name.rightColor = V.status(c)
 	end
-	lines[#lines + 1] = name
+	local lines = { name }
 	lines[#lines + 1] = aboutLine(details(c.rows, c.class), entry, classNames)
 	lines[#lines + 1] = { hr = true }
 	lines[#lines + 1] = { text = "CLAIMED BY", color = C.HEADER, header = true }

@@ -644,13 +644,19 @@ showing. The fourth, **Bounties**, shows on Friends only.
 The Bounties view sends and reads nothing: `Net`'s Friends tab draws
 `BookView.hunters(db.blackBook)` (the trophies this copy holds) with `Net.bountyRows`
 (the BOUNTY HUNTERS header counts `#BlackBook.claimed`), the selected warlock with
-`BookView.hunterLines` and a selected soul with `BookView.storyLines(..., true)`. It
+`BookView.hunterLines` and a selected soul with `BookView.storyLines(..., true)`. With a
+warlock selected the draw builds the dex name map (`BlackBook.dexEntries`) once and the
+claims (`BookView.claims(book, dex)`) once, and passes them to `claim`, `hunterLines` and
+the story. It
 keeps its own selection (`state.hunter`, and `state.soul`, a claim key that must belong
 to that hunter) so the leaderboard's selected person and their Browse dex status are
 untouched; nothing is selected until a click. The info list's rows carry claim keys as
-values, so a click on a soul selects it; the **« <warlock>** button (`tab.back`, sized
-to its label) clears `state.soul`. Browse dex, the hover remove ×, the add box and
-**Clean up** are off there, as a hunter need not be a listed friend.
+values, so a click on a soul selects it. Over a soul's story a fixed top row
+(`tab.top`, `BookView.TOP_H` high, outside the scrolling list) holds the **« <warlock>**
+button (`tab.back`, sized to its label; it clears `state.soul`) and the status from
+`BookView.status`; the info list starts under it. Browse dex, the hover remove ×, the add
+box and **Clean up** are off there, as a hunter need not be a listed friend, and the
+list takes the add box's 20 px; the other views give it back.
 
 ### Timing
 
@@ -1093,13 +1099,13 @@ the open card, the armed suggestion, the Show and Group choices and the browse s
 (`BookView.limitRows`, 37 px); on the right the info list (player and story lines), the
 add panel (`parts.add`: the "ADD A BOUNTY" header list, the name box with **Post**, the
 reason box, the suggestions list), the footer list (`BookView.footer`, as tall as its
-wrapped line, at most 40 px), **« Back**, **Edit reason**, **Withdraw**, the edit box and
-**Save**. Each draw shows the parts one panel needs and sets the info and suggestion
+wrapped line, at most 40 px), the top row (`parts.top`: **« Back** and the status text
+from `BookView.status`, a fixed frame outside the scrolling list, so it never scrolls
+away from its button; the info list starts `BookView.TOP_H` below it in the player
+panel), **Edit reason**, **Withdraw**, the edit box and **Save**. Each draw shows the parts one panel needs and sets the info and suggestion
 lists' heights (`UIList`'s `setHeight`) so they stop above the footer or the buttons.
 One `UIList` row field serves it: `height` (a row taller or shorter than the list's
-row height: the 20 px top row that **« Back** sits on, the 6 px gap in My claims). The
-top row is marked `header` so it draws no row line. The
-buttons are raised above the list's rows.
+row height: the 6 px gap in My claims).
 
 **One row per target.** `BookView.targets(book, me, db)` groups the open rows by
 target: `rows` newest first, `mine` (your own open row, the lowest id if there were
@@ -1117,14 +1123,19 @@ group's `mine`: **Edit reason** and **Withdraw** act on it and are hidden withou
 **One claim per soul.** `BookView.claims(book, db)` groups the trophies by target,
 claimer and claim time (the claim key `target/claimer/claimedAt`; names hold no "/"),
 newest claim first, each with its trophies (`rows`, newest posted first) and a class
-from a trophy or the dex. In My claims `state.selected` is a trophy key
-(`BlackBook.key(poster, id)`, so each row marks only itself) and `BookView.claim` maps a
+from a trophy or the dex name map passed in. The My claims draw builds that map once and
+the claims once, and passes them to `claim`, `mineRows` (each row takes its claim's
+class, so a row and its story agree) and the story's dex entry. In My claims `state.selected` is a trophy key
+(`BlackBook.key(poster, id)`, so each row marks only itself) and `BookView.claim(book, key, claims)` maps a
 trophy key or a claim key to its claim. `BookView.mine(book, me)` splits the trophies
 into those you posted and those you claimed for someone else; `mineCount` is their sum.
 A change of view clears the selection.
 
 **Editing a reason.** **Edit reason** sets `state.editing` to `state.mine`, puts the
-stored reason in the edit box and focuses it. Enter or **Save** calls
+reason as shown (`BookView.shownReason`, so a hidden "killed you ×N" start never
+appears and a bounty showing no reason opens an empty box) in the edit box, redraws so
+the box is shown, and only then focuses it (a hidden box would not keep the focus).
+Saving stores what the box holds. Enter or **Save** calls
 `BookNet.setReason`; Escape, **« Back**, a list row, **Withdraw**, a suggestion, a view
 or tab change (`UIBook.reset`) and closing the window end the edit without saving.
 `draw` ends it when `state.mine` is no longer the key being edited. The posting boxes

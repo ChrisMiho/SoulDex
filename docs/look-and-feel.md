@@ -136,9 +136,9 @@ posting, one player, or one claim's story.
   Post is asking about your target, the name box's hint reads "Post <name>? Click again"
   in `ACCENT`. A box's hint ends in "..." rather than run past the box. At the bottom,
   wrapped in `MUTED`: "Everyone's claims are ranked on Leaderboard › Bounties."
-- **Right, Wanted, a player selected (15 px lines, scrolls):** a 20 px top row with
-  **« Back** (48 px) at the left and "open" or "Most Wanted" in `ACCENT` at the right;
-  the name large in class colour (white when unknown); "Level 38 Orc Rogue · <Guild>" in
+- **Right, Wanted, a player selected:** a fixed 20 px top row with **« Back** (48 px)
+  at the left and "open" or "Most Wanted" in `ACCENT` at the right, which stays put; under
+  it the lines (15 px, scroll): the name large in class colour (white when unknown); "Level 38 Orc Rogue · <Guild>" in
   `MUTED`, wrapped; for Most Wanted "Killed 3 warlocks, 7 times in all" in `MUTED`; a
   rule; "WANTED BY"; per poster, newest first, "You · <date>" or "<name> · <date>" in
   `TEXT` with "killed you ×3" or "killed ×2" in `MUTED` on the right, and that poster's
@@ -149,7 +149,7 @@ posting, one player, or one claim's story.
 - **Right, My claims:** "Pick one to see its story." in `MUTED`, or the story of the
   selected claim; at the bottom the same "Everyone's claims…" line as the add panel.
 - **The story of a claim:** the name large in class colour with "claimed" in `DIM` at the
-  right (on the leaderboard, "claimed" sits on a 20 px top row instead, beside the **«
+  right (on the leaderboard, "claimed" sits on the fixed 20 px top row instead, beside the **«
   <warlock>** button); the "Level …" line; a rule; "CLAIMED BY", then the claimer in
   `TEXT` ("You" in `ACCENT`) with the date in `MUTED`; a rule; "WAS WANTED BY" and the
   poster lines as under WANTED BY; a rule; "In your dex".

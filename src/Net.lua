@@ -1138,13 +1138,19 @@ local function buildTab(left, right)
 			Net.browse(state.selected)
 		end
 	end)
-	tab.back = UI.button(right, "", 60, BUTTON_H, function()
+	local top = CreateFrame("Frame", nil, right)
+	top:SetPoint("TOPLEFT", 0, 0)
+	top:SetWidth(rightW)
+	top:Hide()
+	tab.top = top
+	tab.back = UI.button(top, "", 60, BUTTON_H, function()
 		state.soul = nil
 		ns.UI.refresh()
 	end)
 	tab.back:SetPoint("TOPLEFT", 4, -2)
-	tab.back:SetFrameLevel(right:GetFrameLevel() + 10)
-	tab.back:Hide()
+	top.status = top:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	top.status:SetPoint("RIGHT", -4, 0)
+	top.status:SetJustifyH("RIGHT")
 	tab.status = right:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	tab.status:SetPoint("LEFT", tab.browse, "RIGHT", 6, 0)
 	tab.status:SetPoint("RIGHT", right, "RIGHT", -4, 0)
@@ -1168,6 +1174,20 @@ local function statusText(name)
 		return state.noAnswerText or ("No answer from " .. name .. ".")
 	end
 	return ""
+end
+
+local function placeInfo(story, bounties)
+	local UI = ns.UI
+	local h, top = UI.FRIENDS_H, story and ns.BookView.TOP_H or 0
+	if story then
+		tab.top:SetHeight(top)
+	end
+	ns.UIList.setShown(tab.top, story)
+	ns.UIList.setShown(tab.back, story)
+	tab.info.frame:ClearAllPoints()
+	tab.info.frame:SetPoint("TOPLEFT", 0, -top)
+	tab.info:setHeight(h - top - (bounties and 0 or BUTTON_H + 6))
+	tab.list:setHeight(bounties and h or h - BOX_H - 4)
 end
 
 local function selectHunter(name)
@@ -1194,24 +1214,28 @@ local function drawBounties(db)
 	local total = (book and B) and #B.claimed(book) or 0
 	tab.list:set(Net.bountyRows(hunters, me, picked, total), selectHunter, true)
 	decorateRows(false)
-	local claim = picked and state.soul and V.claim(book, state.soul, db) or nil
+	local dex = picked and B.dexEntries(db)
+	local claims = picked and V.claims(book, dex)
+	local claim = picked and state.soul and V.claim(book, state.soul, claims) or nil
 	if claim and claim.claimer ~= picked then
 		claim = nil
 	end
 	state.soul = claim and claim.key or nil
 	local lines = {}
 	if claim then
-		local entry = B.dexEntry(db, claim.target)
-		lines = V.storyLines(claim, me, entry, nil, RAID_CLASS_COLORS, LOCALIZED_CLASS_NAMES_MALE, true)
+		lines = V.storyLines(claim, me, dex[claim.target], nil, RAID_CLASS_COLORS, LOCALIZED_CLASS_NAMES_MALE, true)
 		tab.back.label:SetText("\194\171 " .. picked)
 		tab.back:SetWidth(math.ceil(tab.back.label:GetStringWidth() or 0) + 16)
+		local status, statusColor = V.status(claim)
+		tab.top.status:SetText(status)
+		ns.UI.textColor(tab.top.status, statusColor)
 	elseif picked then
-		lines = V.hunterLines(book, picked, me, db, nil, RAID_CLASS_COLORS)
+		lines = V.hunterLines(book, picked, me, claims, nil, RAID_CLASS_COLORS)
 	elseif V then
 		lines = { V.hunterNote(#hunters > 0) }
 	end
+	placeInfo(claim ~= nil, true)
 	tab.info:set(lines, selectSoul, false)
-	ns.UIList.setShown(tab.back, claim ~= nil)
 	ns.UIList.setShown(tab.browse, false)
 	tab.status:SetText("")
 end
@@ -1233,7 +1257,7 @@ local function drawTab(left, right)
 		drawBounties(db)
 		return
 	end
-	ns.UIList.setShown(tab.back, false)
+	placeInfo(false, false)
 	local rows, others, byName = Friends.leaderboard(db.friends, me, time(), view), {}, {}
 	for _, r in ipairs(rows) do
 		if not r.isMe then

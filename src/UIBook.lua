@@ -132,9 +132,9 @@ local function editReason()
 	end
 	unfocus()
 	state.armed, state.target, state.editing = nil, nil, state.mine
-	parts.edit:SetText(bounty.reason or "")
-	parts.edit:SetFocus()
+	parts.edit:SetText(ns.BookView.shownReason(bounty.reason) or "")
 	redraw()
+	parts.edit:SetFocus()
 end
 
 local function saveReason()
@@ -245,9 +245,15 @@ local function build(parent)
 	parts.footer.frame:SetPoint("BOTTOMLEFT", 0, 0)
 	buildAdd(right, rightW, h)
 
-	parts.back = UI.button(right, "\194\171 Back", BACK_W, BUTTON_H, deselect)
+	local top = CreateFrame("Frame", nil, right)
+	top:SetPoint("TOPLEFT", 0, 0)
+	top:SetSize(rightW, ns.BookView.TOP_H)
+	parts.top = top
+	parts.back = UI.button(top, "\194\171 Back", BACK_W, BUTTON_H, deselect)
 	parts.back:SetPoint("TOPLEFT", PAD, -2)
-	parts.back:SetFrameLevel(right:GetFrameLevel() + 10)
+	top.status = top:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	top.status:SetPoint("RIGHT", -PAD, 0)
+	top.status:SetJustifyH("RIGHT")
 
 	parts.editReason = UI.button(right, "Edit reason", EDIT_W, BUTTON_H, editReason)
 	parts.editReason:SetPoint("BOTTOMLEFT", PAD, 2)
@@ -268,7 +274,10 @@ local function showRight(panel)
 	setShown(parts.add, panel == "add")
 	parts.info:show(panel ~= "add")
 	parts.footer:show(panel ~= "player")
+	setShown(parts.top, panel == "player")
 	setShown(parts.back, panel == "player")
+	parts.info.frame:ClearAllPoints()
+	parts.info.frame:SetPoint("TOPLEFT", 0, panel == "player" and -ns.BookView.TOP_H or 0)
 	setShown(parts.editReason, mine and not editing)
 	setShown(parts.withdraw, mine and not editing)
 	setShown(parts.edit, mine and editing)
@@ -292,7 +301,10 @@ local function drawWanted(book, me, db, keepLeft, keepRight, footerH)
 	ns.UI.textColor(parts.name.hint, state.target and "ACCENT" or "MUTED")
 	if picked then
 		showRight("player")
-		parts.info:setHeight(parts.h - (state.mine and BOTTOM_H or 0))
+		local status, statusColor = V.status(picked)
+		parts.top.status:SetText(status)
+		ns.UI.textColor(parts.top.status, statusColor)
+		parts.info:setHeight(parts.h - V.TOP_H - (state.mine and BOTTOM_H or 0))
 		local entry = B.dexEntry(db, picked.target)
 		parts.info:set(V.playerLines(picked, me, entry, nil, RAID_CLASS_COLORS, LOCALIZED_CLASS_NAMES_MALE), nil, keepRight)
 		return
@@ -309,19 +321,20 @@ end
 
 local function drawMine(book, me, db, keepLeft, keepRight, footerH)
 	local B, V = ns.BlackBook, ns.BookView
-	local claim = V.claim(book, state.selected, db)
+	local dex = B.dexEntries(db)
+	local claims = V.claims(book, dex)
+	local claim = V.claim(book, state.selected, claims)
 	if not claim then
 		state.selected = nil
 	end
 	state.mine = nil
 	endEdit()
-	parts.list:set(V.mineRows(book, me, state.selected, db, RAID_CLASS_COLORS), selectRow, keepLeft)
+	parts.list:set(V.mineRows(book, me, state.selected, claims, RAID_CLASS_COLORS), selectRow, keepLeft)
 	showRight("story")
 	parts.info:setHeight(parts.h - footerH - 2)
 	local lines = { V.pickNote() }
 	if claim then
-		local entry = B.dexEntry(db, claim.target)
-		lines = V.storyLines(claim, me, entry, nil, RAID_CLASS_COLORS, LOCALIZED_CLASS_NAMES_MALE)
+		lines = V.storyLines(claim, me, dex[claim.target], nil, RAID_CLASS_COLORS, LOCALIZED_CLASS_NAMES_MALE)
 	end
 	parts.info:set(lines, nil, keepRight)
 end

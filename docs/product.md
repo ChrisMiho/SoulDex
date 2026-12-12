@@ -494,7 +494,7 @@ never under a friend's name or behind a card.
   that name stay, and the name stays selected while any is open.
 - **Changing the reason.** Only the poster, and only while the bounty is open: select
   the name and press **Edit reason**. The two buttons give way to a box holding your
-  current reason, with the keyboard on it (40 characters at most), and **Save**. Enter
+  reason as it is shown (empty when none shows), with the keyboard on it (40 characters at most), and **Save**. Enter
   or **Save** stores it (an empty box removes the reason); friends see it at once.
   Escape, **« Back**, selecting another row, changing view or tab, or closing the window
   leaves the reason as it was.

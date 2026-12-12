@@ -207,9 +207,12 @@ syncing work. What only the game can settle is still open; each item has its che
   death adding nobody, the first-load backfill (counts only, nobody added), Most Wanted
   with two real posters, the nearby alert on target, mouse-over and nameplate (and its
   silence in an instance and for your own faction), the Most Wanted popup for a
-  bystander, a full book catching up, the Bounties
-  leaderboard view, the close button and the idle summary, and whether the long option
-  labels and the Reason edit fit their places.
+  bystander, a full book catching up, and whether the long option labels fit their
+  places. The Black Book's layout has not been seen either: the Wanted and My claims
+  buttons, the ADD A BOUNTY panel (its name box hint and the "Leaderboard › Bounties"
+  line at the bottom), the player panel with its fixed **« Back** row, **Edit reason** and
+  its box with **Save**, the My claims lists and the story of a claim, the limit lines,
+  and the Bounties leaderboard's warlock and soul views with the **« <warlock>** button.
 - The new-soul popup default (Capture with drifting motes) and the one-time move of a
   character that saved Plain have not been seen on a real saved character.
 - A change held by the chat lock or refused by the game is remembered in memory only

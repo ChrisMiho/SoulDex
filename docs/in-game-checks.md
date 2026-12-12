@@ -479,6 +479,14 @@ Two warlocks, A and B, on this build, same guild or group, each with an enemy pl
   "Pick one to see its story." A character with no claims: "None of your bounties has
   been claimed yet, and you have claimed none." and no headers. A long name on the right
   (a two-part name) ends in "…" and the name on the left stays readable.
+- **Two-digit counts.** With 10 or more trophies of your own in My claims: "My claims ·
+  1N" stays inside its 100 px button, and "BOUNTIES YOU POSTED" with "1N claimed" fits
+  the 164 px left side on one line, the header not cut, at 60% and 160%.
+- **Fixed top row.** Select a name three warlocks listed, each with a reason (or a Most
+  Wanted name), so the right side scrolls. Scroll it with the mouse wheel: **« Back** and
+  "open" / "Most Wanted" stay where they are, the lines scroll under them and none shows
+  behind the button. The same on Leaderboard › Bounties with a soul three warlocks
+  wanted: **« <warlock>** and "claimed" stay put. At 60% and 160%.
 - **Two posters on one name.** A and B both post E (by name or from target). On both:
   one row for E, "yours" beside it; a third warlock sees "2 warlocks". Select E: one
   line per poster under WANTED BY, newest first, "<name> · <date>" ("You · <date>" for
@@ -579,8 +587,11 @@ Two warlocks, A and B, on this build, same guild or group, each with an enemy pl
   `row sent what=withdraw`, B's `gone heard result=removed`).
 - **Change the reason.** A selects an open bounty of their own: **Edit reason** shows
   beside **Withdraw**, and not on a friend's bounty. Press it: both give way to a box
-  holding the bounty's reason with the cursor in it, and **Save**; an empty box reads
-  "Reason (optional)"; it takes 40 letters at most. Type another, press Enter:
+  holding the reason as shown, with the cursor blinking in it (type at once without
+  clicking: the letters go in the box), and **Save**; an empty box reads "Reason
+  (optional)"; it takes 40 letters at most. On an old bounty whose reason was saved as
+  "killed you ×2" the box opens empty, and Save with it empty removes the reason; one
+  saved as "killed you ×3 - camper" opens holding "camper". Type another, press Enter:
   "Bounty reason changed: <name>." and the line shows it; within a few seconds B sees it
   too. The same with **Save**. Empty the box and Save: the reason is gone. Each of
   these leaves the reason as it was and brings the buttons back: Escape, **« Back**,
