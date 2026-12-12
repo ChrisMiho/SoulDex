@@ -247,9 +247,9 @@ function Net.leaderRows(rows, selected)
 	return out
 end
 
-function Net.bountyRows(hunters, me, selected)
+function Net.bountyRows(hunters, me, selected, total)
 	local C = ns.UIFormat.COLORS
-	local out = {}
+	local out = { { text = "BOUNTY HUNTERS", color = C.HEADER, header = true, right = (total or 0) .. " claimed" } }
 	for i, h in ipairs(hunters) do
 		local mine = h.name == me
 		out[#out + 1] = {
@@ -261,8 +261,9 @@ function Net.bountyRows(hunters, me, selected)
 			selected = h.name == selected,
 		}
 	end
-	if #out == 0 then
-		out[1] = { text = "No bounty claimed yet. The first name crossed out could be yours.", color = C.MUTED, wrap = true }
+	if #hunters == 0 then
+		out[2] = { text = "No bounty claimed yet. The first name crossed out could be yours.", color = C.TEXT, wrap = true }
+		out[3] = ns.UIFormat.note("A warlock appears here after taking the soul of a player in the Black Book.")
 	end
 	return out
 end
@@ -1137,6 +1138,13 @@ local function buildTab(left, right)
 			Net.browse(state.selected)
 		end
 	end)
+	tab.back = UI.button(right, "", 60, BUTTON_H, function()
+		state.soul = nil
+		ns.UI.refresh()
+	end)
+	tab.back:SetPoint("TOPLEFT", 4, -2)
+	tab.back:SetFrameLevel(right:GetFrameLevel() + 10)
+	tab.back:Hide()
 	tab.status = right:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	tab.status:SetPoint("LEFT", tab.browse, "RIGHT", 6, 0)
 	tab.status:SetPoint("RIGHT", right, "RIGHT", -4, 0)
@@ -1163,12 +1171,17 @@ local function statusText(name)
 end
 
 local function selectHunter(name)
-	state.hunter = name
+	state.hunter, state.soul = name, nil
+	ns.UI.refresh()
+end
+
+local function selectSoul(key)
+	state.soul = key
 	ns.UI.refresh()
 end
 
 local function drawBounties(db)
-	local book, V = db.blackBook, ns.BookView
+	local book, V, B = db.blackBook, ns.BookView, ns.BlackBook
 	local hunters = (book and V) and V.hunters(book) or {}
 	local me = myName()
 	local picked
@@ -1177,11 +1190,28 @@ local function drawBounties(db)
 			picked = h.name
 		end
 	end
-	picked = picked or (hunters[1] and hunters[1].name)
 	state.hunter = picked
-	tab.list:set(Net.bountyRows(hunters, me, picked), selectHunter, true)
+	local total = (book and B) and #B.claimed(book) or 0
+	tab.list:set(Net.bountyRows(hunters, me, picked, total), selectHunter, true)
 	decorateRows(false)
-	tab.info:set(picked and V.hunterLines(book, picked, me) or {}, nil, false)
+	local claim = picked and state.soul and V.claim(book, state.soul, db) or nil
+	if claim and claim.claimer ~= picked then
+		claim = nil
+	end
+	state.soul = claim and claim.key or nil
+	local lines = {}
+	if claim then
+		local entry = B.dexEntry(db, claim.target)
+		lines = V.storyLines(claim, me, entry, nil, RAID_CLASS_COLORS, LOCALIZED_CLASS_NAMES_MALE, true)
+		tab.back.label:SetText("\194\171 " .. picked)
+		tab.back:SetWidth(math.ceil(tab.back.label:GetStringWidth() or 0) + 16)
+	elseif picked then
+		lines = V.hunterLines(book, picked, me, db, nil, RAID_CLASS_COLORS)
+	elseif V then
+		lines = { V.hunterNote(#hunters > 0) }
+	end
+	tab.info:set(lines, selectSoul, false)
+	ns.UIList.setShown(tab.back, claim ~= nil)
 	ns.UIList.setShown(tab.browse, false)
 	tab.status:SetText("")
 end
@@ -1196,10 +1226,14 @@ local function drawTab(left, right)
 	end
 	local me = Net.me(dex)
 	local view = ns.UI and ns.UI.friendsView and ns.UI.friendsView() or nil
-	if view == "bounties" then
+	local bounties = view == "bounties"
+	ns.UIList.setShown(tab.box, not bounties)
+	ns.UIList.setShown(tab.cleanUp, not bounties)
+	if bounties then
 		drawBounties(db)
 		return
 	end
+	ns.UIList.setShown(tab.back, false)
 	local rows, others, byName = Friends.leaderboard(db.friends, me, time(), view), {}, {}
 	for _, r in ipairs(rows) do
 		if not r.isMe then

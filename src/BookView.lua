@@ -112,28 +112,97 @@ local function who(name, me)
 	return name == me and "you" or name
 end
 
-function V.reasonText(b, me)
-	if b.reason then
-		return b.reason
-	elseif b.kills then
-		return "killed " .. who(b.poster, me) .. " " .. TIMES .. b.kills
+V.TOP_H = 20
+V.GAP_H = 6
+V.NAME_SHOWN = 12
+
+function V.cut(text, max)
+	if type(text) ~= "string" then
+		return ""
 	end
-	return nil
+	local chars = {}
+	for char in text:gmatch("[^\128-\191][\128-\191]*") do
+		chars[#chars + 1] = char
+	end
+	if #chars <= max then
+		return text
+	end
+	return (table.concat(chars, "", 1, max - 1):gsub(" +$", "")) .. "\226\128\166"
 end
 
-local function classOf(b, entry)
-	return b.class or (entry and entry.class) or nil
+local function shortName(text)
+	return V.cut(text, V.NAME_SHOWN)
+end
+
+local LEADERBOARD = "Everyone's claims are ranked on Leaderboard \226\128\186 Bounties."
+local SEPARATORS = { "-", "\226\128\147", ":", "," }
+
+function V.view(value)
+	return value == "mine" and "mine" or "wanted"
+end
+
+function V.claimsLabel(n)
+	if type(n) == "number" and n > 0 then
+		return "My claims" .. DOT .. n
+	end
+	return "My claims"
+end
+
+function V.footer()
+	return F.note(LEADERBOARD)
+end
+
+function V.addHeader()
+	return { text = "ADD A BOUNTY", color = C.HEADER, header = true }
+end
+
+function V.pickNote()
+	return F.note("Pick one to see its story.")
+end
+
+function V.hunterNote(any)
+	if any then
+		return F.note("Pick a warlock to see the souls they took.")
+	end
+	return F.note("Nothing to show until a bounty is claimed.")
+end
+
+function V.shownReason(text)
+	if type(text) ~= "string" then
+		return nil
+	end
+	local rest = text:match("^killed you " .. TIMES .. "%d+(.*)$")
+	if rest then
+		rest = rest:match("^ *(.-)$")
+		for _, sep in ipairs(SEPARATORS) do
+			if rest:sub(1, #sep) == sep then
+				rest = rest:sub(#sep + 1)
+				break
+			end
+		end
+		text = rest:match("^%s*(.-)%s*$")
+	end
+	if text == "" then
+		return nil
+	end
+	return text
+end
+
+function V.suggestionReason(row, typed)
+	if typed then
+		return typed
+	end
+	if type(row) == "table" and row.source ~= "fights" then
+		return row.reason
+	end
+	return nil
 end
 
 function V.nameHint(target)
 	if type(target) == "string" and target ~= "" then
 		return "Post " .. target .. "? Click again"
 	end
-	return "Name..."
-end
-
-function V.countText(manual, auto)
-	return manual .. " / " .. B.MAX_OPEN .. DOT .. (auto or 0) .. " / " .. B.MAX_AUTO
+	return "Name, or empty to use your target"
 end
 
 local function newestFirst(a, b)
@@ -160,6 +229,11 @@ local function targetOrder(a, b)
 		return a.newest > b.newest
 	end
 	return a.target < b.target
+end
+
+local function dexClass(dex, target)
+	local entry = dex[target]
+	return entry and entry.class ~= "" and entry.class or nil
 end
 
 function V.targets(book, me, db)
@@ -190,8 +264,7 @@ function V.targets(book, me, db)
 		end
 		if not g.class then
 			dex = dex or B.dexEntries(db)
-			local entry = dex[g.target]
-			g.class = entry and entry.class ~= "" and entry.class or nil
+			g.class = dexClass(dex, g.target)
 		end
 		local w = wanted[g.target]
 		if w then
@@ -206,13 +279,56 @@ function V.pick(book, selected, me, db, targets)
 	if type(selected) ~= "string" then
 		return nil
 	end
-	if selected:find(":", 1, true) then
-		local b = book.list[selected]
-		return b and b.claimedBy ~= nil and b or nil
-	end
 	for _, g in ipairs(targets or V.targets(book, me, db)) do
 		if g.target == selected then
 			return g
+		end
+	end
+	return nil
+end
+
+local function claimKey(b)
+	return b.target .. "/" .. b.claimedBy .. "/" .. b.claimedAt
+end
+
+function V.claims(book, db)
+	local byKey, list = {}, {}
+	for _, b in ipairs(B.claimed(book)) do
+		local key = claimKey(b)
+		local c = byKey[key]
+		if not c then
+			c = { key = key, target = b.target, claimer = b.claimedBy, at = b.claimedAt, rows = {} }
+			byKey[key] = c
+			list[#list + 1] = c
+		end
+		c.rows[#c.rows + 1] = b
+		c.class = c.class or b.class
+	end
+	local dex
+	for _, c in ipairs(list) do
+		table.sort(c.rows, newestFirst)
+		if not c.class and db then
+			dex = dex or B.dexEntries(db)
+			c.class = dexClass(dex, c.target)
+		end
+	end
+	return list
+end
+
+function V.claim(book, key, db, list)
+	if type(key) ~= "string" then
+		return nil
+	end
+	local trophy = book.list[key]
+	if trophy then
+		if trophy.claimedBy == nil then
+			return nil
+		end
+		key = claimKey(trophy)
+	end
+	for _, c in ipairs(list or V.claims(book, db)) do
+		if c.key == key then
+			return c
 		end
 	end
 	return nil
@@ -242,55 +358,28 @@ function V.hunters(book)
 	return list
 end
 
-function V.hunterLines(book, name, me, fmt)
-	local souls = {}
+function V.hunterLines(book, name, me, db, fmt, classColors)
+	local count = 0
 	for _, b in ipairs(B.claimed(book)) do
 		if b.claimedBy == name then
-			souls[#souls + 1] = b
+			count = count + 1
 		end
 	end
 	local lines = {
 		{ text = name, color = name == me and C.ACCENT or C.WHITE, big = true },
+		{ text = count == 1 and "1 bounty claimed" or (count .. " bounties claimed"), color = C.MUTED },
 		{ hr = true },
-		{ text = "Bounties claimed", color = C.MUTED, right = TIMES .. #souls, rightColor = C.ACCENT },
+		{ text = "SOULS TAKEN", color = C.HEADER, header = true, right = "click one for its story" },
 	}
-	for _, b in ipairs(souls) do
-		lines[#lines + 1] = { text = b.target, color = C.TEXT, right = F.dateText(b.claimedAt, fmt), rightColor = C.MUTED }
-	end
-	return lines
-end
-
-V.LATEST = 5
-
-function V.summaryRows(book, me, db, fmt, targets)
-	local claimed = B.claimed(book)
-	targets = targets or V.targets(book, me, db)
-	local wanted = 0
-	for _, g in ipairs(targets) do
-		if g.wanted then
-			wanted = wanted + 1
+	for _, c in ipairs(V.claims(book, db)) do
+		if c.claimer == name then
+			lines[#lines + 1] = {
+				text = c.target, color = F.classHex(c.class, classColors) or C.TEXT,
+				right = F.dateText(c.at, fmt), rightColor = C.MUTED, value = c.key,
+			}
 		end
 	end
-	local rows = {
-		{ text = "Open bounties", color = C.MUTED, right = tostring(#targets), rightColor = C.TEXT },
-		{ text = "Most Wanted", color = C.MUTED, right = tostring(wanted), rightColor = C.ACCENT },
-		{ text = "Bounties claimed", color = C.MUTED, right = tostring(#claimed), rightColor = C.TEXT },
-	}
-	if #claimed == 0 then
-		rows[4] = F.note("No bounty claimed yet. The first name crossed out could be yours.")
-		rows[5] = F.note("Name an enemy. Whoever takes their soul with a Soul Shard claims the bounty.")
-		return rows
-	end
-	rows[4] = { text = "LATEST CLAIMS", color = C.HEADER, header = true }
-	for i = 1, math.min(V.LATEST, #claimed) do
-		local b = claimed[i]
-		rows[#rows + 1] = {
-			text = b.target, color = C.TEXT,
-			right = F.join({ who(b.claimedBy, me), F.dateText(b.claimedAt, fmt) }, DOT, 2),
-			rightColor = b.claimedBy == me and C.ACCENT or C.MUTED,
-		}
-	end
-	return rows
+	return lines
 end
 
 local function rightText(g, me)
@@ -299,24 +388,20 @@ local function rightText(g, me)
 	elseif g.mine then
 		return "yours", C.ACCENT
 	elseif g.posters == 1 then
-		return who(g.rows[1].poster, me), C.MUTED
+		return shortName(who(g.rows[1].poster, me)), C.MUTED
 	end
 	return g.posters .. " warlocks", C.MUTED
 end
 
-function V.listRows(book, me, selected, db, classColors, targets)
-	local claimed = B.claimed(book)
+function V.wantedRows(book, me, selected, db, classColors, targets)
 	targets = targets or V.targets(book, me, db)
+	local n = #targets
 	local rows = { {
-		text = "OPEN", color = C.HEADER, header = true,
-		right = V.countText(B.openCount(book, me), B.autoCount(book, me)),
+		text = "WANTED", color = C.HEADER, header = true, right = n == 1 and "1 player" or (n .. " players"),
 	} }
-	if #targets == 0 and #claimed == 0 then
+	if n == 0 then
 		rows[2] = F.note("No names in the Black Book yet. Someone out there has it coming.")
 		return rows
-	end
-	if #targets == 0 then
-		rows[2] = { text = "No open bounties.", color = C.MUTED }
 	end
 	for _, g in ipairs(targets) do
 		local right, rightColor = rightText(g, me)
@@ -329,19 +414,66 @@ function V.listRows(book, me, selected, db, classColors, targets)
 			selected = g.target == selected,
 		}
 	end
-	if #claimed > 0 then
-		rows[#rows + 1] = { text = "CLAIMED", color = C.HEADER, header = true, right = tostring(#claimed) }
+	return rows
+end
+
+function V.limitRows(book, me)
+	return {
+		{ hr = true },
+		{
+			text = "Posted by you", color = C.MUTED,
+			right = B.openCount(book, me) .. " of " .. B.MAX_OPEN, rightColor = C.MUTED,
+		},
+		{
+			text = "Added automatically", color = C.MUTED,
+			right = B.autoCount(book, me) .. " of " .. B.MAX_AUTO, rightColor = C.MUTED,
+		},
+	}
+end
+
+function V.mine(book, me)
+	local posted, claimed = {}, {}
+	for _, b in ipairs(B.claimed(book)) do
+		if b.poster == me then
+			posted[#posted + 1] = b
+		elseif b.claimedBy == me then
+			claimed[#claimed + 1] = b
+		end
 	end
-	for _, b in ipairs(claimed) do
+	return posted, claimed
+end
+
+function V.mineCount(book, me)
+	local posted, claimed = V.mine(book, me)
+	return #posted + #claimed
+end
+
+function V.mineRows(book, me, selected, db, classColors)
+	local posted, claimed = V.mine(book, me)
+	if #posted + #claimed == 0 then
+		return { F.note("None of your bounties has been claimed yet, and you have claimed none.") }
+	end
+	local dex
+	local function row(b, right, rightColor)
+		local class = b.class
+		if not class and db then
+			dex = dex or B.dexEntries(db)
+			class = dexClass(dex, b.target)
+		end
 		local key = B.key(b.poster, b.id)
-		rows[#rows + 1] = {
-			text = b.target,
-			color = C.DIM,
-			right = who(b.claimedBy, me),
-			rightColor = b.claimedBy == me and C.ACCENT or C.MUTED,
-			value = key,
-			selected = key == selected,
+		return {
+			text = b.target, color = F.classHex(class, classColors) or C.TEXT,
+			right = right, rightColor = rightColor, value = key, selected = key == selected,
 		}
+	end
+	local rows = { { text = "BOUNTIES YOU POSTED", color = C.HEADER, header = true, right = #posted .. " claimed" } }
+	for _, b in ipairs(posted) do
+		rows[#rows + 1] = row(b, shortName(who(b.claimedBy, me)), b.claimedBy == me and C.ACCENT or C.MUTED)
+	end
+	rows[#rows + 1] = { text = "", height = V.GAP_H }
+	rows[#rows + 1] = { text = "BOUNTIES YOU CLAIMED", color = C.HEADER, header = true, right = tostring(#claimed) }
+	for _, b in ipairs(claimed) do
+		rows[#rows + 1] = row(b, "for " .. shortName(b.poster), C.MUTED)
 	end
 	return rows
 end
@@ -351,15 +483,29 @@ local function aboutLine(d, entry, classNames)
 	local classToken = d.class or (from.class ~= "" and from.class or nil)
 	local class = classToken and F.className(classToken, classNames) or nil
 	local levelNumber = d.level or from.lastLevel
-	local level = levelNumber and ("Lv " .. levelNumber) or nil
+	local level = levelNumber and ("Level " .. levelNumber) or nil
 	local race = d.race or (from.race ~= "" and from.race or nil)
-	local about = F.join({ level, race, class }, " ", 3)
 	local guildName = d.guild or from.guild
 	local guild = guildName and guildName ~= "" and ("<" .. guildName .. ">") or nil
-	if about or guild then
-		return { text = about or F.DASH, color = C.TEXT, right = guild or "", rightColor = C.MUTED }
+	local text = F.join({ F.join({ level, race, class }, " ", 3), guild }, DOT, 2)
+	if text then
+		return { text = text, color = C.MUTED, wrap = true }
 	end
 	return nil
+end
+
+local ABOUT = { "level", "race", "guild" }
+
+local function details(rows, class)
+	local d = { class = class }
+	for _, field in ipairs(ABOUT) do
+		for _, b in ipairs(rows) do
+			if d[field] == nil and b[field] ~= nil then
+				d[field] = b[field]
+			end
+		end
+	end
+	return d
 end
 
 local function dexLine(entry)
@@ -370,72 +516,65 @@ local function dexLine(entry)
 	}
 end
 
-function V.detailLines(b, me, entry, fmt, classColors, classNames)
-	local open = b.claimedBy == nil
+local function topLine(right, rightColor)
+	return { text = "", right = right, rightColor = rightColor, height = V.TOP_H, header = true }
+end
+
+local function posterLines(lines, rows, me, fmt)
+	for _, b in ipairs(rows) do
+		local mine = b.poster == me
+		local line = { text = F.join({ mine and "You" or b.poster, F.dateText(b.posted, fmt) }, DOT, 2), color = C.TEXT }
+		if b.kills then
+			line.right, line.rightColor = (mine and "killed you " or "killed ") .. TIMES .. b.kills, C.MUTED
+		end
+		lines[#lines + 1] = line
+		local reason = V.shownReason(b.reason)
+		if reason then
+			lines[#lines + 1] = { text = reason, color = C.FLAVOUR, wrap = true }
+		end
+	end
+end
+
+function V.playerLines(g, me, entry, fmt, classColors, classNames)
+	local classToken = g.class or (entry and entry.class) or nil
 	local lines = {
-		{
-			text = b.target, color = F.classHex(classOf(b, entry), classColors) or C.WHITE, big = true,
-			right = open and "open" or "claimed", rightColor = open and C.ACCENT or C.DIM,
-		},
-		{ hr = true },
+		topLine(g.wanted and "Most Wanted" or "open", C.ACCENT),
+		{ text = g.target, color = F.classHex(classToken, classColors) or C.WHITE, big = true },
 	}
-	lines[#lines + 1] = aboutLine(b, entry, classNames)
-	lines[#lines + 1] = {
-		text = "Posted by", color = C.MUTED,
-		right = F.join({ who(b.poster, me), F.dateText(b.posted, fmt) }, DOT, 2), rightColor = C.TEXT,
-	}
-	local reason = V.reasonText(b, me)
-	if reason then
-		lines[#lines + 1] = { text = reason, color = C.FLAVOUR, wrap = true }
+	lines[#lines + 1] = aboutLine(details(g.rows, g.class), entry, classNames)
+	if g.wanted then
+		lines[#lines + 1] = { text = "Killed " .. g.killers .. " warlocks, " .. g.kills .. " times in all", color = C.MUTED }
 	end
-	if b.reason and b.kills then
-		lines[#lines + 1] = {
-			text = "Killed " .. who(b.poster, me), color = C.MUTED, right = TIMES .. b.kills, rightColor = C.TEXT,
-		}
-	end
-	if not open then
-		lines[#lines + 1] = {
-			text = "Claimed by", color = C.MUTED,
-			right = F.join({ who(b.claimedBy, me), F.dateText(b.claimedAt, fmt) }, DOT, 2), rightColor = C.ACCENT,
-		}
-	end
+	lines[#lines + 1] = { hr = true }
+	lines[#lines + 1] = { text = "WANTED BY", color = C.HEADER, header = true }
+	posterLines(lines, g.rows, me, fmt)
+	lines[#lines + 1] = { hr = true }
 	lines[#lines + 1] = dexLine(entry)
 	return lines
 end
 
-local ABOUT = { "level", "race", "guild" }
-
-function V.groupLines(g, me, entry, fmt, classColors, classNames)
-	local classToken = g.class or (entry and entry.class) or nil
-	local lines = {
-		{
-			text = g.target, color = F.classHex(classToken, classColors) or C.WHITE, big = true,
-			right = g.wanted and "Most Wanted" or "open", rightColor = C.ACCENT,
-		},
-		{ hr = true },
+function V.storyLines(c, me, entry, fmt, classColors, classNames, back)
+	local classToken = c.class or (entry and entry.class) or nil
+	local name = { text = c.target, color = F.classHex(classToken, classColors) or C.WHITE, big = true }
+	local lines = {}
+	if back then
+		lines[1] = topLine("claimed", C.DIM)
+	else
+		name.right, name.rightColor = "claimed", C.DIM
+	end
+	lines[#lines + 1] = name
+	lines[#lines + 1] = aboutLine(details(c.rows, c.class), entry, classNames)
+	lines[#lines + 1] = { hr = true }
+	lines[#lines + 1] = { text = "CLAIMED BY", color = C.HEADER, header = true }
+	local mine = c.claimer == me
+	lines[#lines + 1] = {
+		text = mine and "You" or c.claimer, color = mine and C.ACCENT or C.TEXT,
+		right = F.dateText(c.at, fmt), rightColor = C.MUTED,
 	}
-	local d = { class = g.class }
-	for _, field in ipairs(ABOUT) do
-		for _, b in ipairs(g.rows) do
-			if d[field] == nil and b[field] ~= nil then
-				d[field] = b[field]
-			end
-		end
-	end
-	lines[#lines + 1] = aboutLine(d, entry, classNames)
-	if g.wanted then
-		lines[#lines + 1] = { text = "killed " .. g.killers .. " warlocks " .. TIMES .. g.kills, color = C.ACCENT }
-	end
-	for _, b in ipairs(g.rows) do
-		local line = { text = F.join({ who(b.poster, me), F.dateText(b.posted, fmt) }, DOT, 2), color = C.TEXT }
-		if b.kills then
-			line.right, line.rightColor = "killed " .. TIMES .. b.kills, C.MUTED
-		end
-		lines[#lines + 1] = line
-		if b.reason then
-			lines[#lines + 1] = { text = b.reason, color = C.FLAVOUR, wrap = true }
-		end
-	end
+	lines[#lines + 1] = { hr = true }
+	lines[#lines + 1] = { text = "WAS WANTED BY", color = C.HEADER, header = true }
+	posterLines(lines, c.rows, me, fmt)
+	lines[#lines + 1] = { hr = true }
 	lines[#lines + 1] = dexLine(entry)
 	return lines
 end
@@ -475,23 +614,17 @@ end
 V.REASON_SHOWN = 22
 
 function V.shortReason(text)
-	if type(text) ~= "string" then
-		return ""
-	end
-	local chars = {}
-	for char in text:gmatch("[^\128-\191][\128-\191]*") do
-		chars[#chars + 1] = char
-	end
-	if #chars <= V.REASON_SHOWN then
-		return text
-	end
-	return (table.concat(chars, "", 1, V.REASON_SHOWN - 1):gsub(" +$", "")) .. "\226\128\166"
+	return V.cut(text, V.REASON_SHOWN)
 end
 
 function V.suggestionRows(rows, armed, classColors)
-	local out = { { text = "SUGGESTIONS", color = C.HEADER, header = true } }
+	local out = {
+		F.note("Whoever takes their soul with a Soul Shard claims the bounty."),
+		{ hr = true },
+		{ text = "SUGGESTIONS", color = C.HEADER, header = true, right = "click twice to post" },
+	}
 	if #rows == 0 then
-		out[2] = F.note("Nobody has killed you lately. As if mortals could.")
+		out[4] = F.note("Nobody has killed you lately. As if mortals could.")
 		return out
 	end
 	for _, row in ipairs(rows) do

@@ -76,7 +76,9 @@ a fel-green edge.
      the left: 201 px for four; each tab with its own saved choice). On Friends the right
      end holds **Leaderboard** (74 px) and **Black Book** (70 px, 147 px for both,
      starting at 219 px), the chosen one drawn like a chosen view button; with Black Book
-     chosen the view buttons are hidden. Show opens a menu under it (16 px rows, the
+     chosen the view buttons give way to **Wanted** (64 px) and **My claims** (100 px, 3 px
+     to its right: 167 px, inside the 201 px the four view buttons use), the chosen one
+     drawn the same way. Show opens a menu under it (16 px rows, the
      choice on the left, its count muted on the right, the current one marked like a
      selected row) in the button's colours, on top of the lists.
   4. The body: a compact **left list** (124 px wide, draggable to 200 px) and a **right
@@ -88,7 +90,8 @@ a fel-green edge.
   (dull purple for ordinary mobs). Unfinished goals carry a 2 px accent progress line
   along the bottom of the row over a dark track.
 - **Markers are textures,** because the game font lacks ★ ☠ ✓ ◀ ✕: the elite star, the
-  boss skull, the done tick. Back and close are plain "«" and "×". A Mobs continent
+  boss skull, the done tick. Back and close are plain "«" and "×", and "Leaderboard ›
+  Bounties" uses the plain "›". A Mobs continent
   header starts "- " when open and "+ " when folded, for the same reason.
 - **Mastery stars** in rows read "7★ ×212", the star tinted in the accent so it is never
   mistaken for the elite's gold star.
@@ -105,41 +108,51 @@ a fel-green edge.
 
 A view of the Friends tab, not a tab of its own: seven tabs do not fit the 366 px tab
 row once the Me tab carries a browsed friend's name. It uses the Friends tab's split,
-164 px on the left.
+164 px on the left and 197 px on the right. The right side does one job at a time:
+posting, one player, or one claim's story.
 
-- **Left, top to bottom:** the list (180 px, 16 px rows): the header "OPEN" in `HEADER`
-  with "N / 15 · N / 200" on the right (hand-posted, then automatic), one row per listed
-  player, the header "CLAIMED" with the trophy count, the trophies. An open row is the
-  name in its class colour (`TEXT` when the class is not known) with, on the right,
-  "Most Wanted" in `ACCENT`, else "yours" in `ACCENT`, else the poster or "N warlocks"
-  in `MUTED`. A trophy row is the name in `DIM` with the claimer on the right ("you" in
-  `ACCENT`). The selected row has the accent marker. Under the list, two rows of 16 px:
-  the **Name...** box and **Post** (38 px), then the **Reason...** box at full width.
-  The boxes look like the Friends add box (`PANE_BG`, `DIVIDER`). While Post is asking
-  about your target, the Name box's hint reads "Post <name>? Click again" in `ACCENT`.
-- **Right, top to bottom:** one pane (110 px, 15 px lines, scrolls). With nothing
-  selected it is a summary: "Open bounties", "Most Wanted" and "Bounties claimed" in
-  `MUTED`, each with its number on the right (`TEXT`; Most Wanted's in `ACCENT`), then
-  the header "LATEST CLAIMS" and the five newest trophies: the name in `TEXT` with
-  "<claimer> · <date>" on the right in `MUTED` ("you · <date>" in `ACCENT`). With a
-  selection, a 16 px "×" in `TITLE` (white under the pointer) sits at the pane's top
-  right, and the first line's right text moves 20 px in from the edge to clear it.
-  A selected name: the name large in class colour (white when unknown) with "open" or
-  "Most Wanted" in `ACCENT`; a rule; "Lv 38 Orc Rogue" with "<Guild>" muted on the
-  right; for Most Wanted "killed 3 warlocks ×7" in `ACCENT`; per poster, newest first,
-  "<name> · <date>" in `TEXT` ("you · <date>") with "killed ×2" in `MUTED` on the right when
-  the bounty counts kills, and that poster's reason under it in `FLAVOUR`, wrapped; "In
-  your dex" with "×3" in `GOOD` or "not yet" in `DIM`. A selected trophy: the name with
-  "claimed" in `DIM`; a rule; "Lv 38 Orc Rogue" and "<Guild>"; "Posted by" with "<name>
-  · <date>"; the reason in `FLAVOUR`, wrapped, followed by "Killed <poster>" ("Killed
-  you") with "×2" when the bounty counted kills; a bounty with kills and no reason shows
-  "killed <poster> ×2" ("killed you ×2") in `FLAVOUR` in the reason's place instead;
-  "Claimed by" with "<name> · <date>" in `ACCENT`; "In your dex". Then **Withdraw** (64
-  px) and **Reason** (48 px, 3 px to its right) when you have an open bounty on the
-  selected name, then the list "SUGGESTIONS" (16 px rows, scrolls, at most 50): the
-  name in class colour with the reason muted on the right, cut to 22 characters with
-  "…" when longer. A clicked suggestion turns into "Post a bounty on <name>?" with
-  "click again", both in `ACCENT` and marked like a selected row.
+- **Left, top to bottom, both views:** the list (16 px rows, scrolls), then at the
+  bottom a thin rule and two lines in `MUTED`: "Posted by you" with "3 of 15" and "Added
+  automatically" with "0 of 200" (37 px in all). Headers are in `HEADER` with their
+  count on the right in `MUTED`. A right text that holds a name is cut to 12 characters
+  with "…", so the name on the left keeps its room; a left text still too long for what
+  is left ends in "...".
+  - **Wanted:** "WANTED" with "N players" ("1 player"), then one row per listed player:
+    the name in its class colour (`TEXT` when the class is not known) with, on the right,
+    "Most Wanted" in `ACCENT`, else "yours" in `ACCENT`, else the poster or "N warlocks"
+    in `MUTED`. The selected row has the accent marker.
+  - **My claims:** "BOUNTIES YOU POSTED" with "N claimed", the rows (name in class colour,
+    the claimer on the right in `MUTED`, "you" in `ACCENT`), a 6 px gap, "BOUNTIES YOU
+    CLAIMED" with N, the rows ("for <poster>" in `MUTED`).
+- **Right, Wanted, nothing selected (the add panel):** the header "ADD A BOUNTY"; the
+  name box (hint "Name, or empty to use your target") with **Post** (38 px) beside it;
+  the **Reason (optional)** box at full width under it (the boxes 16 px high, 4 px in from
+  each side, in the Friends add box's colours `PANE_BG` and `DIVIDER`); then a list that
+  scrolls: "Whoever takes their soul with a Soul Shard claims the bounty." in `MUTED`,
+  wrapped, a rule, "SUGGESTIONS" with "click twice to post", and the suggestions (16 px
+  rows): the name in class colour with the reason muted on the right, cut to 22
+  characters with "…" when longer. A clicked suggestion turns into "Post a bounty on
+  <name>?" with "click again", both in `ACCENT` and marked like a selected row. While
+  Post is asking about your target, the name box's hint reads "Post <name>? Click again"
+  in `ACCENT`. A box's hint ends in "..." rather than run past the box. At the bottom,
+  wrapped in `MUTED`: "Everyone's claims are ranked on Leaderboard › Bounties."
+- **Right, Wanted, a player selected (15 px lines, scrolls):** a 20 px top row with
+  **« Back** (48 px) at the left and "open" or "Most Wanted" in `ACCENT` at the right;
+  the name large in class colour (white when unknown); "Level 38 Orc Rogue · <Guild>" in
+  `MUTED`, wrapped; for Most Wanted "Killed 3 warlocks, 7 times in all" in `MUTED`; a
+  rule; "WANTED BY"; per poster, newest first, "You · <date>" or "<name> · <date>" in
+  `TEXT` with "killed you ×3" or "killed ×2" in `MUTED` on the right, and that poster's
+  reason under it in `FLAVOUR`, wrapped; a rule; "In your dex" with "×3" in `GOOD` or
+  "not yet" in `DIM`. At the bottom, 2 px up: **Edit reason** (70 px) and **Withdraw**
+  (64 px, 3 px to its right) when you have an open bounty on the name. Editing swaps
+  them for a box at full width less **Save** (38 px) at the right.
+- **Right, My claims:** "Pick one to see its story." in `MUTED`, or the story of the
+  selected claim; at the bottom the same "Everyone's claims…" line as the add panel.
+- **The story of a claim:** the name large in class colour with "claimed" in `DIM` at the
+  right (on the leaderboard, "claimed" sits on a 20 px top row instead, beside the **«
+  <warlock>** button); the "Level …" line; a rule; "CLAIMED BY", then the claimer in
+  `TEXT` ("You" in `ACCENT`) with the date in `MUTED`; a rule; "WAS WANTED BY" and the
+  poster lines as under WANTED BY; a rule; "In your dex".
 - **Suggestion reasons**, exactly: "killed you ×3" (SoulDex's own), "Spy: killed you
   ×3", "Spy: Kill on Sight", "Spy KoS: <reason>", "Naughty or Nice list", "Naughty:
   <note>", "Kill on Sight list", "KoS: <reason>". Every reason from another addon starts
@@ -162,17 +175,21 @@ row once the Me tab carries a browsed friend's name. It uses the Friends tab's s
   ×2." (a friend's bounty with kills), "Wanted by <poster>." or "Your bounty." (your own
   bounty alone, without kills). "you" never follows "Wanted by".
 - **Empty states:** "No names in the Black Book yet. Someone out there has it coming.",
-  "No open bounties.", "Nobody has killed you lately. As if mortals could.", and in the
-  summary with no trophies, after the three counts, "No bounty claimed yet. The first
-  name crossed out could be yours." then "Name an enemy. Whoever takes their soul with a
-  Soul Shard claims the bounty."
+  "Nobody has killed you lately. As if mortals could.", "None of your bounties has been
+  claimed yet, and you have claimed none.", "Pick one to see its story."
 - **Tooltip line:** "Black Book: bounty posted by <name>", or "Black Book: Most Wanted"
   for a Most Wanted player, in the boss orange (`ff9a5a`), the same in every theme.
-- **Bounties view** of the Friends leaderboard: rows "1. <name>" in `TEXT` with "×3" in
-  `MUTED`, your own "N. <name> (you)" in `TITLE`, as on the other views. The right pane:
-  the name large in white (`ACCENT` for yours), a rule, "Bounties claimed" with "×N" in
-  `ACCENT`, then each soul in `TEXT` with its date in `MUTED`. Empty: "No bounty claimed
-  yet. The first name crossed out could be yours." in `MUTED`, wrapped.
+- **Bounties view** of the Friends leaderboard: the header "BOUNTY HUNTERS" with "N
+  claimed", rows "1. <name>" in `TEXT` with "×3" in `MUTED`, your own "N. <name> (you)" in
+  `TITLE`, as on the other views. The add box and **Clean up** are hidden here. The right
+  pane: "Pick a warlock to see the souls they took." in `MUTED` until one is clicked; then
+  the name large in white (`ACCENT` for yours), "N bounties claimed" in `MUTED`, a rule,
+  "SOULS TAKEN" with "click one for its story", and each soul in class colour (`TEXT`
+  when unknown) with its date in `MUTED`; a clicked soul shows its story with a **«
+  <warlock>** button (as wide as its name) at the top left. Empty: "No bounty claimed
+  yet. The first name crossed out could be yours." in `TEXT`, wrapped, then "A warlock
+  appears here after taking the soul of a player in the Black Book." in `MUTED`; on the
+  right "Nothing to show until a bounty is claimed."
 
 ## The trophy card
 

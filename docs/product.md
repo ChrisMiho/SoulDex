@@ -326,14 +326,22 @@ Groups start closed each session.
   All ranks by score, Mobs by unique mobs, PvP by unique players claimed. Each row shows
   the number its view ranks by. Equal numbers go in name order, and someone with 0 is
   listed after everyone with more. The Me tile Among friends always ranks by score.
-- **Bounties** ranks every warlock who has claimed a bounty in your Black Book, most
-  bounties first (the latest claim first on a tie), as "1. <name>" with "×3", your own
-  row "(you)" as on the other views. It counts the trophies your copy holds (the 100
-  newest), so it is a recent ranking and two warlocks' lists can differ slightly. The
-  right side shows the selected warlock (the first, until you click one): their name,
-  "Bounties claimed ×N", then each soul they claimed, newest first, with its date. No
-  Browse dex and no remove × here. With no trophies: "No bounty claimed yet. The first
-  name crossed out could be yours."
+- **Bounties** is where everyone's claims live. Under the header BOUNTY HUNTERS ("N
+  claimed": every trophy your copy holds) it ranks every warlock who has claimed a
+  bounty in your Black Book, most bounties first (the latest claim first on a tie), as
+  "1. <name>" with "×3", your own row "(you)" as on the other views. It counts the
+  trophies your copy holds (the 100 newest), so it is a recent ranking and two warlocks'
+  lists can differ slightly. Nothing is selected at first: the right side says "Pick a
+  warlock to see the souls they took." Click a warlock: their name, "N bounties
+  claimed" ("1 bounty claimed"), then SOULS TAKEN ("click one for its story"): one row
+  per soul they took, newest first, the name in class colour when known and the date (a
+  soul claimed for several warlocks is one row). Click a soul: its story (see "The
+  story of a claim" under Black Book), with a **« <warlock>** button at the top left
+  that goes back to that warlock's souls. No Browse dex, no remove ×, no add box and no
+  **Clean up** here. With no trophies the left side reads "No bounty claimed yet. The
+  first name crossed out could be yours." and "A warlock appears here after taking the
+  soul of a player in the Black Book.", and the right side "Nothing to show until a
+  bounty is claimed."
 - Left: a leaderboard of SoulDex warlocks in your party, raid and guild, plus
   anyone added by name (an add box, `/souldex add <name>`; two-part names work). You
   appear in your ranked place, "(you)", once anyone else with a score is listed. Hover a
@@ -386,7 +394,11 @@ A bounty board shared between the SoulDex warlocks who already see each other on
 Friends: guild, party or raid, and anyone added by name (each side sees the other's
 bounties once it has added them or shares a guild or group). It is the **Black Book**
 view of the Friends tab, chosen with the toolbar's **Black Book** button (**Leaderboard**
-goes back); `/souldex bounty` opens it. The title reads "SoulDex · Black Book". While
+goes back); `/souldex bounty` opens it on **Wanted**. The title reads "SoulDex · Black
+Book". It is for who is wanted, posting, and your own claims; everyone's claims are
+ranked on the leaderboard's **Bounties** view. Where the leaderboard has its view
+buttons, the Black Book has two (saved): **Wanted** and **My claims** ("My claims · N"
+once you have N claimed bounties to show there). While
 browsing a friend's dex it is still your own board. `/souldex bounty` ends a search,
 closes an open soul card and goes back to your own dex first, so the Black Book is
 never under a friend's name or behind a card.
@@ -395,10 +407,10 @@ never under a friend's name or behind a card.
   up to 40 characters. Names are kept without a realm, in one spelling ("stabby-Realm"
   is "Stabby").
 - **Posting.** Nothing is posted unless you click or type the command:
-  - type a name in the **Name...** box and press Enter or **Post**, or
-    `/souldex bounty <name>`;
-    A typed name posts at once, with no question;
-  - with the **Name...** box empty, **Post** takes your current target if it is an enemy
+  - type a name in the name box ("Name, or empty to use your target") and press Enter
+    or **Post**, or `/souldex bounty <name>`. A typed name posts at once, with no
+    question;
+  - with the name box empty, **Post** takes your current target if it is an enemy
     player whose name SoulDex can read (not in instances or battlegrounds, where names
     are hidden). It asks first: the box reads "Post <name>? Click again", and only a
     second click on **Post** with the same player still targeted posts. A different
@@ -408,8 +420,11 @@ never under a friend's name or behind a card.
   - click a row under **SUGGESTIONS**; the row then reads "Post a bounty on <name>?" and
     "click again", and only a second click on it posts. Any other click, a tab change or
     closing the window takes the question back.
-  - The **Reason...** box under the name box adds a reason to whichever of the three you
-    use. A suggestion posted with the box empty takes its own reason ("killed you ×3").
+  - The **Reason (optional)** box under the name box adds a reason to whichever of the
+    three you use. A suggestion from SoulDex's own records posted with the box empty has
+    no reason: its kill count shows beside your name instead. A suggestion from another
+    addon's list posted with the box empty takes that list's reason ("Spy: Kill on
+    Sight").
 - **Players who kill you go in by themselves.** When "Who killed you" names the player
   who killed you, and you died in the open world (not in a dungeon, raid, battleground
   or arena), your Black Book is updated:
@@ -423,8 +438,8 @@ never under a friend's name or behind a card.
   A killer named only later (when SoulDex first reads their nameplate, mouse-over or
   target after your death) counts by where you died: a battleground death named after
   you leave adds nobody. An automatic bounty has no reason of its own: it reads "killed
-  you ×N" ("killed <poster> ×N" on a friend's). You can give it a reason with **Reason**,
-  or withdraw it; it comes back if that player kills you again. The first time you load
+  you ×N" beside your name ("killed ×N" beside a friend's). You can give it a reason with
+  **Edit reason**, or withdraw it; it comes back if that player kills you again. The first time you load
   this version, your own open bounties get the kill counts SoulDex already holds for
   those players (deaths the death recap named, not fights you lost); this prints nothing
   and adds nobody. Players SoulDex remembers as your killers from before stay
@@ -435,8 +450,8 @@ never under a friend's name or behind a card.
   other killer, and never triggers the nearby alert.
 - **Most Wanted.** A player is Most Wanted when open bounties from two or more warlocks
   each count at least one kill by that player. Every copy works it out from the bounties
-  it holds. A Most Wanted player is marked "Most Wanted" in the list, on the right side
-  and in the unit tooltip.
+  it holds. A Most Wanted player is marked "Most Wanted" in the list, at the top of the
+  right side and in the unit tooltip.
 - **Nearby alert.** When SoulDex reads a player of the enemy faction whose name has an
   open bounty (as your target, under your mouse or as a nameplate that appears), outside
   any instance, it prints one chat line and plays one short sound: "Black Book: <name> is
@@ -464,10 +479,10 @@ never under a friend's name or behind a card.
   A name with an open bounty, by anyone, is not suggested, nor are you. At most 50 are
   listed; the list scrolls. A reason too long for its row ends in "…"; the bounty gets
   the whole reason.
-- **Limits.** At most 15 open bounties you posted yourself, shown as "N / 15" on the
-  OPEN header; a 16th says "Your Black Book is full: 15 open bounties. Withdraw one
-  first.". Automatic bounties have their own limit of 200, shown beside it ("3 / 15 · 41 /
-  200"). When it is full, a new killer takes the place of the automatic bounty with the
+- **Limits.** At most 15 open bounties you posted yourself, shown at the bottom of the
+  left side in both views as "Posted by you" with "3 of 15"; a 16th says "Your Black
+  Book is full: 15 open bounties. Withdraw one first.". Automatic bounties have their own
+  limit of 200, shown under it as "Added automatically" with "41 of 200". When it is full, a new killer takes the place of the automatic bounty with the
   fewest kills (the oldest last kill among ties); a Most Wanted player's bounty is never
   the one dropped. If every automatic bounty is Most Wanted, the new killer is not added
   and stays a suggestion. One open bounty of yours per name ("You already have a bounty on
@@ -478,11 +493,15 @@ never under a friend's name or behind a card.
   press **Withdraw**. Your bounty disappears for everyone; other warlocks' bounties on
   that name stay, and the name stays selected while any is open.
 - **Changing the reason.** Only the poster, and only while the bounty is open: select
-  the name and press **Reason**; it changes your own bounty on it. The reason goes into
-  the Reason box with the keyboard on it; type a new one (empty removes it) and press
-  Enter. Friends see the new reason at once. Escape, or a click on a bounty,
-  Withdraw or a suggestion, drops the edit and empties the box; **Post** posts a new
-  bounty with whatever the box holds and ends the edit.
+  the name and press **Edit reason**. The two buttons give way to a box holding your
+  current reason, with the keyboard on it (40 characters at most), and **Save**. Enter
+  or **Save** stores it (an empty box removes the reason); friends see it at once.
+  Escape, **« Back**, selecting another row, changing view or tab, or closing the window
+  leaves the reason as it was.
+- **Reasons that repeat the kill count.** A reason that begins "killed you ×<number>"
+  (older bounties posted from a suggestion stored their kill count that way) shows only
+  what follows it, after a "-", "–", ":" or ",", and no reason line at all when nothing
+  follows. The saved reason is not changed.
 - **Claiming.** A bounty is claimed when a warlock's dex records a claim of that player
   (a Soul Shard from them), at a time after the bounty was posted. Any friend can claim
   it, the poster too. One soul claims every open bounty on that name, whoever posted
@@ -495,44 +514,53 @@ never under a friend's name or behind a card.
   line only. A soul never gives one warlock two popups: a poster whose own bounty was
   claimed sees only "YOUR BOUNTY CLAIMED". If their own bounty's claim arrives after a
   "MOST WANTED CLAIMED" popup for the same soul, "YOUR BOUNTY CLAIMED" replaces it, with
-  no second sound. The bounty moves to **CLAIMED** as a trophy with who took the
-  soul and when. The 100 newest trophies are kept; when older ones go, other people's go
+  no second sound. The bounty leaves the Wanted list and becomes a trophy with who took
+  the soul and when: under **My claims** for its poster and for the warlock who claimed
+  it, and on the leaderboard's **Bounties** view for everyone. The 100 newest trophies are kept; when older ones go, other people's go
   before the ones you claimed. The same name can be posted again as a new bounty.
-- **Left list:** a header OPEN with your own counts ("3 / 15 · 41 / 200": hand-posted,
-  then automatic), then one row per listed player, however many warlocks listed them:
-  Most Wanted players first (more warlocks killed, then more kills), then the rest by
-  their newest bounty, newest first. The name is in class colour when any of its
-  bounties carries the class (one posted from a target, a suggestion or a known player
-  does, for everyone who sees it) or your own dex knows it. On the right: "Most Wanted",
-  else "yours" when one of the bounties is yours, else the one poster, else "N
-  warlocks". Then a header CLAIMED with the number of trophies, and the trophies newest
-  first with the claimer ("you" for yours). With no bounties at all: "No names in the
-  Black Book yet. Someone out there has it coming."; with only trophies: "No open
-  bounties."
-- **Selecting.** Click a name or a trophy to show it on the right; click it again, or the
-  "×" at the top right of the right side, to go back to the summary. A name whose last
-  open bounty is claimed or withdrawn is no longer selected.
-- **Right side, nothing selected:** a summary: "Open bounties" with the number of listed
-  players, "Most Wanted" with its number, "Bounties claimed" with the number of trophies,
-  then LATEST CLAIMS: the five newest trophies, each the name with the claimer ("you"
-  for yours) and the date. With no trophies yet: "No bounty claimed yet. The first name
-  crossed out could be yours." and "Name an enemy. Whoever takes their soul with a Soul
-  Shard claims the bounty." in place of LATEST CLAIMS. The full ranking of who claimed
-  the most is the Friends leaderboard's **Bounties** view.
-- **Right side, a name selected:** the name and "open" or "Most Wanted"; "Lv 38 Orc
-  Rogue" and "<Guild>" from the newest bounty that has them (your own dex fills what the
-  bounties lack); for a Most Wanted player "killed 3 warlocks ×7" (warlocks it killed,
-  kills in all); then one line per warlock who listed it, newest first: "<name> ·
-  <date>" ("you" for yours) with "killed ×2" on the right when that bounty counts kills, and
-  that warlock's reason under it; "In your dex ×3", or "not yet".
-- **Right side, a trophy selected:** the name and "claimed"; "Lv 38 Orc Rogue" and
-  "<Guild>" as above; "Posted by <name> · <date>"; the reason, then "Killed <poster>"
-  ("Killed you") with "×2" when the bounty counted kills (with kills and no reason,
-  "killed <poster> ×2" in the reason's place instead); "Claimed by <name> · <date>"; "In
-  your dex ×3", or "not yet".
-- Under the right side's pane: **Withdraw** and **Reason** (only on a name you have an
-  open bounty on), then the SUGGESTIONS list ("Nobody has killed you lately. As if
-  mortals could." when empty).
+- **Wanted, left side:** the header WANTED with "N players" ("1 player"), then one row
+  per listed player, however many warlocks listed them: Most Wanted players first (more
+  warlocks killed, then more kills), then the rest by their newest bounty, newest first.
+  The name is in class colour when any of its bounties carries the class (one posted
+  from a target, a suggestion or a known player does, for everyone who sees it) or your
+  own dex knows it. On the right: "Most Wanted", else "yours" when one of the bounties
+  is yours, else the one poster, else "N warlocks". No trophies here. With no open
+  bounty: "No names in the Black Book yet. Someone out there has it coming." Under a
+  thin rule at the bottom, the two limit lines (see Limits).
+- **Selecting.** Click a name to show only that player on the right; click it again, or
+  **« Back** at the top left of the right side, to go back to posting. A name whose
+  last open bounty is claimed or withdrawn is no longer selected.
+- **Wanted, right side, nothing selected:** ADD A BOUNTY: the name box with **Post**
+  beside it, the **Reason (optional)** box under it, and "Whoever takes their soul with
+  a Soul Shard claims the bounty."; a rule, then SUGGESTIONS ("click twice to post")
+  and the suggestions ("Nobody has killed you lately. As if mortals could." when there
+  are none; the list scrolls). At the bottom: "Everyone's claims are ranked on
+  Leaderboard › Bounties."
+- **Wanted, right side, a player selected:** **« Back** with "open" or "Most Wanted" at
+  the right; the name, large, in class colour; "Level 58 Undead Rogue · <Guild>" from
+  what is known (the newest bounty that has each part, then your own dex), left out
+  when nothing is; for a Most Wanted player "Killed 3 warlocks, 7 times in all"
+  (warlocks it killed, kills in all); a rule, WANTED BY, then one line per warlock who
+  listed it, newest first: "You · <date>" or "<name> · <date>", with "killed you ×3"
+  on your own line or "killed ×2" on another's when that bounty counts kills, and that
+  warlock's reason under it; a rule, "In your dex ×3", or "not yet". At the bottom,
+  **Edit reason** and **Withdraw** when you have an open bounty on that name. No
+  posting boxes and no suggestions here.
+- **My claims, left side:** BOUNTIES YOU POSTED ("N claimed"): your bounties that were
+  claimed, newest claim first, each the name (class colour when known) with who claimed
+  it ("you" when you claimed your own); a small gap, then BOUNTIES YOU CLAIMED (N):
+  souls you took for someone else's bounty, each the name with "for <poster>". A header
+  whose list is empty still shows ("0 claimed", "0"); with both empty, one line instead:
+  "None of your bounties has been claimed yet, and you have claimed none." The two limit
+  lines at the bottom as on Wanted. A long name on the right ends in "…".
+- **My claims, right side:** "Pick one to see its story." until you click a row, then
+  that soul's story; a second click on the row goes back. At the bottom: "Everyone's
+  claims are ranked on Leaderboard › Bounties."
+- **The story of a claim** (My claims, and a soul on the leaderboard's Bounties view): one
+  soul taken by one warlock at one time, with every bounty it claimed. The name, large,
+  in class colour, with "claimed"; the "Level … · <Guild>" line as above; a rule, CLAIMED
+  BY with the warlock ("You" for yourself) and the date; a rule, WAS WANTED BY with one
+  line per warlock whose bounty it claimed, as under WANTED BY; a rule, "In your dex".
 - **Chat lines** (your own chat frame, one per event):
   - "Bounty posted: the soul of <name>." and "Bounty withdrawn: <name> walks free." and
     "Bounty reason changed: <name>." for your own, and "Black Book: <name> killed you.

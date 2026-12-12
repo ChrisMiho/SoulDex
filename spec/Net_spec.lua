@@ -259,22 +259,27 @@ describe("Net", function()
 			assert.is_false(rows[1].selected)
 		end)
 
-		it("Bounties rows rank hunters by souls claimed, you marked as on the other views", function()
+		it("Bounties rows rank hunters by souls claimed under a header, you marked as on the other views", function()
 			local C = ns.UIFormat.COLORS
 			local rows = Net.bountyRows({
 				{ name = "Zed", count = 3 }, { name = "Fel", count = 2 }, { name = "Amy", count = 1 },
-			}, "Fel", "Amy")
-			assert.equal(3, #rows)
+			}, "Fel", "Amy", 6)
+			assert.equal(4, #rows)
+			assert.same({ text = "BOUNTY HUNTERS", color = C.HEADER, header = true, right = "6 claimed" }, rows[1])
 			assert.same({ text = "1. Zed", color = C.TEXT, right = "\195\1513", rightColor = C.MUTED, value = "Zed",
-				selected = false }, rows[1])
-			assert.equal("2. Fel (you)", rows[2].text)
-			assert.equal(C.TITLE, rows[2].color)
-			assert.equal("Fel", rows[2].value)
-			assert.equal("\195\1512", rows[2].right)
-			assert.is_true(rows[3].selected)
-			local empty = Net.bountyRows({}, "Fel", nil)
-			assert.same({ { text = "No bounty claimed yet. The first name crossed out could be yours.", color = C.MUTED,
-				wrap = true } }, empty)
+				selected = false }, rows[2])
+			assert.equal("2. Fel (you)", rows[3].text)
+			assert.equal(C.TITLE, rows[3].color)
+			assert.equal("Fel", rows[3].value)
+			assert.equal("\195\1512", rows[3].right)
+			assert.is_true(rows[4].selected)
+			local empty = Net.bountyRows({}, "Fel", nil, 0)
+			assert.same({
+				{ text = "BOUNTY HUNTERS", color = C.HEADER, header = true, right = "0 claimed" },
+				{ text = "No bounty claimed yet. The first name crossed out could be yours.", color = C.TEXT, wrap = true },
+				{ text = "A warlock appears here after taking the soul of a player in the Black Book.", color = C.MUTED,
+					wrap = true },
+			}, empty)
 		end)
 
 		it("leaderboard rows show the number the view ranks by", function()

@@ -238,14 +238,14 @@ function List:set(items, onClick, keepScroll)
 	for i, item in ipairs(items) do
 		local row = self:row(i)
 		local left, right = row.left, row.right
-		local h = item.hr and 5 or self.rowHeight
+		local h = item.hr and 5 or item.height or self.rowHeight
 		left:SetFontObject(item.big and GameFontNormal or GameFontHighlightSmall)
 		left:SetText(item.text or "")
 		L.textColor(left, item.color or "TEXT")
 		right:SetText(item.right or "")
 		L.textColor(right, item.rightColor or "MUTED")
 		right:ClearAllPoints()
-		right:SetPoint("RIGHT", -(item.inset or 4), 0)
+		right:SetPoint("RIGHT", -4, 0)
 		left:ClearAllPoints()
 		if item.wrap then
 			left:SetPoint("TOPLEFT", 4, -1)
@@ -297,6 +297,11 @@ function List:setWidth(width)
 	for _, row in ipairs(self.rows) do
 		row:SetWidth(width)
 	end
+end
+
+function List:setHeight(height)
+	self.height = height
+	self.frame:SetHeight(height)
 end
 
 function List:show(shown)

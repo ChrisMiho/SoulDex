@@ -57,7 +57,7 @@ this page in the same change when the "why" changes.
 | `Shards` | The item-GUID → soul map and its clean-up |
 | `Fights` | PvP fights with claimed players: live fights, results, killing blows, the pending cache and its expiry, honor-kill parsing (name and rank) |
 | `UIFormat` | Line descriptors, cards, colours (`COLORS`), text helpers for the window |
-| `BookView` | The Black Book's rows, detail lines, chat lines and tooltip line |
+| `BookView` | The Black Book's rows, player and story lines, chat lines and tooltip line |
 | `ToastFx` | The popup's arrival and mote rules by rank, and where every effect is at a given moment (see Popup effects) |
 
 **Game-facing modules** hold frames, events, timers, chat and every WoW call:
@@ -643,10 +643,14 @@ showing. The fourth, **Bounties**, shows on Friends only.
 
 The Bounties view sends and reads nothing: `Net`'s Friends tab draws
 `BookView.hunters(db.blackBook)` (the trophies this copy holds) with `Net.bountyRows`
-and the selected warlock with `BookView.hunterLines`. It keeps its own selection
-(`state.hunter`) so the leaderboard's selected person and their Browse dex status are
-untouched; Browse dex and the hover remove × are off there, as a hunter need not be a
-listed friend.
+(the BOUNTY HUNTERS header counts `#BlackBook.claimed`), the selected warlock with
+`BookView.hunterLines` and a selected soul with `BookView.storyLines(..., true)`. It
+keeps its own selection (`state.hunter`, and `state.soul`, a claim key that must belong
+to that hunter) so the leaderboard's selected person and their Browse dex status are
+untouched; nothing is selected until a click. The info list's rows carry claim keys as
+values, so a click on a soul selects it; the **« <warlock>** button (`tab.back`, sized
+to its label) clears `state.soul`. Browse dex, the hover remove ×, the add box and
+**Clean up** are off there, as a hunter need not be a listed friend.
 
 ### Timing
 
@@ -720,8 +724,9 @@ Every `send` and `sent` log line carries `locked`; a held broadcast logs
   `BlackBook.killsOn`, which sums the dex's `deaths` (time `died`) and the `killers`
   `count` (time `last`) for that name; only deaths the recap named count, not `losses`
   from fights. `BookNet.post`'s third argument (a suggestion's class) fills only what
-  `details` found nothing for. `BookView.detailLines` reads the bounty's fields first
-  and the viewer's dex entry second.
+  `details` found nothing for. The "Level …" line of `BookView.playerLines` and
+  `storyLines` reads the bounties' fields first (the newest row that has each) and the
+  viewer's dex entry second.
 - A bounty's identity is its poster and `id`. The id is the posting time in seconds
   since `BlackBook.EPOCH`, raised above the poster's highest known id, so two posts in
   one second differ and a reinstalled poster (whose counter would restart) can't reuse
@@ -841,9 +846,13 @@ Every `send` and `sent` log line carries `locked`; a held broadcast logs
   chat line). It does not read `settings.bookAuto`: it adds nobody. With no readable
   name the flag stays unset and the next load tries again.
 - `onBook` and `onRow` never print "wants the soul" for an automatic row.
-- `BookView.reasonText(b, me)` is the reason, else "killed you ×N" / "killed <poster> ×N"
-  for a row with kills; a trophy's detail view shows it in the reason's place and then
-  the "Killed <poster> ×N" line only under a real reason.
+- A poster's line shows the kill count on the right ("killed you ×N" on your own,
+  "killed ×N" on another's) and the reason under it through `BookView.shownReason`, which
+  drops a leading "killed you ×<digits>" (then spaces and one of `-`, `–`, `:`, `,`):
+  older bounties posted from a suggestion stored the count as their reason. Display
+  only; the saved row keeps it. `BookView.suggestionReason(row, typed)` is the typed
+  reason, else nothing for a `source == "fights"` suggestion (its count already travels
+  in `kills`), else the suggestion's own reason.
 - **Size.** A full book of 15 hand-posted rows (40-byte reasons) and 200 automatic rows
   encodes to about 21,000 bytes with likely values (12-letter names, 24-letter guilds,
   8-digit ids and times, two-digit kills): about 70 s at `Net.transferTime`'s rate,
@@ -1061,18 +1070,36 @@ any list (1) when one name comes from several sources.
 
 The Black Book is a view of the Friends tab (`db.window.friendsMode`), not a seventh
 tab: the tab row is 366 px wide and the six tabs already fill most of it once the Me
-tab shows a browsed friend's name. `UI` draws the two mode buttons and hands the body to
-`UIBook.draw`; `BookView` builds every row. A suggestion is posted on the second click
-on the same row (`armed`), cleared by any other click, a tab change or the window
-closing. A row's left text is anchored to its right text, so a long reason would leave
-the name no room: `BookView.shortReason` cuts the shown reason to 22 characters; the
-bounty is posted with the whole one. The board is always your own, also while browsing a friend's dex.
+tab shows a browsed friend's name. `UI` draws the two mode buttons and, in the Black
+Book, the **Wanted** / **My claims** buttons where the view buttons sit
+(`db.window.bookView`: `"mine"` or nil, read through `BookView.view`; `UI.setBookView`
+saves it, `UI.showBook` clears it). The My claims label is
+`BookView.claimsLabel(UIBook.claimCount())`. `UI` hands the body to `UIBook.draw`;
+`BookView` builds every row. A suggestion is posted on the second click on the same row
+(`armed`), cleared by any other click, a tab change or the window closing. A row's left
+text is anchored to its right text, so a long right text would leave the name no room:
+`BookView.cut` shortens a right text that holds a name to 12 characters
+(`NAME_SHOWN`) and `shortReason` a suggestion's reason to 22, both ending in "…"; the
+bounty is posted with the whole reason. The board is always your own, also while
+browsing a friend's dex.
 
 `UI.showBook` (`/souldex bounty`) can be called from any state of the window, so it
 clears what `UI.selectTab` and the "« Friends" button clear: the search (a search
 result's card is otherwise kept while its search lasts, and would sit over the book),
 the open card, the armed suggestion, the Show and Group choices and the browse state
-(`state.dex`, `owner`, `compare`, `savedAt`).
+(`state.dex`, `owner`, `compare`, `savedAt`). It also opens the Wanted view.
+
+**Layout.** `UIBook` builds once: on the left the list and, under it, the limits list
+(`BookView.limitRows`, 37 px); on the right the info list (player and story lines), the
+add panel (`parts.add`: the "ADD A BOUNTY" header list, the name box with **Post**, the
+reason box, the suggestions list), the footer list (`BookView.footer`, as tall as its
+wrapped line, at most 40 px), **« Back**, **Edit reason**, **Withdraw**, the edit box and
+**Save**. Each draw shows the parts one panel needs and sets the info and suggestion
+lists' heights (`UIList`'s `setHeight`) so they stop above the footer or the buttons.
+One `UIList` row field serves it: `height` (a row taller or shorter than the list's
+row height: the 20 px top row that **« Back** sits on, the 6 px gap in My claims). The
+top row is marked `header` so it draws no row line. The
+buttons are raised above the list's rows.
 
 **One row per target.** `BookView.targets(book, me, db)` groups the open rows by
 target: `rows` newest first, `mine` (your own open row, the lowest id if there were
@@ -1080,29 +1107,33 @@ ever two), `posters` (distinct posters), `wanted`, `killers` and `kills` from
 `BlackBook.wanted`, `class` from the first row that has one, else your dex, and
 `newest`. The dex classes come from one map of the dex (`BlackBook.dexEntries`), built
 only when a group has no class and only once per call. `UIBook.draw` calls `targets` once
-and passes the list to `pick`, `listRows` and `summaryRows` (their last argument; each
-builds it itself when called without). Most Wanted groups sort first by `killers`, then
-`kills`; the rest by `newest`, then name. `UIBook`'s `state.selected` is a target name for an open player and
-`BlackBook.key(poster, id)` for a trophy; the two never collide because a key holds ":"
-and a name cannot. `BookView.pick` returns a group for a name and the row for a
-trophy's key (an open row's key picks nothing). Each draw re-picks, so a name whose
+and passes the list to `pick` and `wantedRows` (their last argument; each builds it
+itself when called without). Most Wanted groups sort first by `killers`, then `kills`;
+the rest by `newest`, then name. In the Wanted view `UIBook`'s `state.selected` is a
+target name, and `BookView.pick` returns its group; each draw re-picks, so a name whose
 rows are all claimed or withdrawn stops being selected. `state.mine` is the key of the
-group's `mine`: **Withdraw** and **Reason** act on it and are hidden without it.
+group's `mine`: **Edit reason** and **Withdraw** act on it and are hidden without it.
 
-The close "×" (`UI.textButton`, 16 px) sits over the top right of the right pane, above
-the list's rows; the first detail line's right text is moved left by an `inset` (a
-`UIList` row field, default 4 px) so "open" or "Most Wanted" is not under it.
+**One claim per soul.** `BookView.claims(book, db)` groups the trophies by target,
+claimer and claim time (the claim key `target/claimer/claimedAt`; names hold no "/"),
+newest claim first, each with its trophies (`rows`, newest posted first) and a class
+from a trophy or the dex. In My claims `state.selected` is a trophy key
+(`BlackBook.key(poster, id)`, so each row marks only itself) and `BookView.claim` maps a
+trophy key or a claim key to its claim. `BookView.mine(book, me)` splits the trophies
+into those you posted and those you claimed for someone else; `mineCount` is their sum.
+A change of view clears the selection.
 
-Pressing **Reason** sets `state.editing` to `state.mine` and loads the reason into the
-Reason box; Enter there calls `BookNet.setReason`, and Escape, a list row,
-**Withdraw**, a suggestion, **Post** or a tab change ends the edit (all but Post and
-the post paths also empty the box). `draw` ends it when `state.mine` is no longer the
-key being edited.
+**Editing a reason.** **Edit reason** sets `state.editing` to `state.mine`, puts the
+stored reason in the edit box and focuses it. Enter or **Save** calls
+`BookNet.setReason`; Escape, **« Back**, a list row, **Withdraw**, a suggestion, a view
+or tab change (`UIBook.reset`) and closing the window end the edit without saving.
+`draw` ends it when `state.mine` is no longer the key being edited. The posting boxes
+are never involved.
 
-The Name and Reason boxes never take focus by themselves, and a click on a bounty row,
-**Withdraw** or a suggestion clears it from both: a list row is not an edit box, so the
-game would otherwise leave the keyboard in the box and the next key press would type
-there instead of reaching the game.
+The boxes never take focus by themselves, and a click on a row, **« Back**,
+**Withdraw** or a suggestion clears it from all three: a list row is not an edit box,
+so the game would otherwise leave the keyboard in the box and the next key press would
+type there instead of reaching the game.
 
 ## Diagnostic log
 
