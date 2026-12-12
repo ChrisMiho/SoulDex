@@ -596,8 +596,6 @@ describe("Toast", function()
 			assert.equal("BOUNTY CLAIMED", ns.Toast.bountyTitle("claimer"))
 			assert.equal("YOUR BOUNTY CLAIMED", ns.Toast.bountyTitle("poster"))
 			assert.equal("MOST WANTED CLAIMED", ns.Toast.bountyTitle("witness"))
-			local paid = { { target = "Stabby", poster = "Bob", claimedBy = "Vex" } }
-			assert.equal("Claimed by Vex", ns.Toast.bountySub("witness", paid, "Me"))
 		end)
 
 		it("names who posted it, or who claimed it", function()
@@ -607,6 +605,7 @@ describe("Toast", function()
 			assert.equal("2 bounties", T.bountySub("claimer", { one[1], own[1] }, "Me"))
 			local paid = { { target = "Stabby", poster = "Me", claimedBy = "Vex" } }
 			assert.equal("Claimed by Vex", T.bountySub("poster", paid, "Me"))
+			assert.equal("Claimed by Vex", T.bountySub("witness", paid, "Me"))
 			assert.equal("Claimed by Vex", T.bountySub("poster", paid, "Me", { isNew = true, total = 3 }))
 		end)
 

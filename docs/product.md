@@ -485,9 +485,11 @@ never under a friend's name or behind a card.
   it, the poster too. One soul claims every open bounty on that name, whoever posted
   them. A kill without a shard claims nothing.
 - **After a claim** the warlock who took the soul gets the bounty popup "BOUNTY CLAIMED"
-  and the poster gets "YOUR BOUNTY CLAIMED" (see "Popups and sounds"); when the
+  and the poster gets "YOUR BOUNTY CLAIMED" (see "Popups and sounds"). When the
   claimed player was Most Wanted, every other warlock who hears of it gets "MOST WANTED
-  CLAIMED" too; for any other claim everyone else gets the chat line only. The bounty moves to **CLAIMED** as a trophy with who took the
+  CLAIMED" too; for any other claim everyone else gets the chat line only. A soul
+  never gives one warlock two popups: a poster whose own bounty was claimed sees only
+  "YOUR BOUNTY CLAIMED". The bounty moves to **CLAIMED** as a trophy with who took the
   soul and when. The 100 newest trophies are kept; when older ones go, other people's go
   before the ones you claimed. The same name can be posted again as a new bounty.
 - **Left list:** a header OPEN with your own counts ("3 / 15 · 41 / 180": hand-posted,
@@ -651,7 +653,10 @@ rank-up popup, and from Reaper (rank 5, 2,500 points) on is announced to the gui
   - **Most Wanted, someone else's shard:** "MOST WANTED CLAIMED", the player's name
     (in class colour when it is known) and "Claimed by <name>", with the same arrival as
     the claimer's, the poster's quest-complete sound and no points. It comes once per
-    player, however many warlocks had listed them.
+    player, however many warlocks had listed them, and not at all for a warlock who
+    already got a bounty popup for that soul in the last 10 seconds. If a Most Wanted
+    popup was just shown and your own bounty on that player is then reported claimed,
+    "YOUR BOUNTY CLAIMED" still shows, without a second sound.
   - **Any other bounty, someone else's shard:** no popup and no sound; the chat line
     says it.
   - A soul named after a delay gets its bounty popup when the name arrives, like its

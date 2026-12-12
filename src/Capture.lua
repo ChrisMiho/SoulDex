@@ -730,7 +730,7 @@ local function showBounty(db, dex, role, bounties, result, entry, rank)
 	end
 end
 
-local function bountyPopup(db, dex, role, bounties, result, entry, rank)
+local function bountyPopup(db, dex, role, bounties, result, entry, rank, quiet)
 	local settings = type(db) == "table" and db.settings
 	if type(settings) ~= "table" or type(bounties[1]) ~= "table" then
 		return
@@ -742,7 +742,7 @@ local function bountyPopup(db, dex, role, bounties, result, entry, rank)
 	if settings.popup and ns.Toast and ns.Toast.showBounty then
 		Capture.protect(errorHandler(), showBounty, db, dex, role, bounties, result, entry, rank)
 	end
-	if settings.sound then
+	if settings.sound and not quiet then
 		pcall(PlaySound, Capture.bountySound(role))
 		if rank then
 			pcall(PlaySound, Capture.soundFor(result, rank))
@@ -751,21 +751,23 @@ local function bountyPopup(db, dex, role, bounties, result, entry, rank)
 end
 
 local claiming, loose
-local WANTED_GAP = 10
-local wantedShown = {}
+local SHOWN_GAP = 10
+local shownFor = {}
 
-local function wantedDue(target)
+local function recentPopup(target)
 	local clock = GetTime()
-	for name, at in pairs(wantedShown) do
-		if clock - at > WANTED_GAP then
-			wantedShown[name] = nil
+	for name, at in pairs(shownFor) do
+		if clock - at > SHOWN_GAP then
+			shownFor[name] = nil
 		end
 	end
-	if wantedShown[target] then
-		return false
+	return shownFor[target] ~= nil
+end
+
+local function mark(target)
+	if plainString(target) then
+		shownFor[target] = GetTime()
 	end
-	wantedShown[target] = clock
-	return true
 end
 
 function Capture.onBounty(bounty, role, wanted)
@@ -773,11 +775,14 @@ function Capture.onBounty(bounty, role, wanted)
 		return
 	end
 	if role == "witness" then
-		if wanted == true and plainString(bounty.target) and wantedDue(bounty.target) then
+		if wanted == true and plainString(bounty.target) and not recentPopup(bounty.target) then
+			mark(bounty.target)
 			bountyPopup(ns.db, ns.dex, role, { bounty })
 		end
 	elseif role == "poster" then
-		bountyPopup(ns.db, ns.dex, role, { bounty })
+		local quiet = plainString(bounty.target) and recentPopup(bounty.target)
+		mark(bounty.target)
+		bountyPopup(ns.db, ns.dex, role, { bounty }, nil, nil, nil, quiet)
 	elseif role == "claimer" and claiming then
 		claiming.bounties[#claiming.bounties + 1] = bounty
 	elseif role == "claimer" then

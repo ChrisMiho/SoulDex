@@ -789,6 +789,29 @@ describe("BookNet", function()
 				assert.same({ { poster = "Abe", role = "witness", wanted = true } }, flags)
 			end)
 
+			it("is read for a target written with a realm or in other case", function()
+				wantedBooks()
+				local row = { id = 5, target = "stabby-Realm", posted = T - 4000, kills = 1, claimedBy = "Abe", claimedAt = T - 5 }
+				hear(bookOf({ row }), "GUILD", "Abe-Realm")
+				assert.same({ { poster = "Abe", role = "witness", wanted = true } }, flags)
+			end)
+
+			it("is read for a claim whose target carries a realm", function()
+				wantedBooks()
+				hear(Comm.encodeClaim({
+					id = 5, poster = "Bob", target = "Stabby-Realm", posted = T - 5000, claimedBy = "Abe", claimedAt = T - 5,
+				}), "GUILD", "Abe-Realm")
+				assert.same({ { poster = "Bob", role = "witness", wanted = true } }, flags)
+			end)
+
+			it("is not remembered from a claim that was refused", function()
+				wantedBooks()
+				hear(Comm.encodeClaim({
+					id = 5, poster = "Stranger", target = "Stabby", posted = T - 5000, claimedBy = "Abe", claimedAt = T - 5,
+				}), "GUILD", "Abe-Realm")
+				assert.same({}, ns.BookNet.state().wantedAt)
+			end)
+
 			it("is read before your own claim is applied", function()
 				wantedBooks()
 				claimed("Stabby")

@@ -101,9 +101,10 @@ Several game files also expose pure helpers for tests (e.g. `Capture.npcID`,
   one claimed within 10 minutes of now. The "Black Book messages in chat" switch does not silence
   it. `Capture.onBounty` listens (added when `Capture.lua` loads) and shows the bounty
   popup: see "The bounty popup" under Popup effects. `wanted` is `true` when the
-  target was Most Wanted (`BlackBook.isWanted`) before the claim was applied, and
-  stays true for 10 s for the other rows of the same soul (`state.wantedAt`, pruned on
-  the tick); `BookNet` reads it before `applyClaim`, before `mergeBook` and before
+  target (keyed by `BlackBook.cleanName`) was Most Wanted (`BlackBook.isWanted`)
+  before the claim was applied, and stays true for 10 s for the other rows of the same
+  soul (`state.wantedAt`, set only when a claim is applied as news, pruned on the
+  tick); `BookNet` reads it before `applyClaim`, before `mergeBook` and before
   `B.claim`.
 - `ns.onKilled`: functions called with `(killer, at, openWorld)` each time "Who killed
   you" records a death at a player's hands (`Foes.died` kept it), protected like
@@ -1314,8 +1315,12 @@ colour on the plain timeline (4 s hold) and the reason in `Toast.state().failed`
   frame and shown as one popup with no points.
 - `"poster"` shows at once: it comes from a Friends message, not from a bag scan.
 - `"witness"` with `wanted` shows at once, titled "MOST WANTED CLAIMED" with the sub
-  line "Claimed by <name>" and the poster's sound, at most once per target per 10 s
-  (kept in `Capture`, in memory). A `"witness"` without `wanted` does nothing.
+  line "Claimed by <name>" and the poster's sound, and is skipped when
+  any bounty popup (poster or witness) for that target was shown in the last 10 s.
+  `Capture` keeps that per-target record in memory (`shownFor`); a `"poster"` popup
+  marks it too, and one that follows another popup for the same target in the 10 s
+  still shows but plays no sound, so one soul gives one popup and one sound per player.
+  A `"witness"` without `wanted` does nothing.
 
 **With the other popups.** The rank-up popup is a separate frame and is shown beside the
 bounty popup exactly as beside a new-soul popup. While a bounty popup is on screen

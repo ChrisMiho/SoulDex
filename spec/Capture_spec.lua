@@ -1562,6 +1562,45 @@ describe("Capture glue", function()
 					assert.equal(3, #bountyShows)
 				end)
 
+				it("shows a poster one popup and one sound when the witness row comes after", function()
+					local ns = bootBounty()
+					local mine = { target = "Stabby", poster = "Me", claimedBy = "Vex" }
+					ns.Capture.runHooks(ns.onBounty, error, mine, "poster", true)
+					ns.Capture.runHooks(ns.onBounty, error, STAB, "witness", true)
+					assert.equal(1, #bountyShows)
+					assert.equal("poster", bountyShows[1].card.role)
+					assert.same({ 878 }, sounds)
+				end)
+
+				it("shows the poster's popup after a witness popup, with no second sound", function()
+					local ns = bootBounty()
+					local mine = { target = "Stabby", poster = "Me", claimedBy = "Vex" }
+					ns.Capture.runHooks(ns.onBounty, error, STAB, "witness", true)
+					ns.Capture.runHooks(ns.onBounty, error, mine, "poster", true)
+					assert.equal(2, #bountyShows)
+					assert.equal("poster", bountyShows[2].card.role)
+					assert.same({ 878 }, sounds)
+				end)
+
+				it("keeps different targets apart", function()
+					local ns = bootBounty()
+					ns.Capture.runHooks(ns.onBounty, error, { target = "Stabby", poster = "Me", claimedBy = "Vex" }, "poster", true)
+					ns.Capture.runHooks(ns.onBounty, error, { target = "Gank", poster = "Bob", claimedBy = "Vex" }, "witness", true)
+					assert.equal(2, #bountyShows)
+					assert.same({ 878, 878 }, sounds)
+				end)
+
+				it("shows the same target again after 10 seconds", function()
+					local ns = bootBounty()
+					local mine = { target = "Stabby", poster = "Me", claimedBy = "Vex" }
+					ns.Capture.runHooks(ns.onBounty, error, mine, "poster", true)
+					world.clock = world.clock + 11
+					ns.Capture.runHooks(ns.onBounty, error, STAB, "witness", true)
+					assert.equal(2, #bountyShows)
+					assert.equal("witness", bountyShows[2].card.role)
+					assert.same({ 878, 878 }, sounds)
+				end)
+
 				it("follows the popup and sound switches", function()
 					local ns = bootBounty({ popup = false, sound = false, announce = false })
 					ns.Capture.runHooks(ns.onBounty, error, STAB, "witness", true)

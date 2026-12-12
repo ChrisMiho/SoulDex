@@ -124,16 +124,19 @@ local function fire(bounty, role, wanted)
 end
 
 local function wasWanted(store, target)
-	local clock = GetTime()
+	target = B.cleanName(target)
+	if not target then
+		return false
+	end
 	local at = state.wantedAt[target]
-	if at and clock - at <= WANTED_GAP then
-		return true
+	return (at and GetTime() - at <= WANTED_GAP) or B.isWanted(store, target)
+end
+
+local function remember(target)
+	target = B.cleanName(target)
+	if target then
+		state.wantedAt[target] = GetTime()
 	end
-	if B.isWanted(store, target) then
-		state.wantedAt[target] = clock
-		return true
-	end
-	return false
 end
 
 local function sendDirty(why)
@@ -282,6 +285,9 @@ local function learned(bounty, wasOpen, wanted)
 	if not news(bounty, wasOpen) then
 		return
 	end
+	if wanted then
+		remember(bounty.target)
+	end
 	local role = V.role(bounty, me())
 	if chatOn() then
 		ns.Print(V.claimedLine(bounty, role))
@@ -296,8 +302,9 @@ local function onBook(name, target, rows, distribution)
 	end
 	local wanted = {}
 	for _, row in ipairs(rows) do
-		if row.claimedBy ~= nil and wanted[row.target] == nil then
-			wanted[row.target] = wasWanted(store, row.target)
+		local key = B.cleanName(row.target)
+		if row.claimedBy ~= nil and key and wanted[key] == nil then
+			wanted[key] = wasWanted(store, key)
 		end
 	end
 	local result = B.mergeBook(store, name, rows, now())
@@ -331,7 +338,11 @@ local function onBook(name, target, rows, distribution)
 		ns.Print(#told == 1 and V.claimedLine(told[1], V.role(told[1], me())) or V.friendsClaimed(told))
 	end
 	for _, bounty in ipairs(told) do
-		fire(bounty, V.role(bounty, me()), wanted[bounty.target] == true)
+		local key = B.cleanName(bounty.target)
+		if key and wanted[key] then
+			remember(key)
+		end
+		fire(bounty, V.role(bounty, me()), key ~= nil and wanted[key] == true)
 	end
 	for _, bounty in ipairs(result.stale) do
 		gossip(bounty, distribution, target)
@@ -486,6 +497,9 @@ local function onCatch(_, entry)
 	local bounties = B.claim(store, name, mine, at)
 	if #bounties == 0 then
 		return
+	end
+	if wanted then
+		remember(name)
 	end
 	for _, bounty in ipairs(bounties) do
 		bounty.told = true
