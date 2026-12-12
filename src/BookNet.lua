@@ -533,9 +533,9 @@ end
 
 BookNet.onKilled = onKilled
 
-local function attackable(unit)
+local function enemy(unit)
 	local can = Capture.call(UnitCanAttack, "player", unit)
-	return Capture.readable(can) and can and true or false
+	return Capture.readable(can) and can and Capture.otherFaction(unit) and true or false
 end
 
 local function playNear()
@@ -545,29 +545,17 @@ local function playNear()
 	end
 end
 
-function BookNet.near(name, unit)
-	local store, mine = book(), me()
-	local target = B.cleanName(name)
-	if not (store and mine and target) or #B.openFor(store, target) == 0 then
+local function raise(target, unit, store, mine)
+	if not nearOn() or not Capture.openWorld() or not enemy(unit) then
 		return false
 	end
-	local result = "alert"
-	if not nearOn() then
-		result = "off"
-	elseif not Capture.openWorld() then
-		result = "instance"
-	elseif not attackable(unit) then
-		result = "friendly"
-	elseif not Net.allowed(state.near[target], GetTime(), NEAR_GAP) then
-		result = "gap"
-	end
-	log("near", { name = target, unit = unit, result = result })
-	if result ~= "alert" then
+	if not Net.allowed(state.near[target], GetTime(), NEAR_GAP) then
 		return false
 	end
 	for _, g in ipairs(V.targets(store, mine, ns.db)) do
 		if g.target == target then
 			state.near[target] = GetTime()
+			log("near", { name = target, unit = unit, result = "alert" })
 			ns.Print(V.nearLine(g, mine))
 			playNear()
 			return true
@@ -576,17 +564,22 @@ function BookNet.near(name, unit)
 	return false
 end
 
+function BookNet.near(name, unit)
+	local store, mine = book(), me()
+	local target = B.cleanName(name)
+	if not (store and mine and target) or not B.hasOpen(store, target) then
+		return false
+	end
+	return raise(target, unit, store, mine)
+end
+
 local function lacksDetails(b)
 	return b.class == nil or b.level == nil or b.race == nil or b.guild == nil
 end
 
-local function fillOwn(target, unit)
-	local store, mine = book(), me()
-	if not (store and mine) then
-		return
-	end
+local function fillOwn(rows, target, unit, store, mine)
 	local own
-	for _, b in ipairs(B.openFor(store, target)) do
+	for _, b in ipairs(rows) do
 		if b.poster == mine then
 			own = b
 			break
@@ -596,7 +589,7 @@ local function fillOwn(target, unit)
 		return
 	end
 	local key = B.key(mine, own.id)
-	if not Net.allowed(state.filled[key], GetTime(), NEAR_GAP) or not attackable(unit) then
+	if not Net.allowed(state.filled[key], GetTime(), NEAR_GAP) or not enemy(unit) then
 		return
 	end
 	state.filled[key] = GetTime()
@@ -617,12 +610,13 @@ local function onSeen(row, unit)
 	if type(row) ~= "table" then
 		return
 	end
+	local store, mine = book(), me()
 	local target = B.cleanName(row.name)
-	if not target then
+	if not (store and mine and target) or not B.hasOpen(store, target) then
 		return
 	end
-	fillOwn(target, unit)
-	BookNet.near(target, unit)
+	fillOwn(B.openFor(store, target), target, unit, store, mine)
+	raise(target, unit, store, mine)
 end
 
 BookNet.onSeen = onSeen

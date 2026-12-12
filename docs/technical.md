@@ -799,21 +799,26 @@ Every `send` and `sent` log line carries `locked`; a held broadcast logs
   like your own post; a bump prints nothing; `"full"` sends nothing.
 - **Nearby alert.** `BookNet.onSeen` listens on `ns.onSeen`. Both parts need
   `UnitCanAttack("player", unit)` to read true (through `Capture.call` and
-  `Capture.readable`); a hidden or false answer takes the safe side and does nothing.
+  `Capture.readable`) and the unit's faction to read plainly and differ from yours
+  (`Capture.otherFaction`: a duel partner can be attacked but shares your faction); a
+  hidden, false or unreadable answer takes the safe side and does nothing. The hook is
+  a hot path: the name is cleaned once, `BlackBook.hasOpen` (one loop, no allocation)
+  returns at once for a name with no open row, and only then are the unit's API values
+  read.
   First, when your own open row for the name lacks `class`, `level`, `race` or `guild`
   and the row has not been tried in 300 s (memory only, per row), `Capture.readUnit(unit)`
   is read, the name must match the row's, `BlackBook.fill` sets only the missing fields
   and, if it changed any, the row goes out as a `U` through `changedRow`. This runs with
   `bookNear` off. Then `BookNet.near(name, unit)` alerts when the name has an open row,
-  `settings.bookNear` is not false, `Capture.openWorld()` is true, the unit is hostile
-  and 300 s have passed since the last alert for that name (memory only, per name; the
+  `settings.bookNear` is not false, `Capture.openWorld()` is true, the unit is an enemy
+  (can be attacked, other faction) and 300 s have passed since the last alert for that name (memory only, per name; the
   gap starts only when an alert is shown, not when one is held back). The alert prints
   `BookView.nearLine` of the name's `BookView.targets` group (not through "Black Book
   messages in chat", which it ignores) and, with `settings.sound` on, plays
   `SOUNDKIT.RAID_WARNING` (fallback id 8959) with `pcall(PlaySound, ...)`, the way the
   bounty horn is played. `BookNet`'s tick forgets both gap tables after 300 s. Log:
-  `book` `near` with `name`, `unit` and `result` (`alert`, `gap`, `off`, `instance`,
-  `friendly`), only for names with an open row; `filled` with the target and row id.
+  `book` `near` with `name`, `unit` and `result=alert`, only when an alert is shown
+  (held-back sightings are not logged); `filled` with the target and row id.
 - **Backfill at load.** When `db.blackBook.backfilled` is not true and the player's name
   is readable, `BookNet`'s start runs `backfill` once, sets the flag, and marks the book
   dirty when anything was added or updated, so it goes out once as a whole `B` (no `U`

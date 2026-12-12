@@ -5,7 +5,7 @@ describe("BookNet", function()
 		"GetNumGroupMembers", "GetNumGuildMembers", "GetGuildRosterInfo", "issecretvalue", "date", "UnitClass",
 		"GetGuildInfo", "C_ChatInfo", "IsEncounterInProgress", "GetServerTime", "UnitIsPlayer", "UnitCanAttack",
 		"UnitGUID", "UnitLevel", "UnitClassification", "UnitCreatureType", "UnitCreatureFamily", "UnitRace",
-		"GetRealmName", "geterrorhandler", "PlaySound", "IsInInstance", "SOUNDKIT", "UnitRace",
+		"GetRealmName", "geterrorhandler", "PlaySound", "IsInInstance", "SOUNDKIT", "UnitRace", "UnitFactionGroup",
 	}
 	local T = 1800000000
 	local saved, ns, sent, printed, clock, wall, timers, onEvent, tick, refuseSends, chatLock, bounties, errors
@@ -61,6 +61,9 @@ describe("BookNet", function()
 		_G.UnitIsPlayer = function() return true end
 		_G.IsInInstance = function() return false, "none" end
 		_G.SOUNDKIT = nil
+		_G.UnitFactionGroup = function(unit)
+			return unit == "player" and "Horde" or "Alliance"
+		end
 		_G.UnitCanAttack = function() return true end
 		_G.UnitGUID = function() return "Player-1-0000ABCD" end
 		_G.GetRealmName = function() return "Realm" end
@@ -1175,7 +1178,57 @@ describe("BookNet", function()
 			assert.equal(2, #printed)
 		end)
 
-		it("logs what it did", function()
+		it("does no unit read and no book work for a name that is not listed", function()
+			listed()
+			local calls = { attack = 0, faction = 0, race = 0, open = 0, targets = 0 }
+			_G.UnitCanAttack = function() calls.attack = calls.attack + 1 return true end
+			_G.UnitFactionGroup = function() calls.faction = calls.faction + 1 return "Alliance" end
+			_G.UnitRace = function() calls.race = calls.race + 1 return "Orc", "Orc" end
+			local openFor, targets = B.openFor, ns.BookView.targets
+			B.openFor = function(...) calls.open = calls.open + 1 return openFor(...) end
+			ns.BookView.targets = function(...) calls.targets = calls.targets + 1 return targets(...) end
+			see("Gank")
+			see("Gank-Realm", "mouseover")
+			B.openFor, ns.BookView.targets = openFor, targets
+			assert.same({ attack = 0, faction = 0, race = 0, open = 0, targets = 0 }, calls)
+		end)
+
+		it("cleans and scans once for a listed name before alerting", function()
+			listed()
+			local open, hasOpen = 0, B.hasOpen
+			local openFor = B.openFor
+			B.openFor = function(...) open = open + 1 return openFor(...) end
+			B.hasOpen = function(...) open = open + 100 return hasOpen(...) end
+			see("Stabby")
+			B.openFor, B.hasOpen = openFor, hasOpen
+			assert.equal(101, open)
+			assert.same({ LINE }, printed)
+		end)
+
+		it("is silent for a unit of your own faction that you can attack", function()
+			listed()
+			_G.UnitFactionGroup = function() return "Horde" end
+			assert.is_false(ns.BookNet.near("Stabby", "target"))
+			see("Stabby")
+			assert.same({}, printed)
+			assert.same({}, sounds)
+		end)
+
+		it("is silent when a faction cannot be read", function()
+			listed()
+			local secret = {}
+			_G.issecretvalue = function(v) return rawequal(v, secret) end
+			_G.UnitFactionGroup = function(unit) return unit == "player" and "Horde" or secret end
+			assert.is_false(ns.BookNet.near("Stabby", "target"))
+			_G.UnitFactionGroup = function(unit) return unit == "player" and secret or "Alliance" end
+			assert.is_false(ns.BookNet.near("Stabby", "target"))
+			_G.UnitFactionGroup = function() return nil end
+			assert.is_false(ns.BookNet.near("Stabby", "target"))
+			_G.issecretvalue = nil
+			assert.same({}, printed)
+		end)
+
+		it("logs only an alert", function()
 			local logs = {}
 			ns.log = function(cat, msg, fields)
 				if msg == "near" then
@@ -1188,10 +1241,14 @@ describe("BookNet", function()
 			_G.IsInInstance = function() return true, "pvp" end
 			clock = clock + 400
 			ns.BookNet.near("Stabby", "nameplate1")
+			_G.IsInInstance = function() return false, "none" end
+			_G.UnitCanAttack = function() return false end
+			ns.BookNet.near("Stabby", "nameplate2")
+			_G.UnitCanAttack = function() return true end
+			ns.db.settings.bookNear = false
+			ns.BookNet.near("Stabby", "nameplate3")
+			assert.equal(1, #logs)
 			assert.same({ cat = "book", msg = "near", fields = { name = "Stabby", unit = "target", result = "alert" } }, logs[1])
-			assert.equal("gap", logs[2].fields.result)
-			assert.equal("mouseover", logs[2].fields.unit)
-			assert.equal("instance", logs[3].fields.result)
 		end)
 
 		describe("filling in your own bounty", function()
@@ -1256,6 +1313,17 @@ describe("BookNet", function()
 				see("Stabby")
 				assert.equal("Coven", row.guild)
 				assert.equal(2, #kinds("U"))
+			end)
+
+			it("leaves a same-faction or unreadable-faction unit alone", function()
+				local db = start({ blackBook = { backfilled = true } })
+				local row = own(db)
+				_G.UnitFactionGroup = function() return "Horde" end
+				see("Stabby")
+				_G.UnitFactionGroup = function() return nil end
+				see("Stabby")
+				assert.is_nil(row.class)
+				assert.equal(0, #kinds("U"))
 			end)
 
 			it("runs with the alert switch off", function()

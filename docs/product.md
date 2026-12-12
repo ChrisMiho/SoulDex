@@ -434,12 +434,12 @@ never under a friend's name or behind a card.
   each count at least one kill by that player. Every copy works it out from the bounties
   it holds. A Most Wanted player is marked "Most Wanted" in the list, on the right side
   and in the unit tooltip.
-- **Nearby alert.** When SoulDex reads an enemy player whose name has an open bounty (as
+- **Nearby alert.** When SoulDex reads a player of the enemy faction whose name has an open bounty (as
   your target, under your mouse or as a nameplate that appears), outside any instance,
   it prints one chat line and plays one short sound: "Black Book: <name> is near." and
   why, such as "Killed 3 warlocks ×7." (Most Wanted), "Killed you ×2.", "Killed <poster>
   ×2." or "Wanted by <poster>." ("Your bounty." for your own bounty alone). It does
-  this at most once per name every 5 minutes, and never for a friendly player. The sound
+  this at most once per name every 5 minutes, and never for a player of your own faction (a duel partner, say). The sound
   follows **New-soul sound**. The switch **Black Book alert when a listed player is
   near** (on by default) turns the chat line and sound off. Whatever that switch says,
   reading the player also fills in what your own open bounty on them lacks (class,

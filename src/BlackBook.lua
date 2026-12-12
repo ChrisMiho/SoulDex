@@ -221,6 +221,15 @@ function BlackBook.openFor(book, target)
 	end)
 end
 
+function BlackBook.hasOpen(book, target)
+	for _, b in pairs(book.list) do
+		if b.claimedBy == nil and b.target == target then
+			return true
+		end
+	end
+	return false
+end
+
 local function countOpen(book, poster, auto)
 	local n = 0
 	for _, b in pairs(book.list) do

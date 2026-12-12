@@ -614,8 +614,8 @@ Two warlocks, A and B, on this build, same guild or group, each with an enemy pl
   line. A battleground or dungeon: stand near a listed enemy there, nothing. A friendly
   player on the list (a faction-mate, or a duel partner): nothing. Untick "Black Book
   alert when a listed player is near" (the label wraps onto two lines): nothing, and the
-  log has `book near result=off`. With "New-soul sound" off the line still prints and
-  no sound plays. The log has `book near` with `result=alert`, then `gap`.
+  log has no new `book near` line. With "New-soul sound" off the line still prints and
+  no sound plays. The log has one `book near result=alert` line per alert and none for held-back sightings.
 - **Filling in.** A posts a bounty on E by typing the name, with E never read (no class,
   level, race, guild on the row). A then targets E: the row now shows "Lv N Race Class"
   and the guild in the detail pane, and B (a friend) sees the same after a moment; the

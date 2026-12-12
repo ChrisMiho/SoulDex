@@ -120,6 +120,12 @@ function Capture.openWorld()
 	return readable(inside) and not inside and plainString(kind) and kind == "none"
 end
 
+function Capture.otherFaction(unit)
+	local mine = call(UnitFactionGroup, "player")
+	local theirs = call(UnitFactionGroup, unit)
+	return plainString(mine) and plainString(theirs) and mine ~= theirs
+end
+
 function Capture.isPlayerGuid(guid)
 	return type(guid) == "string" and guid:sub(1, 7) == "Player-"
 end

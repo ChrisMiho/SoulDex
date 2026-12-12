@@ -745,6 +745,7 @@ describe("FightWatch", function()
 				ns.FightWatch.see("target", 5000)
 				assert.equal(1, #seen)
 				assert.equal("onSeen", lastLog("error").event)
+				assert.equal("Stab", ns.FightWatch.see("target", 5000).name)
 			end)
 		end)
 
