@@ -73,12 +73,12 @@ a fel-green edge.
   2. A 2 px rank progress line in place of a rule: dark track, accent fill.
   3. The toolbar strip (20 px): search box, Sort, Show or Group; on Me the All / Mobs /
      PvP buttons and on Friends All / Mobs / PvP / Bounties (48 px each, 3 px apart from
-     the left: 201 px for four; each tab with its own saved choice). On Friends the
-     right end holds **Leaderboard** (74 px) and **Black Book** (70 px, 147 px for both,
+     the left: 201 px for four; each tab with its own saved choice). On Friends the right
+     end holds **Leaderboard** (74 px) and **Black Book** (70 px, 147 px for both,
      starting at 219 px), the chosen one drawn like a chosen view button; with Black Book
-     chosen the view buttons are hidden. Show opens a menu under it (16 px rows, the choice on the left, its
-     count muted on the right, the current one marked like a selected row) in the
-     button's colours, on top of the lists.
+     chosen the view buttons are hidden. Show opens a menu under it (16 px rows, the
+     choice on the left, its count muted on the right, the current one marked like a
+     selected row) in the button's colours, on top of the lists.
   4. The body: a compact **left list** (124 px wide, draggable to 200 px) and a **right
      list** of names with `×count`. Friends uses 164 px on the left.
   5. Tabs along the bottom (18 px): **Me · Mobs · Players · Raids · Milestones · Friends**.

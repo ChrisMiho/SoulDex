@@ -438,17 +438,18 @@ Two warlocks, A and B, on this build, same guild or group, each with an enemy pl
 (E) they can reach. Turn the diagnostic log on for both.
 
 - **Layout.** Friends tab: the toolbar shows All / Mobs / PvP / Bounties on the left
-  ("Bounties" fits its button) and **Leaderboard** and **Black Book** on the right, a
-  gap between them, nothing overlapping. The Me tab shows only All / Mobs / PvP. Click
-  Black Book: the title reads "SoulDex · Black Book", the view buttons go, the left side
-  shows "OPEN" with "0 / 15 · 0 / 180" on one line beside it and "No names in the Black
-  Book yet. Someone out there has it coming.", then the Name... box with Post and the
-  Reason... box under it at full width; the right side shows "Open bounties 0", "Most
-  Wanted 0", "Bounties claimed 0", "No bounty claimed yet. The first name crossed out
-  could be yours." and "Name an enemy. Whoever takes their soul with a Soul Shard claims
-  the bounty." (readable without scrolling, or the pane scrolls), and SUGGESTIONS. Nothing is cut off or overlaps at 60% and at 160%
-  window size, and in each of the four themes. Close and reopen the window, `/reload`:
-  it is still on the Black Book. Leaderboard goes back.
+  ("Bounties" fits its button) and **Leaderboard** and **Black Book** on the right, a gap
+  between them, nothing overlapping. The Me tab shows only All / Mobs / PvP. Click Black
+  Book: the title reads "SoulDex · Black Book", the view buttons go, the left side shows
+  "OPEN" with "0 / 15 · 0 / 180" on one line beside it and "No names in the Black Book
+  yet. Someone out there has it coming.", then the Name... box with Post and the Reason...
+  box under it at full width; the right side shows "Open bounties 0", "Most Wanted 0",
+  "Bounties claimed 0", "No bounty claimed yet. The first name crossed out could be
+  yours." and "Name an enemy. Whoever takes their soul with a Soul Shard claims the
+  bounty." (readable without scrolling, or the pane scrolls), and SUGGESTIONS. Nothing is
+  cut off or overlaps at 60% and at 160% window size, and in each of the four themes.
+  Close and reopen the window, `/reload`: it is still on the Black Book. Leaderboard goes
+  back.
 - **Typing.** Type a name in Name..., a reason in Reason..., press Enter: "Bounty posted:
   the soul of <name>.", the boxes empty, the bounty selected with "yours" beside it,
   "1 / 15", the reason on the right, **Withdraw** under it. Escape in a box empties it
@@ -503,7 +504,8 @@ Two warlocks, A and B, on this build, same guild or group, each with an enemy pl
   "Killed you"), without E being in B's dex. A bounty typed by name for a stranger shows
   no details line and no "Killed" line.
 - **Tooltip.** Both hover E: "Black Book: bounty posted by <A>" in orange (A sees "by
-  you"); a Most Wanted E reads "Black Book: Most Wanted". With "Soul collected" on tooltips unticked the line is gone.
+  you"); a Most Wanted E reads "Black Book: Most Wanted". With "Soul collected" on
+  tooltips unticked the line is gone.
 - **Slash.** `/souldex bounty Somename` posts; `/souldex bounty` opens the window on the
   Black Book from any tab; `/souldex help` lists both. Search for a soul, open its card,
   then `/souldex bounty`: the Black Book shows with no card over it and the search box
@@ -586,8 +588,9 @@ Two warlocks, A and B, on this build, same guild or group, each with an enemy pl
   `B`, `C`, `U`, `X` and `H` with `result="not accepted"`.
 - **Chat lock.** A enters `/console addonChatRestrictionsForced 1` (or is in a boss
   fight) and posts a bounty: A's log shows `row held` and B sees nothing. A enters
-  `/console addonChatRestrictionsForced 0` (or the boss ends): within a minute B has
-  the bounty, and A's log has one `book sent why="retry"`. No red "Interface action failed" for A at any point.
+  `/console addonChatRestrictionsForced 0` (or the boss ends): within a minute B has the
+  bounty, and A's log has one `book sent why="retry"`. No red "Interface action failed"
+  for A at any point.
 - **No strange whispers.** With an added friend offline, post and claim: no "No player
   named ..." line appears.
 - **Killed in the open world.** A (log on) dies to an enemy player E outside any
@@ -616,16 +619,17 @@ Two warlocks, A and B, on this build, same guild or group, each with an enemy pl
   `added=` and, within a minute, one `book sent why="retry"`; B gets the rows with no
   chat line. `/reload`: no second `backfill` line and nothing new added.
 - **Nearby alert.** A has an open bounty on E (A's own, or a friend's), E an enemy
-  player, in the open world. Target E: one chat line "Black Book: E is near. ..." with
-  the right wording (Most Wanted "Killed 2 warlocks ×N.", own with kills "Killed you
-  ×N.", a friend's "Killed <friend> ×N." or "Wanted by <friend>.", an own plain bounty
-  "Your bounty.") and one short sound. Untarget and target E again, hover E, and let
-  E's nameplate appear again within 5 minutes: nothing more. After 5 minutes, one more
-  line. A battleground or dungeon: stand near a listed enemy there, nothing. A friendly
-  player on the list (a faction-mate, or a duel partner): nothing. Untick "Black Book
-  alert when a listed player is near" (the label wraps onto two lines): nothing, and the
-  log has no new `book near` line. With "New-soul sound" off the line still prints and
-  no sound plays. The log has one `book near result=alert` line per alert and none for held-back sightings.
+  player, in the open world. Target E: one chat line "Black Book: E is near. ..." with the
+  right wording (Most Wanted "Killed 2 warlocks ×N.", own with kills "Killed you ×N.", a
+  friend's "Killed <friend> ×N." or "Wanted by <friend>.", an own plain bounty "Your
+  bounty.") and one short sound. Untarget and target E again, hover E, and let E's
+  nameplate appear again within 5 minutes: nothing more. After 5 minutes, one more line. A
+  battleground or dungeon: stand near a listed enemy there, nothing. A friendly player on
+  the list (a faction-mate, or a duel partner): nothing. Untick "Black Book alert when a
+  listed player is near" (the label wraps onto two lines): nothing, and the log has no new
+  `book near` line. With "New-soul sound" off the line still prints and no sound plays.
+  The log has one `book near result=alert` line per alert and none for held-back
+  sightings.
 - **Filling in.** A posts a bounty on E by typing the name, with E never read (no class,
   level, race, guild on the row). A then targets E: the row now shows "Lv N Race Class"
   and the guild in the detail pane, and B (a friend) sees the same after a moment; the

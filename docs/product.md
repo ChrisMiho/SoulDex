@@ -143,16 +143,16 @@ These were the user's own calls. Change them only when the user asks:
   the pending fights for 24 hours and joins the entry if their soul is claimed in that
   time. A pet's or a friend's killing blow is not yours and counts nothing.
 - **Who killed you:** when you die, SoulDex reads the game's own death recap. If its
-  killing blow came from an enemy player SoulDex has read this session, that player
-  killed you. For a claimed player the death is counted on their entry ("Killed you").
-  Anyone else is remembered by name (the 50 most recent, for 30 days) for the Black
-  Book; when their soul is claimed the count moves onto the new entry. A killer named
-  for a death in the open world also goes into your Black Book by itself (see "Black
-  Book"). Nobody enters the dex from a death alone. A killer SoulDex had not read yet is still
-  counted if it reads them within ten minutes of the death (you target or hover them, or
-  their nameplate shows). A death to a creature, a fall, or anything the recap does not
-  pin on a player names nobody, as does any doubt: a recap that could belong to an
-  earlier death, or one the game hides.
+  killing blow came from an enemy player SoulDex has read this session, that player killed
+  you. For a claimed player the death is counted on their entry ("Killed you"). Anyone
+  else is remembered by name (the 50 most recent, for 30 days) for the Black Book; when
+  their soul is claimed the count moves onto the new entry. A killer named for a death in
+  the open world also goes into your Black Book by itself (see "Black Book"). Nobody
+  enters the dex from a death alone. A killer SoulDex had not read yet is still counted if
+  it reads them within ten minutes of the death (you target or hover them, or their
+  nameplate shows). A death to a creature, a fall, or anything the recap does not pin on a
+  player names nobody, as does any doubt: a recap that could belong to an earlier death,
+  or one the game hides.
 - **"Killed you" and "lost" are two figures, never added together.** "Lost" (on the
   Fights line) is a death while you fought only that player; "Killed you" is a death the
   recap pinned on them. One death can raise both. Where SoulDex needs a single number
@@ -434,17 +434,17 @@ never under a friend's name or behind a card.
   each count at least one kill by that player. Every copy works it out from the bounties
   it holds. A Most Wanted player is marked "Most Wanted" in the list, on the right side
   and in the unit tooltip.
-- **Nearby alert.** When SoulDex reads a player of the enemy faction whose name has an open bounty (as
-  your target, under your mouse or as a nameplate that appears), outside any instance,
-  it prints one chat line and plays one short sound: "Black Book: <name> is near." and
-  why, such as "Killed 3 warlocks ×7." (Most Wanted), "Killed you ×2.", "Killed <poster>
-  ×2." or "Wanted by <poster>." ("Your bounty." for your own bounty alone). It does
-  this at most once per name every 5 minutes, and never for a player of your own faction (a duel partner, say). The sound
-  follows **New-soul sound**. The switch **Black Book alert when a listed player is
-  near** (on by default) turns the chat line and sound off. Whatever that switch says,
-  reading the player also fills in what your own open bounty on them lacks (class,
-  level, race, guild), and the change goes to your friends like any change to a bounty,
-  tried at most once per bounty every 5 minutes.
+- **Nearby alert.** When SoulDex reads a player of the enemy faction whose name has an
+  open bounty (as your target, under your mouse or as a nameplate that appears), outside
+  any instance, it prints one chat line and plays one short sound: "Black Book: <name> is
+  near." and why, such as "Killed 3 warlocks ×7." (Most Wanted), "Killed you ×2.", "Killed
+  <poster> ×2." or "Wanted by <poster>." ("Your bounty." for your own bounty alone). It
+  does this at most once per name every 5 minutes, and never for a player of your own
+  faction (a duel partner, say). The sound follows **New-soul sound**. The switch **Black
+  Book alert when a listed player is near** (on by default) turns the chat line and sound
+  off. Whatever that switch says, reading the player also fills in what your own open
+  bounty on them lacks (class, level, race, guild), and the change goes to your friends
+  like any change to a bounty, tried at most once per bounty every 5 minutes.
 - **Suggestions** come first from SoulDex itself: players who killed you (see "Who
   killed you") or beat you in a fight SoulDex keeps, each with "killed you ×N", newest
   first. After them come names from other addons' enemy lists, when those addons are
@@ -463,23 +463,23 @@ never under a friend's name or behind a card.
   the whole reason.
 - **Limits.** At most 15 open bounties you posted yourself, shown as "N / 15" on the
   OPEN header; a 16th says "Your Black Book is full: 15 open bounties. Withdraw one
-  first.". Automatic bounties have their own limit of 180, shown beside it ("3 / 15 ·
-  41 / 180"). When it is full, a new killer
-  takes the place of the automatic bounty with the fewest kills (the oldest last kill
-  among ties); a Most Wanted player's bounty is never the one dropped. If every
-  automatic bounty is Most Wanted, the new killer is not added and stays a suggestion.
-  One open bounty of yours per name ("You already have a bounty on <name>."); not yourself ("You
-  can't put a bounty on yourself."); a name with digits or symbols is refused ("That
-  isn't a character name."). Two warlocks may each have a bounty on the same name.
+  first.". Automatic bounties have their own limit of 180, shown beside it ("3 / 15 · 41 /
+  180"). When it is full, a new killer takes the place of the automatic bounty with the
+  fewest kills (the oldest last kill among ties); a Most Wanted player's bounty is never
+  the one dropped. If every automatic bounty is Most Wanted, the new killer is not added
+  and stays a suggestion. One open bounty of yours per name ("You already have a bounty on
+  <name>."); not yourself ("You can't put a bounty on yourself."); a name with digits or
+  symbols is refused ("That isn't a character name."). Two warlocks may each have a bounty
+  on the same name.
 - **Withdrawing.** Only the poster can: select a name you have an open bounty on and
   press **Withdraw**. Your bounty disappears for everyone; other warlocks' bounties on
   that name stay, and the name stays selected while any is open.
-- **Changing the reason.** Only the poster, and only while the bounty is open: select the
-  name and press **Reason**; it changes your own bounty on it. The reason goes into the Reason box with the keyboard on it;
-  type a new one (empty removes it) and press Enter. Friends see the new reason with
-  the next book. Escape, or a click on a bounty, Withdraw or a suggestion, drops the
-  edit and empties the box; **Post** posts a new bounty with whatever the box holds and
-  ends the edit.
+- **Changing the reason.** Only the poster, and only while the bounty is open: select
+  the name and press **Reason**; it changes your own bounty on it. The reason goes into
+  the Reason box with the keyboard on it; type a new one (empty removes it) and press
+  Enter. Friends see the new reason with the next book. Escape, or a click on a bounty,
+  Withdraw or a suggestion, drops the edit and empties the box; **Post** posts a new
+  bounty with whatever the box holds and ends the edit.
 - **Claiming.** A bounty is claimed when a warlock's dex records a claim of that player
   (a Soul Shard from them), at a time after the bounty was posted. Any friend can claim
   it, the poster too. One soul claims every open bounty on that name, whoever posted
@@ -674,8 +674,8 @@ rank-up popup, and from Reaper (rank 5, 2,500 points) on is announced to the gui
 - **Arrival** (options, Look tab) is how the new-soul popup comes on screen. It has five
   choices, and each ends with the popup as a plain one looks:
   - **Plain** slides in.
-  - **Capture**, the default: the soul's lights fly into the rank emblem, the emblem flares, and the
-    bar unrolls from it.
+  - **Capture**, the default: the soul's lights fly into the rank emblem, the emblem
+    flares, and the bar unrolls from it.
   - **Cast and reel**: the emblem's square tile fades in and the bar unrolls from it
     behind a bright edge that sheds embers. At the far end the edge sparks, and the soul
     is pulled back across the open bar into the emblem, which flares.

@@ -196,8 +196,21 @@ are in [in-game-checks.md](in-game-checks.md#pvp-fights).
 
 ## Black Book: what is still open
 
-The Black Book is built but has never run in the game: every check in
-[in-game-checks.md](in-game-checks.md#black-book) is still to do.
+The Black Book is built and has run in the game between two characters: posting and
+syncing work. What only the game can settle is still open; each item has its check in
+[in-game-checks.md](in-game-checks.md#black-book).
+
+- The shared parts have not run in a full guild: the 180-row limit for automatic
+  bounties (`BlackBook.MAX_AUTO`), the time a full list takes to reach someone catching
+  up, and the traffic with many warlocks online are unproven.
+- Not yet seen in the game: automatic entries from open-world deaths, a battleground
+  death adding nobody, the first-load backfill, Most Wanted with two real posters, the
+  nearby alert on target, mouse-over and nameplate (and its silence in an instance and
+  for your own faction), the Most Wanted popup for a bystander, the Bounties
+  leaderboard view, the close button and the idle summary, and whether the long option
+  labels and the Reason edit fit their places.
+- The new-soul popup default (Capture with drifting motes) and the one-time move of a
+  character that saved Plain have not been seen on a real saved character.
 
 - The bounty popup has never been seen in the game: its look, its timing and both of
   its sounds are unverified (see the bounty checks under
@@ -224,4 +237,5 @@ The Black Book is built but has never run in the game: every check in
   fit while a friend's name sits on the Me tab (measure the tab row in game first).
 - Claims pass between friends unsigned. If that is ever abused, take a claim only from
   the claimer or the poster.
-- The README and the CurseForge page do not mention the Black Book yet.
+- The README and the CurseForge page do not mention the Black Book yet, nor that it is
+  shared and fills itself.

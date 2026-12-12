@@ -91,21 +91,20 @@ Several game files also expose pure helpers for tests (e.g. `Capture.npcID`,
   `result` is the `Dex.record*` result (`{ isNew, points, total, kind, gained, ... }`)
   and `entry` is `{ info, ctx, kind, color }` (`color` nil for an Unknown soul). Each
   hook runs protected, so one failing hook can't stop the others.
-- `ns.onBounty`: functions called with `(bounty, role, wanted)` when a bounty is claimed, each
-  protected like `onCatch`. `bounty` is the saved row (`{ id, target, poster, posted,
-  reason, claimedBy, claimedAt }`); `role` is `"claimer"` (your own shard claimed it,
-  fired once for every bounty that soul claimed, your own bounties included),
+- `ns.onBounty`: functions called with `(bounty, role, wanted)` when a bounty is
+  claimed, each protected like `onCatch`. `bounty` is the saved row (`{ id, target,
+  poster, posted, reason, claimedBy, claimedAt }`); `role` is `"claimer"` (your own shard
+  claimed it, fired once for every bounty that soul claimed, your own bounties included),
   `"poster"` (someone else claimed a bounty you posted) or `"witness"` (someone else
-  claimed someone else's). It fires once per bounty per client, at the moment the claim
-  is made or first heard, and only for a claim that is news: one you knew as open, or
-  one claimed within 10 minutes of now. The "Black Book messages in chat" switch does not silence
-  it. `Capture.onBounty` listens (added when `Capture.lua` loads) and shows the bounty
-  popup: see "The bounty popup" under Popup effects. `wanted` is `true` when the
-  target (keyed by `BlackBook.cleanName`) was Most Wanted (`BlackBook.isWanted`)
-  before the claim was applied, and stays true for 10 s for the other rows of the same
-  soul (`state.wantedAt`, set only when a claim is applied as news, pruned on the
-  tick); `BookNet` reads it before `applyClaim`, before `mergeBook` and before
-  `B.claim`.
+  claimed someone else's). It fires once per bounty per client, at the moment the claim is
+  made or first heard, and only for a claim that is news: one you knew as open, or one
+  claimed within 10 minutes of now. The "Black Book messages in chat" switch does not
+  silence it. `Capture.onBounty` listens (added when `Capture.lua` loads) and shows the
+  bounty popup: see "The bounty popup" under Popup effects. `wanted` is `true` when the
+  target (keyed by `BlackBook.cleanName`) was Most Wanted (`BlackBook.isWanted`) before
+  the claim was applied, and stays true for 10 s for the other rows of the same soul
+  (`state.wantedAt`, set only when a claim is applied as news, pruned on the tick);
+  `BookNet` reads it before `applyClaim`, before `mergeBook` and before `B.claim`.
 - `ns.onKilled`: functions called with `(killer, at, openWorld)` each time "Who killed
   you" records a death at a player's hands (`Foes.died` kept it), protected like
   `onCatch`. `killer` is `{ key, name, class }`, `at` the death's `time()`, `openWorld`
@@ -591,12 +590,12 @@ undercount a mix of the two; that is the safe side.
 
 **Log.** Every read writes `pvp recap read` with the try, whether the API and table were
 readable, the recap id, row count, the row picked, its timestamp and the death's by both
-clocks (`died`, `diedLocal`), the
-names of that row's secret fields, the short source GUID, flags and overkill, the
-decision (a `Name-Realm` or `nobody`), `why`, and whether it will try again. Also `recap
-baseline`, `killed by` (with `how=recap` or `read later`), `death skipped: not dead`,
-`killing blow`, `killing blow unread`, `killing blow: player never read`, and
-`remembered deaths kept with the soul`.
+clocks (`died`, `diedLocal`), the names of that row's secret fields, the short source
+GUID, flags and overkill, the decision (a `Name-Realm` or `nobody`), `why`, and whether
+it will try again. Also `recap baseline`, `killed by` (with `how=recap` or `read later`,
+and `openWorld`), `error` (an `onKilled` or `onSeen` hook failed, with `event` and
+`err`), `death skipped: not dead`, `killing blow`, `killing blow unread`, `killing blow:
+player never read`, and `remembered deaths kept with the soul`.
 
 **Probe.** `scripts/probe/SoulDexProbe` logs the recap at `PLAYER_DEAD` and at each
 retry delay, `PARTY_KILL` with `GetPlayerInfoByGUID` of the victim, the honor line with
@@ -695,13 +694,14 @@ Every `send` and `sent` log line carries `locked`; a held broadcast logs
   the guild roster (`GetGuildRosterInfo`'s 11th value) or group says is another class;
   an unreadable class is kept.
 - Accepted: guild and group channels, and whispers from added friends or from someone
-  whose dex was asked for. `B`, `C`, `U`, `X` and `H` follow the rule for `S`. Two
-  windows widen it, each for one kind only: for 600 s a whispered `B` is also taken from
-  anyone this copy whispered an `A` to (`Net.expect(name, seconds)`, `Net.accepts`' fifth
-  argument `asked`), and for 120 s a whispered `C` from anyone whose `A` this copy answered, if
-  that sender is in `db.friends` when the `C` arrives (`Net.expectClaim(name, seconds)`,
-  the sixth argument `answered`). See Trust. A `D` is accepted only from the person currently asked. Anyone may whisper
-  `R` and get a dex (accepted by the user), and `Q` and `A` like `R`.
+  whose dex was asked for. `B`, `C`, `U`, `X` and `H` follow the rule for `S`. Two windows
+  widen it, each for one kind only: for 600 s a whispered `B` is also taken from anyone
+  this copy whispered an `A` to (`Net.expect(name, seconds)`, `Net.accepts`' fifth
+  argument `asked`), and for 120 s a whispered `C` from anyone whose `A` this copy
+  answered, if that sender is in `db.friends` when the `C` arrives (`Net.expectClaim(name,
+  seconds)`, the sixth argument `answered`). See Trust. A `D` is accepted only from the
+  person currently asked. Anyone may whisper `R` and get a dex (accepted by the user), and
+  `Q` and `A` like `R`.
 - Saved copies: every dex received is kept with the time it arrived and the sender's
   summary then; it is "up to date" while their latest summary has the same numbers.
 - People never added and unheard for 30 days are dropped at login. Clean up removes
@@ -719,7 +719,6 @@ Every `send` and `sent` log line carries `locked`; a held broadcast logs
   from fights. `BookNet.post`'s third argument (a suggestion's class) fills only what
   `details` found nothing for. `BookView.detailLines` reads the bounty's fields first
   and the viewer's dex entry second.
-
 - A bounty's identity is its poster and `id`. The id is the posting time in seconds
   since `BlackBook.EPOCH`, raised above the poster's highest known id, so two posts in
   one second differ and a reinstalled poster (whose counter would restart) can't reuse
@@ -727,13 +726,12 @@ Every `send` and `sent` log line carries `locked`; a held broadcast logs
 - `BlackBook.post` refuses a bad name, yourself, a second open bounty of yours on the
   name (hand-posted or automatic) and a 16th hand-posted open bounty; a hand-posted row
   never carries `auto`. `openCount(book, poster)` counts hand-posted open rows only and
-  `autoCount(book, poster)` the automatic ones, so the two limits are separate:
-  `MAX_OPEN` (15) and `MAX_AUTO` (180). `withdraw` removes your own open bounty. `setReason(book, me, key, reason)` replaces
-  (or, when blank, removes) the reason of your own open bounty and returns nil when
-  nothing changed; `BookNet.setReason` prints the line and sends the row as a `U`, so
-  receivers' `mergeRow` takes the new reason. `claim(book,
-  name, claimer, now)` marks every open bounty on that name whose `posted` is earlier
-  than `now`.
+  `autoCount(book, poster)` the automatic ones, so the two limits are separate: `MAX_OPEN`
+  (15) and `MAX_AUTO` (180). `withdraw` removes your own open bounty. `setReason(book, me,
+  key, reason)` replaces (or, when blank, removes) the reason of your own open bounty and
+  returns nil when nothing changed; `BookNet.setReason` prints the line and sends the row
+  as a `U`, so receivers' `mergeRow` takes the new reason. `claim(book, name, claimer,
+  now)` marks every open bounty on that name whose `posted` is earlier than `now`.
 - `mergeBook(book, poster, rows, now)` applies a poster's whole book: an open bounty of
   theirs that the book no longer lists is removed (withdrawn); only the 15 oldest
   hand-posted open rows, the `MAX_AUTO` oldest automatic open rows and the 100 most
@@ -742,11 +740,12 @@ Every `send` and `sent` log line carries `locked`; a held broadcast logs
   applied; a bounty known here as claimed stays claimed whatever the book says (reported
   as `stale`, which starts gossip); their trophies the book no longer lists stay.
 - `mergeRow(book, poster, row, now)` applies one `U`: `"added"` (new here, or replacing
-  a row that disagrees on `target` or `posted`), `"updated"` (reason or details
-  changed), `"same"`, `"stale"` (held here as claimed; it stays claimed and starts
-  gossip) or nil (a damaged row, a claimed row, one ahead of the clock, or an open row
-  past that poster's limit for its kind: 15 hand-posted, `MAX_AUTO` automatic). `removeRow(book, poster, id)` applies one `X` to an open row
-  only. `openRows(book, poster)` lists a poster's open rows, for the fingerprint.
+  a row that disagrees on `target` or `posted`), `"updated"` (reason or details changed),
+  `"same"`, `"stale"` (held here as claimed; it stays claimed and starts gossip) or nil (a
+  damaged row, a claimed row, one ahead of the clock, or an open row past that poster's
+  limit for its kind: 15 hand-posted, `MAX_AUTO` automatic). `removeRow(book, poster, id)`
+  applies one `X` to an open row only. `openRows(book, poster)` lists a poster's open
+  rows, for the fingerprint.
 - The poster is the authority on their own bounty: when a row of their book disagrees
   with the row held here on `target` or `posted` (a row first learned from someone
   else's `C`), the book's row replaces it, claimed or open. Otherwise such a row would
@@ -806,24 +805,24 @@ Every `send` and `sent` log line carries `locked`; a held broadcast logs
   `UnitCanAttack("player", unit)` to read true (through `Capture.call` and
   `Capture.readable`) and the unit's faction to read plainly and differ from yours
   (`Capture.otherFaction`: a duel partner can be attacked but shares your faction); a
-  hidden, false or unreadable answer takes the safe side and does nothing. The hook is
-  a hot path: the name is cleaned once, `BlackBook.hasOpen` (one loop, no allocation)
+  hidden, false or unreadable answer takes the safe side and does nothing. The hook is a
+  hot path: the name is cleaned once, `BlackBook.hasOpen` (one loop, no allocation)
   returns at once for a name with no open row, and only then are the unit's API values
-  read.
-  First, when your own open row for the name lacks `class`, `level`, `race` or `guild`
-  and the row has not been tried in 300 s (memory only, per row), `Capture.readUnit(unit)`
-  is read, the name must match the row's, `BlackBook.fill` sets only the missing fields
-  and, if it changed any, the row goes out as a `U` through `changedRow`. This runs with
-  `bookNear` off. Then `BookNet.near(name, unit)` alerts when the name has an open row,
-  `settings.bookNear` is not false, `Capture.openWorld()` is true, the unit is an enemy
-  (can be attacked, other faction) and 300 s have passed since the last alert for that name (memory only, per name; the
-  gap starts only when an alert is shown, not when one is held back). The alert prints
-  `BookView.nearLine` of the name's `BookView.targets` group (not through "Black Book
-  messages in chat", which it ignores) and, with `settings.sound` on, plays
-  `SOUNDKIT.RAID_WARNING` (fallback id 8959) with `pcall(PlaySound, ...)`, the way the
-  bounty horn is played. `BookNet`'s tick forgets both gap tables after 300 s. Log:
-  `book` `near` with `name`, `unit` and `result=alert`, only when an alert is shown
-  (held-back sightings are not logged); `filled` with the target and row id.
+  read. First, when your own open row for the name lacks `class`, `level`, `race` or
+  `guild` and the row has not been tried in 300 s (memory only, per row),
+  `Capture.readUnit(unit)` is read, the name must match the row's, `BlackBook.fill` sets
+  only the missing fields and, if it changed any, the row goes out as a `U` through
+  `changedRow`. This runs with `bookNear` off. Then `BookNet.near(name, unit)` alerts when
+  the name has an open row, `settings.bookNear` is not false, `Capture.openWorld()` is
+  true, the unit is an enemy (can be attacked, other faction) and 300 s have passed since
+  the last alert for that name (memory only, per name; the gap starts only when an alert
+  is shown, not when one is held back). The alert prints `BookView.nearLine` of the name's
+  `BookView.targets` group (not through "Black Book messages in chat", which it ignores)
+  and, with `settings.sound` on, plays `SOUNDKIT.RAID_WARNING` (fallback id 8959) with
+  `pcall(PlaySound, ...)`, the way the bounty horn is played. `BookNet`'s tick forgets
+  both gap tables after 300 s. Log: `book` `near` with `name`, `unit` and `result=alert`,
+  only when an alert is shown (held-back sightings are not logged); `filled` with the
+  target and row id.
 - **Backfill at load.** When `db.blackBook.backfilled` is not true and the player's name
   is readable, `BookNet`'s start runs `backfill` once, sets the flag, and marks the book
   dirty when anything was added or updated, so it goes out once as a whole `B` (no `U`
@@ -848,12 +847,13 @@ Every `send` and `sent` log line carries `locked`; a held broadcast logs
 
 `<id> <tab> <target> <tab> <posted> <tab> <reason or empty> <tab> <claimer or empty> <tab> <claimed time or 0> <tab> <class or empty> <tab> <level or 0> <tab> <race or empty> <tab> <guild or empty> <tab> <auto 1 or 0> <tab> <kills or 0> <tab> <last time or 0>`
 
-A line has 13 fields. Absent text is empty and an absent number is `0`; a level, kills or
-last time that is not a whole number is sent as `0`, and kills above 999,999,999 are sent
-as 999,999,999. `Comm.bookLine(row)` builds one line, or nil when the row can't be
+A line has 13 fields. Absent text is empty and an absent number is `0`; a level, kills
+or last time that is not a whole number is sent as `0`, and kills above 999,999,999 are
+sent as 999,999,999. `Comm.bookLine(row)` builds one line, or nil when the row can't be
 encoded. The decoder reads 6 or 13 fields and reads any other count, a non-number in a
-number field, or an auto flag other than `0` or `1` as an unreadable book; empty text and
-`0` become absent fields. The details are checked again by `BlackBook` when a book is merged.
+number field, or an auto flag other than `0` or `1` as an unreadable book; empty text
+and `0` become absent fields. The details are checked again by `BlackBook` when a book
+is merged.
 
 It lists the poster's open bounties and their bounties claimed in the last 14 days. An
 empty book is the header alone, and means "I have none".
@@ -893,6 +893,20 @@ last bounty reaches someone who was offline.
   after its bounty. A soul named late is claimed at the time of the kill (`ctx.time`).
 
 ### Sending
+
+Three ways to keep friends' books current were weighed:
+
+- **Send the whole book on a timer.** Simple, but a full book is about 19 KB, and every
+  warlock would send it to the guild every 15 minutes and at each login. The traffic
+  grows with the list, so it is not used.
+- **Send each change as it happens, plus a small fingerprint of the sender's open rows
+  to find who is behind.** A new or changed bounty goes out once as one small message.
+  The fingerprint rides with the usual heartbeat, so traffic stays small however long
+  the list is, and a copy is "behind" exactly when its rows for that poster give a
+  different fingerprint, not when a timer guesses so. This is what is built.
+- **Numbered revisions, catching up with only the missing changes.** It sends the least
+  on a catch-up, but every copy would have to keep a change history, and a reinstall
+  resets the counter. A full catch-up is rare, so the extra state is not worth it.
 
 Everything goes through `Net`'s `send`, so the Friends rules hold unchanged: warlocks
 only, the accept rules, the per-piece result check, the hidden "No player named" line
@@ -965,16 +979,19 @@ from a friend, and the earliest-claim rule keeps every client on the same answer
 each, and runs `ns.onBounty` as `"claimer"`. A claim heard from someone else prints one
 line and runs the hook as `"poster"` or `"witness"`, once (`told`), and only when it is
 news (see Hooks). Several claims that are news in one book print one line together
-(`BookView.friendsClaimed`), as several fresh posts do; the hook still runs for each
-(a book comes only from its poster and your own messages are dropped, so these are
-always `"witness"`). `Capture` turns the hook into the bounty popup and its sound (see
-"The bounty popup" under Popup effects). Log category `book`: `start`, `post`,
-`post target`, `withdraw`, `reason`, `row sent` / `row held` / `row refused` (with
-`what` post, reason or withdraw), `book sent` (a dirty book), `book refused`, `hash sent`,
-`hash whispered`, `hash heard` (with a `result`: same, settled, asked lately, locked or
-ask), `ask heard`, `book whispered`, `row heard`, `gone heard`, `merge` (with what changed), `claim`, `claim sent`, `claim owed`, `claim
-heard` (with `via` claim or gossip and a `result`), `gossip`, `bounty hook`, `tidy`. `Net` logs the `send`, `sent` and `recv`
-lines for `B`, `C`, `U`, `X`, `H` and `A` like every other kind.
+(`BookView.friendsClaimed`), as several fresh posts do; the hook still runs for each (a
+book comes only from its poster and your own messages are dropped, so these are always
+`"witness"`). `Capture` turns the hook into the bounty popup and its sound (see "The
+bounty popup" under Popup effects). Log category `book`: `start`, `post`, `post target`,
+`withdraw`, `reason`, `row sent` / `row held` / `row refused` (with `what` post, reason
+or withdraw), `book sent` (a dirty book), `book refused`, `hash sent`, `hash whispered`,
+`hash heard` (with a `result`: same, settled, asked lately, locked or ask), `ask heard`,
+`book whispered`, `row heard`, `gone heard`, `merge` (with what changed), `claim`,
+`claim sent`, `claim owed`, `claim not sent`, `claim heard` (with `via` claim or gossip
+and a `result`), `gossip`, `killed` (an automatic entry: `result` added, bumped or full,
+and the `dropped` target), `near` (an alert shown), `filled` (details added to your
+row), `backfill`, `bounty hook`, `hook failed`, `tidy`. `Net` logs the `send`, `sent`
+and `recv` lines for `B`, `C`, `U`, `X`, `H` and `A` like every other kind.
 
 ### Enemy lists (`EnemyLists`)
 
