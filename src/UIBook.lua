@@ -88,8 +88,9 @@ local function postTyped()
 		parts.name:ClearFocus()
 		return false
 	end
-	state.editing = nil
-	posted(ns.BookNet.post(text, reason()))
+	local typed = reason()
+	endEdit()
+	posted(ns.BookNet.post(text, typed))
 	return true
 end
 
