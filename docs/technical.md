@@ -91,7 +91,7 @@ Several game files also expose pure helpers for tests (e.g. `Capture.npcID`,
   `result` is the `Dex.record*` result (`{ isNew, points, total, kind, gained, ... }`)
   and `entry` is `{ info, ctx, kind, color }` (`color` nil for an Unknown soul). Each
   hook runs protected, so one failing hook can't stop the others.
-- `ns.onBounty`: functions called with `(bounty, role)` when a bounty is claimed, each
+- `ns.onBounty`: functions called with `(bounty, role, wanted)` when a bounty is claimed, each
   protected like `onCatch`. `bounty` is the saved row (`{ id, target, poster, posted,
   reason, claimedBy, claimedAt }`); `role` is `"claimer"` (your own shard claimed it,
   fired once for every bounty that soul claimed, your own bounties included),
@@ -100,7 +100,11 @@ Several game files also expose pure helpers for tests (e.g. `Capture.npcID`,
   is made or first heard, and only for a claim that is news: one you knew as open, or
   one claimed within 10 minutes of now. The "Black Book messages in chat" switch does not silence
   it. `Capture.onBounty` listens (added when `Capture.lua` loads) and shows the bounty
-  popup: see "The bounty popup" under Popup effects.
+  popup: see "The bounty popup" under Popup effects. `wanted` is `true` when the
+  target was Most Wanted (`BlackBook.isWanted`) before the claim was applied, and
+  stays true for 10 s for the other rows of the same soul (`state.wantedAt`, pruned on
+  the tick); `BookNet` reads it before `applyClaim`, before `mergeBook` and before
+  `B.claim`.
 - `ns.onKilled`: functions called with `(killer, at, openWorld)` each time "Who killed
   you" records a death at a player's hands (`Foes.died` kept it), protected like
   `onCatch`. `killer` is `{ key, name, class }`, `at` the death's `time()`, `openWorld`
@@ -1309,7 +1313,9 @@ colour on the plain timeline (4 s hold) and the reason in `Toast.state().failed`
 - `"claimer"` outside a recorded claim (nothing does this today) is collected for one
   frame and shown as one popup with no points.
 - `"poster"` shows at once: it comes from a Friends message, not from a bag scan.
-- `"witness"` does nothing.
+- `"witness"` with `wanted` shows at once, titled "MOST WANTED CLAIMED" with the sub
+  line "Claimed by <name>" and the poster's sound, at most once per target per 10 s
+  (kept in `Capture`, in memory). A `"witness"` without `wanted` does nothing.
 
 **With the other popups.** The rank-up popup is a separate frame and is shown beside the
 bounty popup exactly as beside a new-soul popup. While a bounty popup is on screen
@@ -1325,7 +1331,7 @@ soul keeps waiting through a second bounty popup and is dropped by a sample.
 separate switch was not added: the options panel is full and a player who wants no
 popups wants none. `Capture.bountySound(role)` is `SOUNDKIT.PVP_THROUGH_QUEUE` (kit 8459
 when the table lacks it) for the claimer and `SOUNDKIT.IG_QUEST_LIST_COMPLETE` (kit 878)
-for the poster, played with `PlaySound` under `pcall`. For the claimer it replaces the
+for the poster and a witness, played with `PlaySound` under `pcall`. For the claimer it replaces the
 claim's own chime; a rank-up's fanfare is played as well. The popup and the sound are
 protected separately, so a popup error still leaves the sound.
 

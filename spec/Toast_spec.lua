@@ -595,6 +595,9 @@ describe("Toast", function()
 		it("titles it by role", function()
 			assert.equal("BOUNTY CLAIMED", ns.Toast.bountyTitle("claimer"))
 			assert.equal("YOUR BOUNTY CLAIMED", ns.Toast.bountyTitle("poster"))
+			assert.equal("MOST WANTED CLAIMED", ns.Toast.bountyTitle("witness"))
+			local paid = { { target = "Stabby", poster = "Bob", claimedBy = "Vex" } }
+			assert.equal("Claimed by Vex", ns.Toast.bountySub("witness", paid, "Me"))
 		end)
 
 		it("names who posted it, or who claimed it", function()

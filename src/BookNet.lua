@@ -21,6 +21,7 @@ local GOSSIP_SPREAD = 5
 local HEARD_GAP = GOSSIP_SPREAD + 1
 local OWED_MAX = 50
 local NEAR_GAP = 300
+local WANTED_GAP = 10
 local NEAR_SOUND = 8959
 
 local function nameSum(name)
@@ -56,6 +57,7 @@ local state = {
 	answered = {},
 	near = {},
 	filled = {},
+	wantedAt = {},
 }
 
 local function log(msg, fields)
@@ -114,9 +116,24 @@ local function hookFailed(err)
 	end
 end
 
-local function fire(bounty, role)
-	log("bounty hook", { target = bounty.target, poster = bounty.poster, by = bounty.claimedBy, role = role })
-	Capture.runHooks(ns.onBounty, hookFailed, bounty, role)
+local function fire(bounty, role, wanted)
+	log("bounty hook", {
+		target = bounty.target, poster = bounty.poster, by = bounty.claimedBy, role = role, wanted = wanted == true,
+	})
+	Capture.runHooks(ns.onBounty, hookFailed, bounty, role, wanted == true)
+end
+
+local function wasWanted(store, target)
+	local clock = GetTime()
+	local at = state.wantedAt[target]
+	if at and clock - at <= WANTED_GAP then
+		return true
+	end
+	if B.isWanted(store, target) then
+		state.wantedAt[target] = clock
+		return true
+	end
+	return false
 end
 
 local function sendDirty(why)
@@ -261,7 +278,7 @@ local function news(bounty, wasOpen)
 	return (wasOpen or math.abs(now() - bounty.claimedAt) <= B.FRESH) and bounty.claimedBy ~= me()
 end
 
-local function learned(bounty, wasOpen)
+local function learned(bounty, wasOpen, wanted)
 	if not news(bounty, wasOpen) then
 		return
 	end
@@ -269,13 +286,19 @@ local function learned(bounty, wasOpen)
 	if chatOn() then
 		ns.Print(V.claimedLine(bounty, role))
 	end
-	fire(bounty, role)
+	fire(bounty, role, wanted)
 end
 
 local function onBook(name, target, rows, distribution)
 	local store = book()
 	if not store then
 		return
+	end
+	local wanted = {}
+	for _, row in ipairs(rows) do
+		if row.claimedBy ~= nil and wanted[row.target] == nil then
+			wanted[row.target] = wasWanted(store, row.target)
+		end
 	end
 	local result = B.mergeBook(store, name, rows, now())
 	if not result then
@@ -308,7 +331,7 @@ local function onBook(name, target, rows, distribution)
 		ns.Print(#told == 1 and V.claimedLine(told[1], V.role(told[1], me())) or V.friendsClaimed(told))
 	end
 	for _, bounty in ipairs(told) do
-		fire(bounty, V.role(bounty, me()))
+		fire(bounty, V.role(bounty, me()), wanted[bounty.target] == true)
 	end
 	for _, bounty in ipairs(result.stale) do
 		gossip(bounty, distribution, target)
@@ -350,6 +373,7 @@ local function onClaim(name, _, claim, distribution)
 		log("claim heard", { from = name, via = via, on = distribution, result = "not trusted", poster = claim.poster })
 		return
 	end
+	local wanted = wasWanted(store, claim.target)
 	local how, bounty, wasOpen = B.applyClaim(store, claim, true)
 	log("claim heard", {
 		from = name, via = via, on = distribution, result = how or "refused", target = claim.target, poster = claim.poster,
@@ -359,7 +383,7 @@ local function onClaim(name, _, claim, distribution)
 	end
 	quiet(key, HEARD_GAP)
 	if how == "claimed" then
-		learned(bounty, wasOpen)
+		learned(bounty, wasOpen, wanted)
 		B.retain(store, mine)
 	end
 	if how ~= "known" then
@@ -458,6 +482,7 @@ local function onCatch(_, entry)
 	if type(ctx) == "table" and type(ctx.time) == "number" then
 		at = at - math.max(0, time() - ctx.time)
 	end
+	local wanted = wasWanted(store, B.cleanName(name) or name)
 	local bounties = B.claim(store, name, mine, at)
 	if #bounties == 0 then
 		return
@@ -473,7 +498,7 @@ local function onCatch(_, entry)
 	end
 	refresh()
 	for _, bounty in ipairs(bounties) do
-		fire(bounty, "claimer")
+		fire(bounty, "claimer", wanted)
 	end
 end
 
@@ -735,7 +760,7 @@ local function start(db)
 	db.blackBook = B.normalise(db.blackBook)
 	state.dirty, state.lastBook = false, nil
 	state.gossiped, state.owed, state.heard, state.settled, state.asked, state.answered = {}, {}, {}, {}, {}, {}
-	state.near, state.filled = {}, {}
+	state.near, state.filled, state.wantedAt = {}, {}, {}
 	tidy(db)
 	local poster = me()
 	if db.blackBook.backfilled ~= true and poster then
@@ -777,6 +802,7 @@ local function start(db)
 		Net.forgetOlder(state.answered, clock, ANSWER_GAP)
 		Net.forgetOlder(state.near, clock, NEAR_GAP)
 		Net.forgetOlder(state.filled, clock, NEAR_GAP)
+		Net.forgetOlder(state.wantedAt, clock, WANTED_GAP)
 		tidy(db)
 		payOwed()
 		sendDirty("retry")

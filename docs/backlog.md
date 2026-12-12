@@ -210,7 +210,7 @@ The Black Book is built but has never run in the game: every check in
 - Several of your bounties claimed at once (catching up at login) show one poster popup
   each, at once, so only the last is seen; the chat lines cover the rest. They could be
   shown in turn, or as one popup ("N of your bounties claimed").
-- A witness gets no popup. A small one, or a switch for it, if players ask.
+- A witness gets a popup only for a Most Wanted claim. A switch for it, if players ask.
 - On a client that cannot draw the arrival the plain bounty popup holds 4 s, not 5.5.
 - A soul popup that waited behind a bounty popup shows up to 7 s after its claim and its
   sound; if that reads as late, drop it instead or move the sound.

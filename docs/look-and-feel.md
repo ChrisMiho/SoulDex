@@ -28,7 +28,8 @@ a fel-green edge.
   never read it). "Sharded" is fine for players ("Sharded ×3").
 - Popup titles shout in caps: `SOUL CLAIMED`, `ELITE SOUL CLAIMED`, `RARE SOUL CLAIMED`,
   `RARE ELITE SOUL CLAIMED`, `BOSS SOUL CLAIMED`, `PLAYER SOUL CLAIMED`,
-  `MASTERY: 3 STARS`, `RANK UP`, `BOUNTY CLAIMED`, `YOUR BOUNTY CLAIMED`.
+  `MASTERY: 3 STARS`, `RANK UP`, `BOUNTY CLAIMED`, `YOUR BOUNTY CLAIMED`,
+  `MOST WANTED CLAIMED`.
 - Empty states are in character: "No souls claimed yet. Go drain something.", "Roster
   still sealed: 8 bosses wait inside. Every soul you claim here is kept."
 - **Flavour lines** on mob cards are short and silly, built from templates ("A Wolf of
@@ -227,7 +228,8 @@ them. Everything fits without scrolling.
   with " · Soul #N" added for a first claim or " · N stars" (" · 1 star") for a mastery
   star, and the claim's points on the right ("+10" over "PTS"; nothing when the claim
   earned none). For the poster: "YOUR BOUNTY CLAIMED", the name, "Claimed by <name>",
-  no points. Icon: your rank emblem.
+  no points. For anyone else when the player was Most Wanted: "MOST WANTED CLAIMED",
+  the name, "Claimed by <name>", no points. Icon: your rank emblem.
 - **Rank up:** a second popup 8 px under the first: "RANK UP", the rank in the accent,
   "Rank 4 of 8 · next: Reaper at 2,500", the score on the right, the new rank's emblem.
 - Both stay the same distance from the top of the screen at every popup size.

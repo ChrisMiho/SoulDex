@@ -301,10 +301,16 @@ Fully restart the game first: `art/fx/seal.tga` is a new file.
   BOUNTY CLAIMED", the name, "Claimed by <friend>", no points, a shorter arrival (a few
   lights, the seal, one ring) and the quest-complete sound. Offline at the time: the
   same at your next login, once; a `/reload` does not repeat it.
-- **As a witness.** A friend claims another friend's bounty: the chat line only.
+- **As a witness.** A friend claims another friend's bounty on a player only one
+  warlock listed: the chat line only.
+- **Most Wanted, as a witness.** Two warlocks have each killed the same enemy and listed
+  them (Most Wanted); a third warlock claims that soul. You see the chat line and one
+  "MOST WANTED CLAIMED" popup, "Claimed by <name>", the quest-complete sound, once even
+  though both bounties are claimed. A second claim of that player within 10 seconds shows
+  no second popup.
 - **Switches.** New-soul popup off: no bounty popup for claimer or poster, the sound
   still plays. New-soul sound off: the popup with no sound. Black Book messages in chat
-  off: the poster's popup still shows.
+  off: the poster's popup still shows. The Most Wanted popup follows the same switches.
 - **Client fallback.** If a bounty sample shows as a plain red popup that slides in:
   turn the diagnostic log on, show it again, and read `pop popup effects fell back` and
   its `err=`. The words and the red colour must still be right.

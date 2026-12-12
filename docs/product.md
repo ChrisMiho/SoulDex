@@ -485,8 +485,9 @@ never under a friend's name or behind a card.
   it, the poster too. One soul claims every open bounty on that name, whoever posted
   them. A kill without a shard claims nothing.
 - **After a claim** the warlock who took the soul gets the bounty popup "BOUNTY CLAIMED"
-  and the poster gets "YOUR BOUNTY CLAIMED" (see "Popups and sounds"); everyone else
-  gets the chat line only. The bounty moves to **CLAIMED** as a trophy with who took the
+  and the poster gets "YOUR BOUNTY CLAIMED" (see "Popups and sounds"); when the
+  claimed player was Most Wanted, every other warlock who hears of it gets "MOST WANTED
+  CLAIMED" too; for any other claim everyone else gets the chat line only. The bounty moves to **CLAIMED** as a trophy with who took the
   soul and when. The 100 newest trophies are kept; when older ones go, other people's go
   before the ones you claimed. The same name can be posted again as a new bounty.
 - **Left list:** a header OPEN with your own counts ("3 / 15 · 41 / 180": hand-posted,
@@ -647,14 +648,18 @@ rank-up popup, and from Reaper (rank 5, 2,500 points) on is announced to the gui
     few lights, the seal, one ring, a short wash) and the game's quest-complete sound.
     It holds 4 seconds. It comes when you hear of the claim, which is at your next login
     if you were offline.
-  - **Someone else's bounty, someone else's shard:** no popup and no sound; the chat
-    line says it.
+  - **Most Wanted, someone else's shard:** "MOST WANTED CLAIMED", the player's name
+    (in class colour when it is known) and "Claimed by <name>", with the same arrival as
+    the claimer's, the poster's quest-complete sound and no points. It comes once per
+    player, however many warlocks had listed them.
+  - **Any other bounty, someone else's shard:** no popup and no sound; the chat line
+    says it.
   - A soul named after a delay gets its bounty popup when the name arrives, like its
     new-soul popup.
   - A bounty popup is never cut short by a new-soul popup: a soul claimed while one is up
     waits and shows when the bounty popup has gone (of several, the last). A second
     bounty popup, or a sample, replaces it at once.
-  - It follows the **New-soul popup** and **New-soul sound** switches; the **Black Book
+  - They follow the **New-soul popup** and **New-soul sound** switches; the **Black Book
     messages in chat** switch does not silence it. Drifting motes show on it when
     switched on. If the game client cannot draw the arrival, the popup is plain, still
     red and with the same words.

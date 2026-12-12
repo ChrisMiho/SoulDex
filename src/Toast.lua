@@ -78,12 +78,15 @@ function Toast.bountyTitle(role)
 	if role == "poster" then
 		return "YOUR BOUNTY CLAIMED"
 	end
+	if role == "witness" then
+		return "MOST WANTED CLAIMED"
+	end
 	return "BOUNTY CLAIMED"
 end
 
 function Toast.bountySub(role, bounties, me, result)
 	local first = bounties[1]
-	if role == "poster" then
+	if role == "poster" or role == "witness" then
 		return "Claimed by " .. tostring(first.claimedBy)
 	end
 	local line

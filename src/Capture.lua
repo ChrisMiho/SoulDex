@@ -697,7 +697,7 @@ end
 local BOUNTY_SOUND, BOUNTY_PAID_SOUND = 8459, 878
 
 function Capture.bountySound(role)
-	if role == "poster" then
+	if role == "poster" or role == "witness" then
 		return SOUNDKIT and SOUNDKIT.IG_QUEST_LIST_COMPLETE or BOUNTY_PAID_SOUND
 	end
 	return SOUNDKIT and SOUNDKIT.PVP_THROUGH_QUEUE or BOUNTY_SOUND
@@ -751,12 +751,32 @@ local function bountyPopup(db, dex, role, bounties, result, entry, rank)
 end
 
 local claiming, loose
+local WANTED_GAP = 10
+local wantedShown = {}
 
-function Capture.onBounty(bounty, role)
+local function wantedDue(target)
+	local clock = GetTime()
+	for name, at in pairs(wantedShown) do
+		if clock - at > WANTED_GAP then
+			wantedShown[name] = nil
+		end
+	end
+	if wantedShown[target] then
+		return false
+	end
+	wantedShown[target] = clock
+	return true
+end
+
+function Capture.onBounty(bounty, role, wanted)
 	if type(bounty) ~= "table" then
 		return
 	end
-	if role == "poster" then
+	if role == "witness" then
+		if wanted == true and plainString(bounty.target) and wantedDue(bounty.target) then
+			bountyPopup(ns.db, ns.dex, role, { bounty })
+		end
+	elseif role == "poster" then
 		bountyPopup(ns.db, ns.dex, role, { bounty })
 	elseif role == "claimer" and claiming then
 		claiming.bounties[#claiming.bounties + 1] = bounty

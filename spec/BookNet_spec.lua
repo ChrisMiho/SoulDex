@@ -718,6 +718,92 @@ describe("BookNet", function()
 			end)
 		end)
 
+		describe("a Most Wanted target", function()
+			local flags
+
+			local function wantedBooks()
+				local db = start()
+				hear(bookOf({ { id = 5, target = "Stabby", posted = T - 5000, kills = 1 } }))
+				hear(bookOf({ { id = 9, target = "Stabby", posted = T - 4000, kills = 2 } }), "GUILD", "Zed-Realm")
+				flags = {}
+				table.insert(ns.onBounty, function(bounty, role, wanted)
+					flags[#flags + 1] = { poster = bounty.poster, role = role, wanted = wanted }
+				end)
+				return db
+			end
+
+			local function claimRow(id, poster)
+				return Comm.encodeClaim({
+					id = id, poster = poster, target = "Stabby", posted = T - 5000, claimedBy = "Abe", claimedAt = T - 5,
+				})
+			end
+
+			it("is passed to the hook as wanted for a claim heard", function()
+				wantedBooks()
+				hear(claimRow(5, "Bob"), "GUILD", "Abe-Realm")
+				assert.same({ { poster = "Bob", role = "witness", wanted = true } }, flags)
+			end)
+
+			it("is not wanted when only one warlock listed it", function()
+				start()
+				hear(bookOf({ { id = 5, target = "Stabby", posted = T - 5000, kills = 3 } }))
+				flags = {}
+				table.insert(ns.onBounty, function(_, role, wanted) flags[#flags + 1] = { role = role, wanted = wanted } end)
+				hear(claimRow(5, "Bob"), "GUILD", "Abe-Realm")
+				assert.same({ { role = "witness", wanted = false } }, flags)
+			end)
+
+			it("still counts for the second row of the same soul after the first was applied", function()
+				wantedBooks()
+				hear(claimRow(5, "Bob"), "GUILD", "Abe-Realm")
+				hear(claimRow(9, "Zed"), "GUILD", "Abe-Realm")
+				assert.same({
+					{ poster = "Bob", role = "witness", wanted = true },
+					{ poster = "Zed", role = "witness", wanted = true },
+				}, flags)
+			end)
+
+			it("stops counting once 10 seconds have passed", function()
+				wantedBooks()
+				hear(claimRow(5, "Bob"), "GUILD", "Abe-Realm")
+				clock = clock + 11
+				hear(claimRow(9, "Zed"), "GUILD", "Abe-Realm")
+				assert.is_false(flags[2].wanted)
+			end)
+
+			it("is forgotten on the tick", function()
+				wantedBooks()
+				hear(claimRow(5, "Bob"), "GUILD", "Abe-Realm")
+				assert.is_truthy(ns.BookNet.state().wantedAt.Stabby)
+				clock = clock + 11
+				for _, fn in ipairs(ns.Net.hooks.tick) do
+					fn()
+				end
+				assert.is_nil(ns.BookNet.state().wantedAt.Stabby)
+			end)
+
+			it("is read before a merged book applies the claims", function()
+				wantedBooks()
+				hear(bookOf({ { id = 5, target = "Stabby", posted = T - 4000, kills = 1, claimedBy = "Abe", claimedAt = T - 5 } }),
+					"GUILD", "Abe-Realm")
+				assert.same({ { poster = "Abe", role = "witness", wanted = true } }, flags)
+			end)
+
+			it("is read before your own claim is applied", function()
+				wantedBooks()
+				claimed("Stabby")
+				assert.equal(true, flags[1].wanted)
+				assert.equal("claimer", flags[1].role)
+			end)
+
+			it("fires nothing for a claim that is not news", function()
+				wantedBooks()
+				hear(claimRow(5, "Bob"), "GUILD", "Abe-Realm")
+				hear(claimRow(5, "Bob"), "GUILD", "Zed-Realm")
+				assert.equal(1, #flags)
+			end)
+		end)
+
 		it("fires the hook but prints nothing with Black Book messages off", function()
 			start({ settings = { bookChat = false } })
 			hear(bookOf({ { id = 5, target = "Stabby", posted = T - 5000 } }))

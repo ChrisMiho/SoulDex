@@ -1526,6 +1526,50 @@ describe("Capture glue", function()
 				assert.same({}, sounds)
 			end)
 
+			describe("a Most Wanted claim seen as a witness", function()
+				local STAB = { target = "Stabby", poster = "Bob", claimedBy = "Vex" }
+
+				it("shows the popup with the witness role and the poster's sound", function()
+					local ns = bootBounty()
+					ns.Capture.runHooks(ns.onBounty, error, STAB, "witness", true)
+					assert.equal(1, #bountyShows)
+					assert.equal("witness", bountyShows[1].card.role)
+					assert.same({ STAB }, bountyShows[1].card.bounties)
+					assert.same({ 878 }, sounds)
+				end)
+
+				it("shows nothing for an ordinary claim", function()
+					local ns = bootBounty()
+					ns.Capture.runHooks(ns.onBounty, error, STAB, "witness", false)
+					ns.Capture.runHooks(ns.onBounty, error, STAB, "witness")
+					flush()
+					assert.same({}, bountyShows)
+					assert.same({}, sounds)
+				end)
+
+				it("shows one popup for three claims of one target, and another after 10 seconds", function()
+					local ns = bootBounty()
+					for _, poster in ipairs({ "Bob", "Zed", "Abe" }) do
+						local row = { target = "Stabby", poster = poster, claimedBy = "Vex" }
+						ns.Capture.runHooks(ns.onBounty, error, row, "witness", true)
+					end
+					assert.equal(1, #bountyShows)
+					assert.same({ 878 }, sounds)
+					ns.Capture.runHooks(ns.onBounty, error, { target = "Gank", poster = "Bob", claimedBy = "Vex" }, "witness", true)
+					assert.equal(2, #bountyShows)
+					world.clock = world.clock + 11
+					ns.Capture.runHooks(ns.onBounty, error, STAB, "witness", true)
+					assert.equal(3, #bountyShows)
+				end)
+
+				it("follows the popup and sound switches", function()
+					local ns = bootBounty({ popup = false, sound = false, announce = false })
+					ns.Capture.runHooks(ns.onBounty, error, STAB, "witness", true)
+					assert.same({}, bountyShows)
+					assert.same({}, sounds)
+				end)
+			end)
+
 			it("shows one popup a frame later for claims made outside a recorded claim", function()
 				local ns = bootBounty()
 				ns.Capture.runHooks(ns.onBounty, error, BOB, "claimer")
