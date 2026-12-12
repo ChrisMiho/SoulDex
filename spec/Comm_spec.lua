@@ -309,7 +309,8 @@ describe("Comm", function()
 			}
 			local wire = Comm.encodeBook(rows)
 			assert.equal("B\t1\n5\tStabby\t" .. (T - Comm.EPOCH) .. "\tcamped the boat\t\t0\t\t0\t\t\t0\t0\t0\n"
-					.. "6\tForgot Shards\t" .. (T + 1 - Comm.EPOCH) .. "\t\tFel\t" .. (T + 90 - Comm.EPOCH) .. "\t\t0\t\t\t0\t0\t0", wire)
+					.. "6\tForgot Shards\t" .. (T + 1 - Comm.EPOCH) .. "\t\tFel\t" .. (T + 90 - Comm.EPOCH)
+					.. "\t\t0\t\t\t0\t0\t0", wire)
 			local kind, book = Comm.decode(wire)
 			assert.equal("B", kind)
 			assert.same(rows, book)
