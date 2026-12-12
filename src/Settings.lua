@@ -6,7 +6,7 @@ ns.Settings = Settings
 Settings.DEFAULTS = {
 	popup = true, sound = true, announce = true, greeting = true,
 	unitTooltip = true, popupScale = 1, theme = "soulshard", noCastMacros = false,
-	arrival = "plain", motes = false, bookChat = true, bookAuto = true,
+	arrival = "capture", motes = true, bookChat = true, bookAuto = true,
 	bookNear = true,
 }
 
@@ -60,7 +60,11 @@ function Settings.normalise(t)
 		if type(default) == "number" then
 			result[key] = Settings.scale(value) or default
 		elseif key == "arrival" then
-			result[key] = ns.ToastFx and ns.ToastFx.arrival(value) or default
+			local known = ns.ToastFx and ns.ToastFx.arrival(value)
+			if known == "plain" and value ~= "plain" then
+				known = nil
+			end
+			result[key] = known or default
 		elseif type(default) == "string" then
 			result[key] = ns.Themes and ns.Themes.id(value) or default
 		elseif type(value) == "boolean" then
@@ -69,7 +73,25 @@ function Settings.normalise(t)
 			result[key] = default
 		end
 	end
+	if type(t) == "table" and t.lookMoved == true then
+		result.lookMoved = true
+	end
 	return result
+end
+
+function Settings.movePlain(t)
+	if type(t) ~= "table" then
+		return false
+	end
+	local moved = false
+	if t.lookMoved ~= true then
+		if t.arrival == "plain" then
+			t.arrival, t.motes = "capture", true
+			moved = true
+		end
+		t.lookMoved = true
+	end
+	return moved
 end
 
 function Settings.minimap(t)

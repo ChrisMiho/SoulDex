@@ -277,6 +277,18 @@ describe("Capture glue", function()
 		assert.equal(2, postCalls[2].kind)
 	end)
 
+	it("moves saved Plain popups once at load, and gives a new character the defaults", function()
+		local _, moved = boot({ settings = { arrival = "plain", motes = false } })
+		assert.equal("capture", moved.settings.arrival)
+		assert.is_true(moved.settings.motes)
+		assert.is_true(moved.settings.lookMoved)
+		local ns, fresh = load(), {}
+		ns.OnLoaded(fresh)
+		assert.equal("capture", fresh.settings.arrival)
+		assert.is_true(fresh.settings.motes)
+		assert.is_true(fresh.settings.lookMoved)
+	end)
+
 	it("adds no unit post-call on a client without the Unit tooltip type", function()
 		_G.Enum = { TooltipDataType = { Item = 0 } }
 		load()

@@ -976,6 +976,7 @@ describe("UI", function()
 
 	it("the Arrival arrows step, save, wrap and play a silent sample", function()
 		local db = loadDb()
+		db.settings.arrival = "plain"
 		local shows, sounds = 0, 0
 		local playSound = _G.PlaySound
 		_G.PlaySound = function() sounds = sounds + 1 end
@@ -994,6 +995,7 @@ describe("UI", function()
 
 	it("Drifting motes saves and plays a silent sample", function()
 		local db = loadDb()
+		db.settings.motes = false
 		local shows = 0
 		ns.Toast = { show = function() shows = shows + 1 end, rescale = function() end }
 		ns.Options.toggle()

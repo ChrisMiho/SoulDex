@@ -5,6 +5,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- The new-soul popup now arrives with Capture and drifting motes unless you chose another arrival; the Look tab in Options changes it.
 - You can change the reason of your own open bounty with the new Reason button.
 - Bounties carry the target's class, level, race and guild, and how many times they killed the poster, so friends see the class colour and details without having met the player.
 - A new bounty, a changed reason or a withdrawal reaches your guild and group the moment you make it, and a friend who was offline catches up soon after they log in, with much less addon traffic than before.

@@ -1743,6 +1743,11 @@ function Capture.start(db, dex)
 end
 
 function ns.OnLoaded(db)
+	if type(db.settings) == "table" then
+		ns.Settings.movePlain(db.settings)
+	else
+		db.settings = { lookMoved = true }
+	end
 	db.settings = ns.Settings.normalise(db.settings)
 	db.shardSlots = nil
 	if type(db.shardSouls) ~= "table" then

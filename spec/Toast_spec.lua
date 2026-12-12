@@ -78,7 +78,7 @@ describe("Toast", function()
 		}) do
 			LoadAddonFile("src/" .. file .. ".lua", ns)
 		end
-		ns.db = { settings = ns.Settings.normalise({}) }
+		ns.db = { settings = ns.Settings.normalise({ arrival = "plain", motes = false }) }
 		result = { isNew = true, points = 5, total = 1 }
 		info = { name = "Hogger", classification = "elite" }
 		ctx = { zone = "Elwynn Forest" }

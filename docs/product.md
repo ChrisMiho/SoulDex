@@ -668,10 +668,13 @@ rank-up popup, and from Reaper (rank 5, 2,500 points) on is announced to the gui
     messages in chat** switch does not silence it. Drifting motes show on it when
     switched on. If the game client cannot draw the arrival, the popup is plain, still
     red and with the same words.
+- A character that saved Plain before Capture became the default is moved once to
+  Capture with Drifting motes on, in silence; any other saved arrival and its motes
+  choice stay. After that, choosing Plain or turning motes off stays chosen.
 - **Arrival** (options, Look tab) is how the new-soul popup comes on screen. It has five
   choices, and each ends with the popup as a plain one looks:
-  - **Plain**, the default, slides in.
-  - **Capture**: the soul's lights fly into the rank emblem, the emblem flares, and the
+  - **Plain** slides in.
+  - **Capture**, the default: the soul's lights fly into the rank emblem, the emblem flares, and the
     bar unrolls from it.
   - **Cast and reel**: the emblem's square tile fades in and the bar unrolls from it
     behind a bright edge that sheds embers. At the far end the edge sparks, and the soul
@@ -686,7 +689,7 @@ rank-up popup, and from Reaper (rank 5, 2,500 points) on is announced to the gui
   soul has landed in the emblem (Cast and reel and Trace and pull), so the name is
   readable for as long as on a plain popup. A top-rank arrival keeps the popup up longer
   in total, by about 1.2 seconds for Capture.
-- **Drifting motes** (options, Look tab, off by default) are small lights that rise
+- **Drifting motes** (options, Look tab, on by default) are small lights that rise
   slowly under the text while the popup is up, with any arrival, Plain included.
 - Every arrival and the motes grow with the player's rank after the claim: barely there
   at Initiate (rank 1), full strength at Lord of Souls (rank 8). Effects are drawn in the soul's own colour
@@ -800,7 +803,7 @@ The Settings page has no tabs: it shows one column under two headings, GAME and 
 - **Look** tab, top to bottom:
   - **Theme** `<  Soul Shard  >`: Soul Shard, Fel, Shadow, Ember, applied at once with a
     silent sample popup.
-  - **POPUP**: **Arrival** `<  Plain  >`, with arrows like Theme's that step Plain,
+  - **POPUP**: **Arrival** `<  Capture  >`, with arrows like Theme's that step Plain,
     Capture, Cast and reel, Trace and pull, Vortex and round again (each step plays a
     silent sample popup), and the **Drifting motes** switch (a click plays a silent
     sample). While the character is rank 1, a muted line under them reads

@@ -245,6 +245,10 @@ restart; `/reload` is enough otherwise). With the diagnostic log on, the log aft
   again, and the log's reason reads "no rotation". The other arrivals still play.
 - A claim that ranks you up with an arrival on: "RANK UP" shows at once under the bar's
   space and Capture's glow never draws over it.
+- A character saved on Plain, after updating: the Look tab shows Arrival Capture and
+  Drifting motes ticked, with nothing printed in chat. A character saved on another
+  arrival (say Vortex, motes off) keeps both. Pick Plain and untick motes, `/reload`:
+  both stay. A brand-new character starts on Capture with motes ticked.
 - Arrival back to Plain, motes off: the popup looks as it did before arrivals existed, at
   60%, 100% and 160% popup size, in the same place and with the band of light.
 
