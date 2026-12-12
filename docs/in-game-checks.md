@@ -594,6 +594,9 @@ Then SoulDex itself, diagnostic log on, in the open world:
   know and compare.
 - **Honor line rank.** Kill a claimed, ranked enemy for honour: the log has `pvp honor
   kill ... rank=<title> sharded=true`, and a card without a Rank line now has one.
+- **Honor line unread.** If the log has `pvp honor kill unread` instead, the line shows
+  `text=` (the honor line as the game wrote it, at most 200 characters) and `formats=`
+  (the game's own patterns it was tried against): report both.
 - **Killing blow.** Land the killing blow on a claimed player: their card shows
   "Killing blows ×1" under Fights; log `pvp killing blow who=<Name-Realm> kept=dex`. On
   an unclaimed player you have targeted: `kept=pending`; Drain Soul them within the

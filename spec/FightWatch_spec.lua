@@ -397,6 +397,19 @@ describe("FightWatch", function()
 			assert.equal("Stab Knives-Forever", lastLog("honor kill").who)
 			assert.equal("Scout", db.players["Stab Knives-Forever"].killRank)
 		end)
+
+		it("logs the text and the formats of a line it cannot read", function()
+			local text = "Stab Knives dies, honorable kill Rank: Scout (Estimated Honor Points: 9)"
+			fire("CHAT_MSG_COMBAT_HONOR_GAIN", text)
+			local line = lastLog("honor kill unread")
+			assert.equal(text, line.text)
+			assert.same({ _G.COMBATLOG_HONORGAIN, _G.COMBATLOG_HONORGAIN_NO_RANK }, line.formats)
+		end)
+
+		it("cuts a long unread line short in the log", function()
+			fire("CHAT_MSG_COMBAT_HONOR_GAIN", string.rep("x", 500))
+			assert.equal(200, #lastLog("honor kill unread").text)
+		end)
 	end)
 
 	describe("who killed you", function()

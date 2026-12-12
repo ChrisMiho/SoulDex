@@ -179,8 +179,10 @@ are in [in-game-checks.md](in-game-checks.md#pvp-fights).
   readable? SoulDex names nobody if any of these is not as expected.
 - The honorable-kill line: is a two-part name written "First Last" or "First-Last"?
   `Fights.honorName` refuses a name with a space, so with "First Last" no honor kill is
-  read at all (a wrong name is impossible, a win and a rank are missed). The probe line
-  shows the text; widen `honorName` only after seeing it.
+  read at all (a wrong name is impossible, a win and a rank are missed). Every honor
+  line in one evening of open-world kills was logged `honor kill unread`, and no win was
+  recorded. The unread log line and the probe line both show the text; widen `honorName`
+  only after seeing it.
 - `GetPlayerInfoByGUID` could name a killer SoulDex never read. It is logged by the
   probe only; if it answers with the full name in the open world, use it in
   `FightWatch` where `Foes.seen` has no row.

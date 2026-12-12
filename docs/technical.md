@@ -472,7 +472,8 @@ and `UnitPVPName`.
   because it is not known that both come from the same rank system; the card shows
   `honorTitle` with its level, else `killRank` alone. The line has no realm and may
   write a two-part name with a dash, so when "First-Last" matches no fight or entry and
-  "First Last" does, the second is used.
+  "First Last" does, the second is used. A line that matches neither format is logged
+  as `honor kill unread` with its text (cut at 200 characters) and the formats tried.
 - None of these fields is in the `D` wire format; `Comm` is unchanged.
 
 ## Killing blows (`PARTY_KILL`)

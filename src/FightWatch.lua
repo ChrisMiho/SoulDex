@@ -19,6 +19,7 @@ local RECAP_FIELDS = {
 local PLAIN = { string = true, number = true, boolean = true }
 local UNNAMED_TTL = 600
 local UNNAMED_MAX = 5
+local UNREAD_MAX = 200
 
 FightWatch.RETRIES = RETRIES
 local TARGET_EVENTS = { "UNIT_HEALTH", "UNIT_FLAGS" }
@@ -116,7 +117,7 @@ function FightWatch.honor(text, now)
 	end
 	local name, rank = ns.Fights.honorKill(text, formats)
 	if not name then
-		log("honor kill unread", {})
+		log("honor kill unread", { text = text:sub(1, UNREAD_MAX), formats = formats })
 		return nil
 	end
 	local realm = C().call(GetRealmName)
