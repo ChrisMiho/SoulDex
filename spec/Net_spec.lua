@@ -153,7 +153,31 @@ describe("Net", function()
 			assert.is_false(Net.accepts("D", "WHISPER", true, false))
 			assert.is_true(Net.accepts("D", "WHISPER", false, true))
 			assert.is_false(Net.accepts("D", "GUILD", false, true))
-			assert.is_false(Net.accepts("X", "WHISPER", true, true))
+			assert.is_false(Net.accepts("Z", "WHISPER", true, true))
+		end)
+
+		it("takes rows, gone ids and fingerprints as summaries, and an ask as a request", function()
+			for _, kind in ipairs({ "H", "U", "X" }) do
+				assert.is_true(Net.accepts(kind, "GUILD"), kind)
+				assert.is_true(Net.accepts(kind, "PARTY"), kind)
+				assert.is_true(Net.accepts(kind, "RAID"), kind)
+				assert.is_true(Net.accepts(kind, "WHISPER", true), kind)
+				assert.is_false(Net.accepts(kind, "WHISPER", false, true, true), kind)
+			end
+			assert.is_true(Net.accepts("A", "WHISPER"))
+			assert.is_false(Net.accepts("A", "GUILD", true))
+		end)
+
+		it("takes a whispered book from someone it asked, and a whispered claim from a friend it answered", function()
+			assert.is_true(Net.accepts("B", "GUILD"))
+			assert.is_true(Net.accepts("B", "WHISPER", true))
+			assert.is_false(Net.accepts("B", "WHISPER", false, false, false, false))
+			assert.is_true(Net.accepts("B", "WHISPER", false, false, true, false))
+			assert.is_false(Net.accepts("B", "WHISPER", false, false, false, true))
+			assert.is_false(Net.accepts("C", "WHISPER", false, false, true, false))
+			assert.is_true(Net.accepts("C", "WHISPER", false, false, false, true))
+			assert.is_false(Net.accepts("U", "WHISPER", false, false, true, true))
+			assert.is_false(Net.accepts("S", "WHISPER", false, false, true, true))
 		end)
 
 		it("takes 'it's coming' only by whisper from someone it asked", function()
@@ -233,6 +257,29 @@ describe("Net", function()
 			assert.equal("Bob", rows[3].value)
 			assert.is_true(rows[3].selected)
 			assert.is_false(rows[1].selected)
+		end)
+
+		it("Bounties rows rank hunters by souls claimed under a header, you marked as on the other views", function()
+			local C = ns.UIFormat.COLORS
+			local rows = Net.bountyRows({
+				{ name = "Zed", count = 3 }, { name = "Fel", count = 2 }, { name = "Amy", count = 1 },
+			}, "Fel", "Amy", 6)
+			assert.equal(4, #rows)
+			assert.same({ text = "BOUNTY HUNTERS", color = C.HEADER, header = true, right = "6 claimed" }, rows[1])
+			assert.same({ text = "1. Zed", color = C.TEXT, right = "\195\1513", rightColor = C.MUTED, value = "Zed",
+				selected = false }, rows[2])
+			assert.equal("2. Fel (you)", rows[3].text)
+			assert.equal(C.TITLE, rows[3].color)
+			assert.equal("Fel", rows[3].value)
+			assert.equal("\195\1512", rows[3].right)
+			assert.is_true(rows[4].selected)
+			local empty = Net.bountyRows({}, "Fel", nil, 0)
+			assert.same({
+				{ text = "BOUNTY HUNTERS", color = C.HEADER, header = true, right = "0 claimed" },
+				{ text = "No bounty claimed yet. The first name crossed out could be yours.", color = C.TEXT, wrap = true },
+				{ text = "A warlock appears here after taking the soul of a player in the Black Book.", color = C.MUTED,
+					wrap = true },
+			}, empty)
 		end)
 
 		it("leaderboard rows show the number the view ranks by", function()

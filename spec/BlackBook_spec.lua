@@ -118,8 +118,166 @@ describe("BlackBook", function()
 		end)
 
 		it("keeps the class a bounty was posted with", function()
-			assert.equal("ROGUE", B.post(book, "Fel", "Stabby", T, nil, "ROGUE").class)
-			assert.is_nil(B.post(book, "Fel", "Gank", T, nil, "not a class").class)
+			assert.equal("ROGUE", B.post(book, "Fel", "Stabby", T, nil, { class = "ROGUE" }).class)
+			assert.is_nil(B.post(book, "Fel", "Gank", T, nil, { class = "not a class" }).class)
+		end)
+
+		it("posts with details", function()
+			local b = B.post(book, "Me", "Stabby", T, nil, { class = "ROGUE", level = 38, race = "Night Elf", kills = 2 })
+			assert.equal("ROGUE", b.class)
+			assert.equal(38, b.level)
+			assert.equal("Night Elf", b.race)
+			assert.equal(2, b.kills)
+			assert.is_nil(B.post(book, "Me", "Gank", T).level)
+		end)
+	end)
+
+	describe("details", function()
+		it("keeps valid details and drops bad ones", function()
+			local d = B.cleanDetails({ class = "ROGUE", level = 38, race = "Night Elf", guild = "Some|Guild", kills = 2,
+				last = T, auto = true })
+			assert.same({ class = "ROGUE", level = 38, race = "Night Elf", guild = "SomeGuild", kills = 2, last = T,
+				auto = true }, d)
+			assert.same({}, B.cleanDetails({ class = "rogue", level = 0, race = "Orc1", guild = "", kills = 0, last = -1,
+				auto = "yes" }))
+			assert.same({}, B.cleanDetails(nil))
+		end)
+
+		it("bounds each field", function()
+			assert.equal(255, B.cleanDetails({ level = 255 }).level)
+			assert.is_nil(B.cleanDetails({ level = 256 }).level)
+			assert.is_nil(B.cleanDetails({ level = 40.5 }).level)
+			assert.equal("Dark Iron Dwarf", B.cleanDetails({ race = "Dark Iron Dwarf" }).race)
+			assert.is_nil(B.cleanDetails({ race = "Night  Elf" }).race)
+			assert.is_nil(B.cleanDetails({ race = " Orc" }).race)
+			assert.is_nil(B.cleanDetails({ race = string.rep("a", 33) }).race)
+			assert.equal(48, #B.cleanDetails({ guild = string.rep("g", 60) }).guild)
+			assert.is_nil(B.cleanDetails({ kills = 1.5 }).kills)
+			assert.is_nil(B.cleanDetails({ auto = false }).auto)
+		end)
+
+		it("normalise keeps the detail fields", function()
+			local saved = { list = { [B.key("Me", 1)] = {
+				id = 1, target = "Stabby", poster = "Me", posted = T, class = "ROGUE", level = 38, race = "Orc",
+				guild = "Bad", kills = 3, last = T, auto = true, level2 = 5,
+			} } }
+			local row = B.normalise(saved).list[B.key("Me", 1)]
+			assert.equal(38, row.level)
+			assert.same({ id = 1, target = "Stabby", poster = "Me", posted = T, class = "ROGUE", level = 38, race = "Orc",
+				guild = "Bad", kills = 3, last = T, auto = true }, row)
+		end)
+
+		it("a merged book row keeps class and details", function()
+			B.mergeBook(book, "Ann", { { id = 5, target = "Stabby", posted = T, class = "ROGUE", guild = "Bad" } }, T + 1)
+			assert.equal("ROGUE", book.list["Ann:5"].class)
+			assert.equal("Bad", book.list["Ann:5"].guild)
+		end)
+
+		it("the poster's later book replaces reason and details", function()
+			B.mergeBook(book, "Ann", { { id = 5, target = "Stabby", posted = T, reason = "a", level = 30, race = "Orc" } },
+				T + 1)
+			local same = B.mergeBook(book, "Ann", { { id = 5, target = "Stabby", posted = T, reason = "a", level = 30,
+				race = "Orc" } }, T + 2)
+			assert.equal(0, same.updated)
+			local result = B.mergeBook(book, "Ann", { { id = 5, target = "Stabby", posted = T, reason = "b", level = 31 } },
+				T + 3)
+			local row = book.list["Ann:5"]
+			assert.equal("b", row.reason)
+			assert.equal(31, row.level)
+			assert.is_nil(row.race)
+			assert.equal(1, result.updated)
+		end)
+
+		it("a claim learned from someone else keeps no details", function()
+			local how, c = B.applyClaim(book, { poster = "Ann", id = 5, target = "Stabby", posted = T, claimedBy = "Zed",
+				claimedAt = T + 5, class = "ROGUE", level = 38, guild = "Bad", auto = true }, true)
+			assert.equal("claimed", how)
+			assert.same({ id = 5, target = "Stabby", poster = "Ann", posted = T, claimedBy = "Zed", claimedAt = T + 5 }, c)
+		end)
+	end)
+
+	describe("an open row for a name", function()
+		it("is found without cleaning, scanning twice or building anything", function()
+			B.post(book, "Bob", "Stabby", T)
+			local claimed = B.post(book, "Bob", "Gank", T)
+			B.claim(book, "Gank", "Fel", T + 5)
+			assert.is_true(B.hasOpen(book, "Stabby"))
+			assert.is_false(B.hasOpen(book, "Gank"))
+			assert.is_false(B.hasOpen(book, "Nobody"))
+			assert.is_false(B.hasOpen(book, nil))
+			assert.is_not_nil(claimed.claimedBy)
+		end)
+	end)
+
+	describe("filling in what is missing", function()
+		it("sets only the fields your own open row lacks", function()
+			local b = B.post(book, "Fel", "Stabby", T, nil, { class = "ROGUE", level = 30 })
+			local got = B.fill(book, "Fel", "Stabby", { class = "MAGE", level = 40, race = "Orc", guild = "Knives" })
+			assert.equal(b, got)
+			assert.equal("ROGUE", b.class)
+			assert.equal(30, b.level)
+			assert.equal("Orc", b.race)
+			assert.equal("Knives", b.guild)
+		end)
+
+		it("returns nil when nothing changed", function()
+			B.post(book, "Fel", "Stabby", T, nil, { class = "ROGUE", level = 30, race = "Orc", guild = "Knives" })
+			assert.is_nil(B.fill(book, "Fel", "Stabby", { class = "MAGE", level = 40, race = "Troll", guild = "Other" }))
+			B.post(book, "Fel", "Gank", T)
+			assert.is_nil(B.fill(book, "Fel", "Gank", {}))
+			assert.is_nil(B.fill(book, "Fel", "Gank", { level = 0, race = "Or1" }))
+		end)
+
+		it("ignores a friend's row, a claimed row and an unlisted name", function()
+			local theirs = B.post(book, "Bob", "Stabby", T)
+			assert.is_nil(B.fill(book, "Fel", "Stabby", { class = "ROGUE" }))
+			assert.is_nil(theirs.class)
+			local own = B.post(book, "Fel", "Gank", T)
+			B.claim(book, "Gank", "Fel", T + 5)
+			assert.is_nil(B.fill(book, "Fel", "Gank", { class = "ROGUE" }))
+			assert.is_nil(own.class)
+			assert.is_nil(B.fill(book, "Fel", "Nobody", { class = "ROGUE" }))
+		end)
+	end)
+
+	describe("changing the reason", function()
+		it("changes the reason of your own open bounty", function()
+			local b = B.post(book, "Fel", "Stabby", T, "camped the boat")
+			assert.equal(b, B.setReason(book, "Fel", B.key("Fel", b.id), "  ganked me  "))
+			assert.equal("ganked me", b.reason)
+		end)
+
+		it("removes the reason when the new one is nil or blank", function()
+			local b = B.post(book, "Fel", "Stabby", T, "camped the boat")
+			assert.equal(b, B.setReason(book, "Fel", B.key("Fel", b.id), "   "))
+			assert.is_nil(b.reason)
+			B.setReason(book, "Fel", B.key("Fel", b.id), "again")
+			assert.equal(b, B.setReason(book, "Fel", B.key("Fel", b.id), nil))
+			assert.is_nil(b.reason)
+		end)
+
+		it("cuts a long reason like a posted one", function()
+			local b = B.post(book, "Fel", "Stabby", T)
+			B.setReason(book, "Fel", B.key("Fel", b.id), string.rep("x", 60))
+			assert.equal(B.REASON_MAX, #b.reason)
+		end)
+
+		it("is nil when nothing changes", function()
+			local b = B.post(book, "Fel", "Stabby", T, "camped the boat")
+			assert.is_nil(B.setReason(book, "Fel", B.key("Fel", b.id), "camped the boat"))
+			local c = B.post(book, "Fel", "Gank", T)
+			assert.is_nil(B.setReason(book, "Fel", B.key("Fel", c.id), ""))
+		end)
+
+		it("leaves someone else's bounty and a claimed one alone", function()
+			local theirs = B.post(book, "Bob", "Stabby", T, "old")
+			local mine = B.post(book, "Fel", "Gank", T, "old")
+			B.claim(book, "Gank", "Bob", T + 5)
+			assert.is_nil(B.setReason(book, "Fel", B.key("Bob", theirs.id), "new"))
+			assert.is_nil(B.setReason(book, "Fel", B.key("Fel", mine.id), "new"))
+			assert.is_nil(B.setReason(book, "Fel", "nothing", "new"))
+			assert.equal("old", theirs.reason)
+			assert.equal("old", mine.reason)
 		end)
 	end)
 
@@ -655,6 +813,361 @@ describe("BlackBook", function()
 			assert.equal(db.players["Stabby-Other"], B.dexEntry(db, "Stabby"))
 			assert.is_nil(B.dexEntry(db, "Nobody"))
 			assert.is_nil(B.dexEntry({}, "Stabby"))
+			local all = B.dexEntries(db)
+			assert.equal(db.players["Stabby-Other"], all.Stabby)
+			assert.equal(db.players["Gank-R"], all.Gank)
+			assert.same({}, B.dexEntries(nil))
+		end)
+	end)
+
+	describe("deaths at a name's hands", function()
+		it("counts recap deaths from the dex and killers", function()
+			local db = {
+				players = { ["Stabby-R"] = { name = "Stabby", deaths = 2, losses = 5, died = T } },
+				killers = { ["Other-R"] = { name = "Other", count = 1, last = T - 5 } },
+			}
+			assert.same({ 2, T }, { B.killsOn(db, "Stabby") })
+			assert.same({ 1, T - 5 }, { B.killsOn(db, "Other") })
+			assert.same({ 0 }, { B.killsOn(db, "Nobody") })
+			assert.same({ 0 }, { B.killsOn({}, "Stabby") })
+		end)
+
+		it("adds the dex and the killers for one name and takes the latest time", function()
+			local db = {
+				players = { ["Stabby-R"] = { name = "Stabby", deaths = 2, died = T - 10 } },
+				killers = { ["Stabby-S"] = { name = "Stabby", count = 3, last = T } },
+			}
+			assert.same({ 5, T }, { B.killsOn(db, "Stabby") })
+		end)
+	end)
+
+	describe("single rows", function()
+		local function row(id, target, posted, extra)
+			local r = { id = id, target = target, posted = posted }
+			for k, v in pairs(extra or {}) do
+				r[k] = v
+			end
+			return r
+		end
+
+		it("lists a poster's open rows only", function()
+			B.mergeBook(book, "Bob", {
+				row(6, "Gank", T), row(5, "Stabby", T), row(7, "Rat", T, { claimedBy = "Zed", claimedAt = T + 5 }),
+			}, T + 10)
+			B.mergeBook(book, "Abe", { row(8, "Lurk", T) }, T + 10)
+			local open = B.openRows(book, "Bob")
+			assert.equal(2, #open)
+			assert.equal(5, open[1].id)
+			assert.equal(6, open[2].id)
+			assert.same({}, B.openRows(book, "Nobody"))
+		end)
+
+		it("adds a new row, then reports the same row as same and a change as updated", function()
+			local result, b = B.mergeRow(book, "bob-Realm", row(5, "Stabby", T, { reason = "ganker", class = "ROGUE" }), T)
+			assert.equal("added", result)
+			assert.equal(b, book.list[B.key("Bob", 5)])
+			assert.same({ id = 5, target = "Stabby", poster = "Bob", posted = T, reason = "ganker", class = "ROGUE" }, b)
+			assert.equal("same", B.mergeRow(book, "Bob", row(5, "Stabby", T, { reason = "ganker", class = "ROGUE" }), T))
+			assert.equal("updated", B.mergeRow(book, "Bob", row(5, "Stabby", T, { reason = "camper", level = 30 }), T))
+			assert.same({ id = 5, target = "Stabby", poster = "Bob", posted = T, reason = "camper", level = 30 },
+				book.list[B.key("Bob", 5)])
+		end)
+
+		it("the poster's row replaces one that disagrees on target or posted", function()
+			B.applyClaim(book, { id = 5, poster = "Bob", target = "Wrong", posted = T, claimedBy = "Zed", claimedAt = T + 5 },
+				true)
+			assert.equal("added", B.mergeRow(book, "Bob", row(5, "Stabby", T), T))
+			assert.equal("Stabby", book.list[B.key("Bob", 5)].target)
+			assert.is_nil(book.list[B.key("Bob", 5)].claimedBy)
+		end)
+
+		it("a row held here as claimed stays claimed and is reported stale", function()
+			B.mergeBook(book, "Bob", { row(5, "Stabby", T, { claimedBy = "Zed", claimedAt = T + 5 }) }, T + 10)
+			local result, b = B.mergeRow(book, "Bob", row(5, "Stabby", T, { reason = "new" }), T + 10)
+			assert.equal("stale", result)
+			assert.equal("Zed", b.claimedBy)
+			assert.is_nil(b.reason)
+		end)
+
+		it("refuses a damaged row, a claimed row, a row from the future and a 16th open row", function()
+			assert.is_nil(B.mergeRow(book, "Bob", row(0, "Stabby", T), T))
+			assert.is_nil(B.mergeRow(book, "B0b", row(5, "Stabby", T), T))
+			assert.is_nil(B.mergeRow(book, "Bob", row(5, "Stabby", T, { claimedBy = "Zed", claimedAt = T + 5 }), T + 10))
+			assert.is_nil(B.mergeRow(book, "Bob", row(5, "Stabby", T + 5000), T))
+			assert.is_nil(B.mergeRow(book, "Bob", "junk", T))
+			for i = 1, B.MAX_OPEN do
+				assert.equal("added", B.mergeRow(book, "Bob", row(i, "Target", T), T))
+			end
+			assert.is_nil(B.mergeRow(book, "Bob", row(99, "Late", T), T))
+			assert.equal("added", B.mergeRow(book, "Abe", row(99, "Late", T), T))
+			assert.equal(B.MAX_OPEN + 1, count(book.list))
+		end)
+
+		it("removes an open row of the poster's only", function()
+			B.mergeBook(book, "Bob", {
+				row(5, "Stabby", T), row(7, "Rat", T, { claimedBy = "Zed", claimedAt = T + 5 }),
+			}, T + 10)
+			B.mergeBook(book, "Abe", { row(5, "Stabby", T) }, T + 10)
+			assert.is_nil(B.removeRow(book, "Bob", 7))
+			assert.is_nil(B.removeRow(book, "Bob", 9))
+			assert.is_nil(B.removeRow(book, "B0b", 5))
+			local gone = B.removeRow(book, "bob", 5)
+			assert.equal("Stabby", gone.target)
+			assert.is_nil(book.list[B.key("Bob", 5)])
+			assert.is_truthy(book.list[B.key("Abe", 5)])
+			assert.is_truthy(book.list[B.key("Bob", 7)])
+		end)
+
+		it("counts hand-posted and automatic rows apart when merging one", function()
+			for i = 1, B.MAX_OPEN do
+				assert.equal("added", B.mergeRow(book, "Bob", row(i, "Target", T), T))
+			end
+			assert.equal("added", B.mergeRow(book, "Bob", row(100, "Auto", T, { auto = true, kills = 1 }), T))
+			assert.equal(B.MAX_OPEN, B.openCount(book, "Bob"))
+			assert.equal(1, B.autoCount(book, "Bob"))
+			for i = 2, B.MAX_AUTO do
+				B.mergeRow(book, "Bob", row(100 + i, "Auto", T, { auto = true, kills = 1 }), T)
+			end
+			assert.equal(B.MAX_AUTO, B.autoCount(book, "Bob"))
+			assert.is_nil(B.mergeRow(book, "Bob", row(999, "Late", T, { auto = true, kills = 1 }), T))
+			assert.equal("updated", B.mergeRow(book, "Bob", row(100, "Auto", T, { auto = true, kills = 2 }), T))
+		end)
+	end)
+
+	describe("automatic entries", function()
+		local function own(target)
+			for _, b in pairs(book.list) do
+				if b.poster == "Fel" and b.target == target and b.claimedBy == nil then
+					return b
+				end
+			end
+			return nil
+		end
+
+		local function fill(n, kills, last)
+			for i = 1, n do
+				local b = B.killed(book, "Fel", "Auto" .. string.char(96 + math.floor((i - 1) / 26) + 1)
+					.. string.char(96 + (i - 1) % 26 + 1), T + i, {})
+				b.kills, b.last = kills and kills(i) or 1, last and last(i) or T + i
+			end
+		end
+
+		it("a first kill adds an automatic row", function()
+			local b, how, dropped = B.killed(book, "Fel", "stabby-Realm", T, { class = "ROGUE", level = 40, kills = 7 })
+			assert.equal("added", how)
+			assert.is_nil(dropped)
+			assert.equal(b, book.list[B.key("Fel", b.id)])
+			assert.is_true(b.auto)
+			assert.equal(7, b.kills)
+			assert.equal(T, b.last)
+			assert.equal(T, b.posted)
+			assert.equal("Stabby", b.target)
+			assert.equal("ROGUE", b.class)
+			assert.equal(40, b.level)
+			assert.is_nil(b.reason)
+			assert.equal(0, B.openCount(book, "Fel"))
+			assert.equal(1, B.autoCount(book, "Fel"))
+		end)
+
+		it("a new row starts at the count the poster's copy holds, and at 1 without one", function()
+			local b = B.killed(book, "Fel", "Stabby", T, {})
+			assert.equal(1, b.kills)
+			local c = B.killed(book, "Fel", "Gank", T, { kills = 7 })
+			assert.equal(7, c.kills)
+			local again = B.killed(book, "Fel", "Gank", T + 5, { kills = 20 })
+			assert.equal(8, again.kills)
+		end)
+
+		it("a second kill bumps the same row", function()
+			local b = B.killed(book, "Fel", "Stabby", T, {})
+			local again, how = B.killed(book, "Fel", "Stabby", T + 50, {})
+			assert.equal("bumped", how)
+			assert.equal(b, again)
+			assert.equal(2, b.kills)
+			assert.equal(T + 50, b.last)
+			assert.equal(1, count(book.list))
+		end)
+
+		it("a kill bumps a hand-posted row instead of adding", function()
+			local b = B.post(book, "Fel", "Stabby", T, "camper", { kills = 2, last = T - 100 })
+			local again, how = B.killed(book, "Fel", "Stabby", T + 50, {})
+			assert.equal("bumped", how)
+			assert.equal(b, again)
+			assert.equal(3, b.kills)
+			assert.equal(T + 50, b.last)
+			assert.is_nil(b.auto)
+			assert.equal("camper", b.reason)
+			assert.equal(1, count(book.list))
+			assert.equal(1, B.openCount(book, "Fel"))
+			assert.equal(0, B.autoCount(book, "Fel"))
+		end)
+
+		it("a kill on someone else's row adds your own, and names nobody for a bad name or yourself", function()
+			B.mergeRow(book, "Bob", { id = 5, target = "Stabby", posted = T }, T)
+			local _, how = B.killed(book, "Fel", "Stabby", T, {})
+			assert.equal("added", how)
+			assert.same({ nil, "name" }, { B.killed(book, "Fel", "B0b", T, {}) })
+			assert.same({ nil, "name" }, { B.killed(book, "Fel", "fel", T, {}) })
+			assert.same({ nil, "name" }, { B.killed(book, "Fel", "Stabby", nil, {}) })
+		end)
+
+		it("hand-posted and automatic limits are separate", function()
+			for i = 1, B.MAX_OPEN do
+				assert.is_truthy(B.post(book, "Fel", "Hand" .. string.char(96 + i), T))
+			end
+			assert.same({ nil, "limit" }, { B.post(book, "Fel", "Another", T) })
+			local b, how = B.killed(book, "Fel", "Stabby", T, {})
+			assert.equal("added", how)
+			assert.is_true(b.auto)
+			assert.equal(B.MAX_OPEN, B.openCount(book, "Fel"))
+			assert.equal(1, B.autoCount(book, "Fel"))
+			assert.equal(200, B.MAX_AUTO)
+		end)
+
+		it("a full list drops the fewest kills, oldest first", function()
+			fill(B.MAX_AUTO, function(i)
+				return i <= 3 and 1 or 2
+			end, function(i)
+				return ({ T + 30, T + 10, T + 20 })[i] or T
+			end)
+			assert.equal(B.MAX_AUTO, B.autoCount(book, "Fel"))
+			local b, how, dropped = B.killed(book, "Fel", "Stabby", T + 500, {})
+			assert.equal("added", how)
+			assert.equal("Autoab", dropped.target)
+			assert.is_nil(own("Autoab"))
+			assert.equal(b, own("Stabby"))
+			assert.equal(B.MAX_AUTO, B.autoCount(book, "Fel"))
+		end)
+
+		it("a Most Wanted row is never dropped", function()
+			fill(B.MAX_AUTO, function(i)
+				return i == 1 and 1 or 5
+			end)
+			B.mergeRow(book, "Bob", { id = 5, target = "Autoaa", posted = T, kills = 1 }, T)
+			assert.is_true(B.isWanted(book, "Autoaa"))
+			local _, how, dropped = B.killed(book, "Fel", "Stabby", T + 500, {})
+			assert.equal("added", how)
+			assert.equal("Autoab", dropped.target)
+			assert.is_truthy(own("Autoaa"))
+		end)
+
+		it("with every row protected nothing is added or dropped", function()
+			fill(B.MAX_AUTO)
+			for _, b in ipairs(B.openRows(book, "Fel")) do
+				B.mergeRow(book, "Bob", { id = b.id, target = b.target, posted = T, kills = 1, auto = true }, T)
+			end
+			local before = count(book.list)
+			assert.same({ nil, "full" }, { B.killed(book, "Fel", "Stabby", T + 500, {}) })
+			assert.equal(before, count(book.list))
+			assert.is_nil(own("Stabby"))
+			local hand = B.post(book, "Fel", "Camper", T)
+			local _, how = B.killed(book, "Fel", "Camper", T + 600, {})
+			assert.equal("bumped", how)
+			assert.equal(1, hand.kills)
+		end)
+
+		it("Most Wanted needs two posters with a kill, each counted once", function()
+			B.mergeRow(book, "Bob", { id = 5, target = "Stabby", posted = T, kills = 2 }, T)
+			B.mergeRow(book, "Bob", { id = 6, target = "Stabby", posted = T, kills = 3 }, T)
+			assert.is_false(B.isWanted(book, "Stabby"))
+			B.mergeRow(book, "Abe", { id = 5, target = "Stabby", posted = T }, T)
+			assert.is_false(B.isWanted(book, "Stabby"))
+			B.killed(book, "Fel", "Stabby", T, {})
+			assert.is_true(B.isWanted(book, "Stabby"))
+			local wanted = B.wanted(book)
+			assert.equal(2, wanted.Stabby.posters)
+			assert.equal(4, wanted.Stabby.kills)
+			B.claim(book, "Stabby", "Zed", T + 10)
+			assert.is_false(B.isWanted(book, "Stabby"))
+			assert.same({}, B.wanted(book))
+		end)
+
+		it("one rule says Most Wanted, and asking about one target builds no table of all", function()
+			assert.is_false(B.isMostWanted(nil))
+			assert.is_false(B.isMostWanted(1))
+			assert.is_true(B.isMostWanted(2))
+			B.mergeRow(book, "Bob", { id = 5, target = "Stabby", posted = T, kills = 2 }, T)
+			B.mergeRow(book, "Abe", { id = 6, target = "Stabby", posted = T, kills = 1 }, T)
+			B.mergeRow(book, "Abe", { id = 7, target = "Gank", posted = T, kills = 1 }, T)
+			local wanted, built = B.wanted, 0
+			B.wanted = function(...)
+				built = built + 1
+				return wanted(...)
+			end
+			assert.is_true(B.isWanted(book, "Stabby"))
+			assert.is_false(B.isWanted(book, "Gank"))
+			assert.is_false(B.isWanted(book, "Nobody"))
+			B.wanted = wanted
+			assert.equal(0, built)
+		end)
+
+		it("backfill counts recap deaths on your open rows, adds nobody and ignores fight losses", function()
+			local hand = B.post(book, "Fel", "Camper", T)
+			local theirs = B.post(book, "Bob", "Stabby", T)
+			local db = {
+				players = {
+					["Stabby-R"] = { name = "Stabby", class = "ROGUE", lastLevel = 40, race = "Orc", guild = "Knives",
+						deaths = 2, died = T - 10 },
+					["Loser-R"] = { name = "Loser", losses = 4, fought = T - 5 },
+					["Camper-R"] = { name = "Camper", deaths = 1, died = T - 20 },
+				},
+				killers = {
+					["Gank-R"] = { name = "Gank", class = "MAGE", count = 5, last = T - 30 },
+					["Fel-R"] = { name = "Fel", count = 1, last = T },
+				},
+				pendingFights = { ["Lost-R"] = { name = "Lost", losses = 3, last = T } },
+			}
+			assert.equal(1, B.backfill(book, "Fel", db, T + 100))
+			assert.equal(1, hand.kills)
+			assert.equal(T - 20, hand.last)
+			assert.is_nil(hand.auto)
+			assert.is_nil(theirs.kills)
+			assert.equal(2, count(book.list))
+			assert.equal(0, B.autoCount(book, "Fel"))
+			for _, name in ipairs({ "Gank", "Stabby", "Loser", "Lost", "Fel" }) do
+				assert.is_nil(own(name), name)
+			end
+			assert.equal(0, B.backfill(book, "Fel", db, T + 200))
+		end)
+
+		it("backfill never lowers a count or moves the last kill back", function()
+			local b = B.post(book, "Fel", "Stabby", T, nil, { kills = 5, last = T - 100 })
+			local c = B.post(book, "Fel", "Gank", T, nil, { kills = 1, last = T })
+			local db = { players = {
+				["Stabby-R"] = { name = "Stabby", deaths = 2, died = T - 50 },
+				["Gank-R"] = { name = "Gank", deaths = 3, died = T - 500 },
+			} }
+			assert.equal(2, B.backfill(book, "Fel", db, T + 10))
+			assert.same({ 5, T - 50 }, { b.kills, b.last })
+			assert.same({ 3, T }, { c.kills, c.last })
+			assert.equal(0, B.backfill(book, "Fel", db, T + 20))
+		end)
+
+		it("backfill reads a large dex in one pass", function()
+			local db = { players = {}, killers = {} }
+			local function name(i)
+				return "P" .. string.char(97 + i % 26) .. string.char(97 + math.floor(i / 26) % 26)
+					.. string.char(97 + math.floor(i / 676) % 26)
+			end
+			for i = 1, 3000 do
+				db.players[name(i) .. "-R"] = { name = name(i), deaths = 1, died = T - i, count = 1 }
+			end
+			for i = 1, 200 do
+				db.killers["K" .. name(i) .. "-R"] = { name = "K" .. name(i), count = 2, last = T - i }
+			end
+			for i = 1, B.MAX_OPEN do
+				B.post(book, "Fel", name(i), T)
+			end
+			local normalise, calls = ns.Friends.normalise, 0
+			ns.Friends.normalise = function(...)
+				calls = calls + 1
+				return normalise(...)
+			end
+			local updated = B.backfill(book, "Fel", db, T + 10)
+			ns.Friends.normalise = normalise
+			assert.equal(B.MAX_OPEN, updated)
+			assert.is_true(calls <= 3200 + 10, tostring(calls))
+			assert.equal(B.MAX_OPEN, count(book.list))
 		end)
 	end)
 end)

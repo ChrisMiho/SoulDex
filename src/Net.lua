@@ -45,15 +45,19 @@ function Net.allowed(last, now, gap)
 	return Net.wait(last, now, gap) <= 0
 end
 
-function Net.accepts(kind, distribution, added, requested)
-	if kind == "S" or kind == "B" or kind == "C" then
+local LIKE_SUMMARY = { S = true, B = true, C = true, H = true, U = true, X = true, V = true }
+
+function Net.accepts(kind, distribution, added, requested, asked, answered)
+	if kind == "B" and distribution == "WHISPER" and asked == true then
+		return true
+	elseif kind == "C" and distribution == "WHISPER" and answered == true then
+		return true
+	elseif LIKE_SUMMARY[kind] then
 		return GROUP_CHANNELS[distribution] == true or (distribution == "WHISPER" and added == true)
-	elseif kind == "Q" or kind == "R" then
+	elseif kind == "Q" or kind == "R" or kind == "A" then
 		return distribution == "WHISPER"
 	elseif kind == "D" or kind == "W" then
 		return distribution == "WHISPER" and requested == true
-	elseif kind == "V" then
-		return GROUP_CHANNELS[distribution] == true or (distribution == "WHISPER" and added == true)
 	end
 	return false
 end
@@ -243,6 +247,27 @@ function Net.leaderRows(rows, selected)
 	return out
 end
 
+function Net.bountyRows(hunters, me, selected, total)
+	local C = ns.UIFormat.COLORS
+	local out = { { text = "BOUNTY HUNTERS", color = C.HEADER, header = true, right = (total or 0) .. " claimed" } }
+	for i, h in ipairs(hunters) do
+		local mine = h.name == me
+		out[#out + 1] = {
+			text = i .. ". " .. h.name .. (mine and " (you)" or ""),
+			color = mine and C.TITLE or C.TEXT,
+			right = "\195\151" .. h.count,
+			rightColor = C.MUTED,
+			value = h.name,
+			selected = h.name == selected,
+		}
+	end
+	if #hunters == 0 then
+		out[2] = { text = "No bounty claimed yet. The first name crossed out could be yours.", color = C.TEXT, wrap = true }
+		out[3] = ns.UIFormat.note("A warlock appears here after taking the soul of a player in the Black Book.")
+	end
+	return out
+end
+
 function Net.personLines(row, entry, fmt)
 	local F = ns.UIFormat
 	local C = F.COLORS
@@ -306,6 +331,8 @@ local state = {
 	versionTold = false,
 	selected = nil,
 	classes = {},
+	expected = {},
+	expectedClaims = {},
 }
 
 local function log(msg, fields)
@@ -452,6 +479,25 @@ function Net.myName()
 	return myName()
 end
 
+local function openWindow(windows, name, seconds)
+	if type(name) == "string" and type(seconds) == "number" then
+		windows[name] = GetTime() + seconds
+	end
+end
+
+local function isOpen(windows, name)
+	local deadline = windows[name]
+	return deadline ~= nil and GetTime() <= deadline
+end
+
+function Net.expect(name, seconds)
+	openWindow(state.expected, name, seconds)
+end
+
+function Net.expectClaim(name, seconds)
+	openWindow(state.expectedClaims, name, seconds)
+end
+
 function Net.sendTo(msg, distribution, target, callback)
 	if distribution == "WHISPER" then
 		whisper(msg, target, nil, callback)
@@ -565,6 +611,8 @@ local function tick()
 	Net.forgetOlder(state.summaryReplies, now, SUMMARY_REPLY_GAP)
 	Net.forgetOlder(state.dexReplies, now, DEX_REPLY_GAP)
 	Net.forgetOlder(state.whispered, now, NOT_FOUND_WINDOW)
+	Net.forgetOlder(state.expected, now, 0)
+	Net.forgetOlder(state.expectedClaims, now, 0)
 	askForSummaries()
 	payOwed()
 	if state.enabled and Net.announceDue(state.lastBroadcast, GetTime(), state.refused) then
@@ -763,8 +811,10 @@ function Net.OnCommReceived(_, prefix, message, distribution, sender)
 	local req = requestTo(name)
 	local requested = req ~= nil and GetTime() <= req.deadline
 	local added = entry ~= nil and entry.added == true
-	if not handlers[kind] or not Net.accepts(kind, distribution, added, requested) then
-		heard.added, heard.requested = added, requested
+	local asked = isOpen(state.expected, name)
+	local answered = entry ~= nil and isOpen(state.expectedClaims, name)
+	if not handlers[kind] or not Net.accepts(kind, distribution, added, requested, asked, answered) then
+		heard.added, heard.requested, heard.asked, heard.answered = added, requested, asked, answered
 		return heardResult("not accepted")
 	end
 	local decoded, payload = Comm.decode(message)
@@ -990,7 +1040,7 @@ local function onRowLeave(row)
 	end
 end
 
-local function decorateRows()
+local function decorateRows(canRemove)
 	local UI = ns.UI
 	for _, row in ipairs(tab.list.rows) do
 		local remove = removeButtons[row]
@@ -1008,7 +1058,7 @@ local function decorateRows()
 			row:SetScript("OnLeave", onRowLeave)
 			removeButtons[row] = remove
 		end
-		removable[row] = row.value ~= nil
+		removable[row] = canRemove and row.value ~= nil
 		remove:Hide()
 		if removable[row] and row.IsMouseOver and row:IsShown() and row:IsMouseOver() then
 			onRowEnter(row)
@@ -1088,6 +1138,19 @@ local function buildTab(left, right)
 			Net.browse(state.selected)
 		end
 	end)
+	local top = CreateFrame("Frame", nil, right)
+	top:SetPoint("TOPLEFT", 0, 0)
+	top:SetWidth(rightW)
+	top:Hide()
+	tab.top = top
+	tab.back = UI.button(top, "", 60, BUTTON_H, function()
+		state.soul = nil
+		ns.UI.refresh()
+	end)
+	tab.back:SetPoint("TOPLEFT", 4, -2)
+	top.status = top:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	top.status:SetPoint("RIGHT", -4, 0)
+	top.status:SetJustifyH("RIGHT")
 	tab.status = right:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	tab.status:SetPoint("LEFT", tab.browse, "RIGHT", 6, 0)
 	tab.status:SetPoint("RIGHT", right, "RIGHT", -4, 0)
@@ -1113,6 +1176,70 @@ local function statusText(name)
 	return ""
 end
 
+local function placeInfo(story, bounties)
+	local UI = ns.UI
+	local h, top = UI.FRIENDS_H, story and ns.BookView.TOP_H or 0
+	if story then
+		tab.top:SetHeight(top)
+	end
+	ns.UIList.setShown(tab.top, story)
+	ns.UIList.setShown(tab.back, story)
+	tab.info.frame:ClearAllPoints()
+	tab.info.frame:SetPoint("TOPLEFT", 0, -top)
+	tab.info:setHeight(h - top - (bounties and 0 or BUTTON_H + 6))
+	tab.list:setHeight(bounties and h or h - BOX_H - 4)
+end
+
+local function selectHunter(name)
+	state.hunter, state.soul = name, nil
+	ns.UI.refresh()
+end
+
+local function selectSoul(key)
+	state.soul = key
+	ns.UI.refresh()
+end
+
+local function drawBounties(db)
+	local book, V, B = db.blackBook, ns.BookView, ns.BlackBook
+	local hunters = (book and V) and V.hunters(book) or {}
+	local me = myName()
+	local picked
+	for _, h in ipairs(hunters) do
+		if h.name == state.hunter then
+			picked = h.name
+		end
+	end
+	state.hunter = picked
+	local total = (book and B) and #B.claimed(book) or 0
+	tab.list:set(Net.bountyRows(hunters, me, picked, total), selectHunter, true)
+	decorateRows(false)
+	local dex = picked and B.dexEntries(db)
+	local claims = picked and V.claims(book, dex)
+	local claim = picked and state.soul and V.claim(book, state.soul, claims) or nil
+	if claim and claim.claimer ~= picked then
+		claim = nil
+	end
+	state.soul = claim and claim.key or nil
+	local lines = {}
+	if claim then
+		lines = V.storyLines(claim, me, dex[claim.target], nil, RAID_CLASS_COLORS, LOCALIZED_CLASS_NAMES_MALE, true)
+		tab.back.label:SetText("\194\171 " .. picked)
+		tab.back:SetWidth(math.ceil(tab.back.label:GetStringWidth() or 0) + 16)
+		local status, statusColor = V.status(claim)
+		tab.top.status:SetText(status)
+		ns.UI.textColor(tab.top.status, statusColor)
+	elseif picked then
+		lines = V.hunterLines(book, picked, me, claims, nil, RAID_CLASS_COLORS)
+	elseif V then
+		lines = { V.hunterNote(#hunters > 0) }
+	end
+	placeInfo(claim ~= nil, true)
+	tab.info:set(lines, selectSoul, false)
+	ns.UIList.setShown(tab.browse, false)
+	tab.status:SetText("")
+end
+
 local function drawTab(left, right)
 	if not tab.list then
 		buildTab(left, right)
@@ -1123,6 +1250,14 @@ local function drawTab(left, right)
 	end
 	local me = Net.me(dex)
 	local view = ns.UI and ns.UI.friendsView and ns.UI.friendsView() or nil
+	local bounties = view == "bounties"
+	ns.UIList.setShown(tab.box, not bounties)
+	ns.UIList.setShown(tab.cleanUp, not bounties)
+	if bounties then
+		drawBounties(db)
+		return
+	end
+	placeInfo(false, false)
 	local rows, others, byName = Friends.leaderboard(db.friends, me, time(), view), {}, {}
 	for _, r in ipairs(rows) do
 		if not r.isMe then
@@ -1133,7 +1268,7 @@ local function drawTab(left, right)
 	local selectedRow = byName[state.selected] or others[1]
 	state.selected = selectedRow and selectedRow.name
 	tab.list:set(Net.leaderRows(rows, state.selected), selectPerson, true)
-	decorateRows()
+	decorateRows(true)
 	tab.info:set(selectedRow and Net.personLines(selectedRow, db.friends[selectedRow.name]) or {}, nil, false)
 	ns.UIList.setShown(tab.browse, selectedRow ~= nil)
 	tab.status:SetText(selectedRow and statusText(selectedRow.name) or "")

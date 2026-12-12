@@ -245,6 +245,10 @@ restart; `/reload` is enough otherwise). With the diagnostic log on, the log aft
   again, and the log's reason reads "no rotation". The other arrivals still play.
 - A claim that ranks you up with an arrival on: "RANK UP" shows at once under the bar's
   space and Capture's glow never draws over it.
+- A character saved on Plain, after updating: the Look tab shows Arrival Capture and
+  Drifting motes ticked, with nothing printed in chat. A character saved on another
+  arrival (say Vortex, motes off) keeps both. Pick Plain and untick motes, `/reload`:
+  both stay. A brand-new character starts on Capture with motes ticked.
 - Arrival back to Plain, motes off: the popup looks as it did before arrivals existed, at
   60%, 100% and 160% popup size, in the same place and with the band of light.
 
@@ -301,10 +305,20 @@ Fully restart the game first: `art/fx/seal.tga` is a new file.
   BOUNTY CLAIMED", the name, "Claimed by <friend>", no points, a shorter arrival (a few
   lights, the seal, one ring) and the quest-complete sound. Offline at the time: the
   same at your next login, once; a `/reload` does not repeat it.
-- **As a witness.** A friend claims another friend's bounty: the chat line only.
+- **As a witness.** A friend claims another friend's bounty on a player only one
+  warlock listed: the chat line only.
+- **Most Wanted, as a witness.** Two warlocks have each killed the same enemy and listed
+  them (Most Wanted); a third warlock claims that soul. You see the chat line and one
+  "MOST WANTED CLAIMED" popup, "Claimed by <name>", the quest-complete sound, once even
+  though both bounties are claimed. A second claim of that player within 10 seconds shows
+  no second popup. If one of the two posters is you, the "YOUR BOUNTY CLAIMED" popup
+  takes the place of "MOST WANTED CLAIMED" when your bounty's claim arrives second, with
+  no second sound.
+- **Most Wanted, learned late.** As above, but you are offline at the claim and log in
+  more than 10 minutes later: the chat line only, no "MOST WANTED CLAIMED" popup.
 - **Switches.** New-soul popup off: no bounty popup for claimer or poster, the sound
   still plays. New-soul sound off: the popup with no sound. Black Book messages in chat
-  off: the poster's popup still shows.
+  off: the poster's popup still shows. The Most Wanted popup follows the same switches.
 - **Client fallback.** If a bounty sample shows as a plain red popup that slides in:
   turn the diagnostic log on, show it again, and read `pop popup effects fell back` and
   its `err=`. The words and the red colour must still be right.
@@ -313,7 +327,9 @@ Fully restart the game first: `art/fx/seal.tga` is a new file.
 
 ## Options
 
-- `/souldex options` or the gear: the panel opens on the Game tab with nine switches,
+- `/souldex options` or the gear: the panel opens on the Game tab with ten switches
+  ("Add players who kill me to the Black Book" wraps onto two lines inside its row and
+  stays inside the panel, its box ticked on a new character),
   then "Reset window". The Look tab holds the Theme row, a POPUP group (Arrival and
   Drifting motes), SIZE with two rows, then "Test popup" and "Test bounty" side by side
   with both labels fitting their buttons. The panel is the same size on
@@ -425,64 +441,132 @@ Two players on a packaged build, same realm.
 Two warlocks, A and B, on this build, same guild or group, each with an enemy player
 (E) they can reach. Turn the diagnostic log on for both.
 
-- **Layout.** Friends tab: the toolbar shows All / Mobs / PvP on the left and
-  **Leaderboard** and **Black Book** on the right, nothing overlapping. Click Black
-  Book: the title reads "SoulDex · Black Book", the view buttons go, the left side
-  shows "OPEN" with "0 / 15" and "No names in the Black Book yet. Someone out there has
-  it coming.", then the Name... box with Post and the Reason... box under it at full width;
-  the right side shows BOUNTY HUNTERS with "No bounty claimed yet. The first name crossed
-  out could be yours." and "Name an enemy. Whoever takes their soul with a Soul Shard
-  claims the bounty." (both readable without scrolling, or the pane scrolls), and
-  SUGGESTIONS. Nothing is cut off or overlaps at 60% and at 160%
-  window size, and in each of the four themes. Close and reopen the window, `/reload`:
-  it is still on the Black Book. Leaderboard goes back.
-- **Typing.** Type a name in Name..., a reason in Reason..., press Enter: "Bounty posted:
-  the soul of <name>.", the boxes empty, the bounty selected with "yours" beside it,
-  "1 / 15", the reason on the right, **Withdraw** under it. Escape in a box empties it
-  without closing the window; with no box focused Escape closes the window.
-- **Bounty hunters.** Open the Black Book with bounties in it: none is selected and the
-  top right is BOUNTY HUNTERS. After claims by two warlocks: "1. <name>" with "×N", most
-  claims first, your own row "you" in the accent colour. Click a bounty: its card takes
-  the board's place. Click the same bounty again: the board is back. Withdraw a selected
-  bounty: the board is back.
+- **Layout.** Friends tab: the toolbar shows All / Mobs / PvP / Bounties on the left
+  ("Bounties" fits its button) and **Leaderboard** and **Black Book** on the right, a gap
+  between them, nothing overlapping. The Me tab shows only All / Mobs / PvP. Click Black
+  Book: the title reads "SoulDex · Black Book", the view buttons give way to **Wanted**
+  (lit) and **My claims**, both inside the space the four view buttons used, a gap before
+  Leaderboard. The left side shows "WANTED" with "0 players", "No names in the Black Book
+  yet. Someone out there has it coming.", and at the bottom under a thin rule "Posted by
+  you 0 of 15" and "Added automatically 0 of 200". The right side shows "ADD A BOUNTY",
+  the name box reading "Name or target" (whole, not cut, not under
+  Post) with **Post** beside it, the box "Reason (optional)" under it, "Whoever takes
+  their soul with a Soul Shard claims the bounty.", a rule, "SUGGESTIONS" with "click
+  twice to post", the suggestions, and at the bottom "Everyone's claims are ranked on
+  Leaderboard › Bounties." (the "›" drawn as a character, not a box). Nothing is cut
+  off or overlaps at 60% and at 160% window size, and in each of the four themes. Close
+  and reopen the window, `/reload`: it is still on the Black Book and on the same view.
+  Leaderboard goes back. `/souldex bounty` with My claims chosen: the Wanted view.
+- **Typing.** Type a name in the name box, a reason in "Reason (optional)", press Enter:
+  "Bounty posted: the soul of <name>.", the boxes empty, the bounty selected with "yours"
+  beside it, "Posted by you 1 of 15", and the right side shows only that player: **«
+  Back** and "open" on the top row, the name large, WANTED BY with "You · <date>" and the
+  reason under it, "In your dex", and **Edit reason** and **Withdraw** at the bottom. No
+  posting boxes and no suggestions. Escape in a box empties it without closing the
+  window; with no box focused Escape closes the window.
+- **Selecting.** Open the Black Book with bounties in it: none is selected and the right
+  side is ADD A BOUNTY. Click a name: only that player on the right. Click **« Back**:
+  ADD A BOUNTY is back and the row is no longer marked. Click the name, then the same
+  name again: the same. Withdraw the only bounty on a selected name: ADD A BOUNTY is
+  back. Claimed bounties are not in the Wanted list.
+- **My claims.** After a claim of A's bounty by B, and one by A of B's bounty: A's **My
+  claims · 2**; click it: "BOUNTIES YOU POSTED 1 claimed" with E and B's name on the
+  right, a small gap, "BOUNTIES YOU CLAIMED 1" with the other name and "for <B>", the two
+  limit lines at the bottom; on the right "Pick one to see its story." and the
+  Everyone's-claims line. Click a row: the name large with "claimed" at the right,
+  "Level …" when known, CLAIMED BY with the claimer and the date, WAS WANTED BY with each
+  poster, their kills and reason, "In your dex"; no Back button. Click the row again:
+  "Pick one to see its story." A character with no claims: "None of your bounties has
+  been claimed yet, and you have claimed none." and no headers. A long name on the right
+  (a two-part name) ends in "…" and the name on the left stays readable.
+- **Two-digit counts.** With 10 or more trophies of your own in My claims: "My claims ·
+  1N" stays inside its 100 px button, and "BOUNTIES YOU POSTED" with "1N claimed" fits
+  the 164 px left side on one line, the header not cut, at 60% and 160%.
+- **Fixed top row.** Select a name three warlocks listed, each with a reason (or a Most
+  Wanted name), so the right side scrolls. Scroll it with the mouse wheel: **« Back** and
+  "open" / "Most Wanted" stay where they are, the lines scroll under them and none shows
+  behind the button. The same on Leaderboard › Bounties with a soul three warlocks
+  wanted: **« <warlock>** and "claimed" stay put. At 60% and 160%.
+- **Two posters on one name.** A and B both post E (by name or from target). On both:
+  one row for E, "yours" beside it; a third warlock sees "2 warlocks". Select E: one
+  line per poster under WANTED BY, newest first, "<name> · <date>" ("You · <date>" for
+  your own), each poster's reason under their line in the flavour colour. A presses
+  **Edit reason**: the buttons give way to a box holding A's reason and **Save**; Enter
+  changes only A's (B's line unchanged). A presses **Withdraw**: E stays listed with
+  "<B>" beside it and stays selected, Edit reason and Withdraw go. B sees the same with
+  A's line gone.
+- **Most Wanted.** E kills A and B in the open world (each gets "Black Book: <E> killed
+  you. Added." or a bumped count). On both: E is at the top of WANTED with "Most Wanted"
+  in the accent colour; selected, "Most Wanted" at the top right beside **« Back** and
+  "Killed 2 warlocks, N times in all" under the "Level …" line, your own line with
+  "killed you ×<your kills>" and the other with "killed ×<their kills>". Hovering E reads
+  "Black Book: Most Wanted". "Added automatically" counts the automatic entries ("1 of
+  200").
+- **Bounties leaderboard.** After claims by two warlocks, Leaderboard, then **Bounties**:
+  "BOUNTY HUNTERS" with "N claimed", "1. <name>" with "×N", most claims first, your own
+  row "<name> (you)" as on All. No add box and no **Clean up** at the bottom left. None is
+  selected: the right side reads "Pick a warlock to see the souls they took." Click a
+  warlock: their name, "N bounties claimed", SOULS TAKEN with "click one for its story",
+  each soul with its date, newest first (a soul claimed for two warlocks once). Click a
+  soul: **« <warlock>** at the top left (its name whole inside the button) and "claimed"
+  at the right, then the soul's story as on My claims. Click the button: the warlock's
+  souls again. Click your own row: your souls. No Browse dex button and no × on hover.
+  `/reload`: still on Bounties. Click All: the score leaderboard, with Browse dex, the add
+  box and Clean up. On a book with no trophies: "BOUNTY HUNTERS 0 claimed", "No bounty
+  claimed yet. The first name crossed out could be yours." and "A warlock appears here
+  after taking the soul of a player in the Black Book." on the left, "Nothing to show
+  until a bounty is claimed." on the right.
 - **Refusals.** Post the same name again: "You already have a bounty on <name>.". Your
   own name: "You can't put a bounty on yourself.". "abc123": "That isn't a character
   name.".
-- **Sharing.** Within a few seconds B sees A's bounty under OPEN with A's name beside
+- **Sharing.** Within a few seconds B sees A's bounty under WANTED with A's name beside
   it, and one chat line "<A> wants the soul of <name>. It's in the Black Book.". B's
-  **Withdraw** is hidden on it. B unticks "Black Book messages in chat", A posts
+  **Withdraw** is hidden on it. A's log has `row sent what=post`, B's `row heard
+  result=added`; neither has `book sent`. B unticks "Black Book messages in chat", A posts
   another: B gets no line, the bounty still appears.
-- **Posting your target.** With Name... empty, A targets E out in the world and presses
+- **Posting your target.** With the name box empty, A targets E out in the world and presses
   Post: nothing is posted, the box reads "Post <E>? Click again" in the accent colour
   and fits the box with a 12-letter name. Post again: posted, the name in E's class
-  colour, the box back to "Name...". Ask again, then each of these takes the question
-  back with nothing posted: typing in Name..., clicking a bounty or a suggestion,
+  colour, the box back to "Name or target". Ask again, then each of
+  these takes the question back with nothing posted: typing in the name box, clicking a
+  bounty or a suggestion,
   changing tab, closing the window. Ask about E, target another enemy, Post: the box
   asks about the new one. With a friendly player, an NPC or nothing targeted: "Type a
   name, or target an enemy player whose name you can read first." and nothing posted.
   A typed name still posts on the first click.
+- **Details.** A has a recap death at E's hands (or E in the dex). A targets E and posts.
+  B sees E's name in class colour under WANTED, and selected "Level <level> <race>
+  <class> · <guild>" under the name and "killed ×N" beside A's line (A sees "killed you
+  ×N"), without E being in B's dex. A bounty typed by name for a stranger shows no
+  "Level" line and nothing beside the poster.
 - **Tooltip.** Both hover E: "Black Book: bounty posted by <A>" in orange (A sees "by
-  you"). With "Soul collected" on tooltips unticked the line is gone.
+  you"); a Most Wanted E reads "Black Book: Most Wanted". With "Soul collected" on
+  tooltips unticked the line is gone.
 - **Slash.** `/souldex bounty Somename` posts; `/souldex bounty` opens the window on the
   Black Book from any tab; `/souldex help` lists both. Search for a soul, open its card,
   then `/souldex bounty`: the Black Book shows with no card over it and the search box
   empty. Browse a friend's dex, then `/souldex bounty`: your own Black Book, the title
   "SoulDex · Black Book", no friend's name and no "« Friends" button.
-- **Focus.** Click into Name..., then click a bounty row, a suggestion, or Withdraw: the
-  cursor leaves the box and movement keys move the character again.
+- **Focus.** Click into the name box, then click a bounty row, a suggestion, **« Back**
+  or Withdraw: the cursor leaves the box and movement keys move the character again.
 - **Poster popup.** When a friend claims your bounty, the popup's name line runs to the
   popup's right edge (no points beside it) and a long name is cut there, not past it;
   the next ordinary soul popup has its points on the right as before.
 - **Suggestions.** Let E kill A while A fights only E, then open the Black Book: E is
   under SUGGESTIONS with "killed you ×1". Click it: the row reads "Post a bounty on
   <E>?" and "click again"; click another row or a bounty: the question is gone and
-  nothing was posted. Click E twice: posted, with the reason "killed you ×1", and E no
-  longer suggested.
+  nothing was posted. Click E twice with "Reason (optional)" empty: posted with no
+  reason (the line shows "killed you ×1" beside "You · <date>" and nothing under it),
+  and E no longer suggested. Type a reason first and the bounty has it. An older bounty
+  whose reason was saved as "killed you ×1" shows no reason line; one saved as "killed
+  you ×2 - boat" shows "boat".
 - **Claim.** B kills E with Drain Soul and gets the shard: B sees the usual popup and
   one line "Bounty claimed: you took the soul of <E>, wanted by <A>."; A sees "Bounty
   claimed: <B> took the soul of <E>, as you asked."; a third warlock sees "Bounty
-  claimed: <B> took the soul of <E>.". On all three the bounty is under CLAIMED with
-  "Claimed by <B> · <date>", and E's tooltip line is gone. A kill of E without a shard
+  claimed: <B> took the soul of <E>.". On all three E leaves the Wanted list; A sees it
+  under My claims › BOUNTIES YOU POSTED with "<B>", B under BOUNTIES YOU CLAIMED with
+  "for <A>"; every copy shows it on Leaderboard › Bounties under B, its story with
+  CLAIMED BY "<B>" and the date. E's tooltip line is gone. A kill of E without a shard
   changes nothing.
 - **Enemy lists.** With Spy installed and one enemy on its Kill on Sight list (with a
   reason typed in), open the Black Book: that player is under SUGGESTIONS with "Spy
@@ -497,24 +581,57 @@ Two warlocks, A and B, on this build, same guild or group, each with an enemy pl
   installed nothing changes. With more suggestions than fit, the list scrolls with the
   mouse wheel, and a long reason ends in "…" with the name still readable. The log has
   `book enemy list read addon=spy rows=<n> ok=true`.
-- **Again.** A posts E again: a new open bounty next to the trophy.
-- **Withdraw.** A selects an open bounty of their own, presses Withdraw: "Bounty
-  withdrawn: <name> walks free."; within about 30 s it is gone on B too.
+- **Again.** A posts E again: E is back under WANTED, the trophy still under My claims.
+- **Withdraw.** A selects a name with an open bounty of their own, presses Withdraw: "Bounty
+  withdrawn: <name> walks free."; within a few seconds it is gone on B too (A's log
+  `row sent what=withdraw`, B's `gone heard result=removed`).
+- **Change the reason.** A selects an open bounty of their own: **Edit reason** shows
+  beside **Withdraw**, and not on a friend's bounty. Press it: both give way to a box
+  holding the reason as shown, with the cursor blinking in it (type at once without
+  clicking: the letters go in the box), and **Save**; an empty box reads "Reason
+  (optional)"; it takes 40 letters at most. On an old bounty whose reason was saved as
+  "killed you ×2" the box opens empty, and Save with it empty removes the reason; one
+  saved as "killed you ×3 - camper" opens holding "camper". Type another, press Enter:
+  "Bounty reason changed: <name>." and the line shows it; within a few seconds B sees it
+  too. The same with **Save**. Empty the box and Save: the reason is gone. Each of
+  these leaves the reason as it was and brings the buttons back: Escape, **« Back**,
+  clicking another name, **My claims**, another tab, closing the window. A reason typed
+  in "Reason (optional)" before is still there after an edit.
 - **Offline poster.** A posts E and logs out. B claims E. A logs in: within about a
-  minute A sees the line "..., as you asked." once and the bounty under CLAIMED. A
-  `/reload`s: no second line.
+  minute A sees the line "..., as you asked." once and the bounty under My claims. A
+  `/reload`s: no second line. Do it once with A and B in the same guild and neither on
+  the other's Friends list with `/souldex add`: B's log has `book` `gossip` with
+  `to=WHISPER`, and A's `claim heard`.
 - **Quick return.** A posts E and logs out. B claims E; A logs back in within a minute
   or two: A still gets the "..., as you asked." line (B's log has `gossip`).
 - **Withdrawn before a relog.** C is an added friend outside the guild and group. A
   posts E, C sees it, C logs out, A withdraws E and `/reload`s. C logs in: within about
-  a minute E's bounty is gone from C's board (A's log has `book whispered` with
-  `rows=0`).
-- **Newcomer.** With bounties posted, a guild warlock logs in: A's log shows one
-  `book sent why="newcomer"` up to 10 seconds after their `recv`. With an empty Black
-  Book it shows none.
+  a minute E's bounty is gone from C's board (A's log has `hash whispered` and then
+  `book whispered` with `rows=0`; C's has `hash heard ... result="ask"`).
+- **A friend who logs in later.** B logs out for more than 6 minutes. A posts two names,
+  withdraws one and changes the other's reason. B logs in: within a few seconds B's
+  board shows the one
+  open bounty with the new reason and nothing of the withdrawn one, with no chat line
+  for it if it is older than 10 minutes. B's log has one `hash heard ... result="ask"`
+  for A and one `merge` from A; at A's next summary (up to 5 minutes) B's log has
+  `hash heard ... result="same"` and no second ask. A's log has one `book whispered`.
+- **A full book catching up.** A has a full list (15 posted and many automatic bounties).
+  B logs out for more than 6 minutes and A changes one bounty. B logs in: B's board
+  catches up within about two minutes, and A's log has one `book whispered` to B, not one
+  per minute (later `A`s log `ask heard result="in flight"` or `"answered lately"`).
+  Two guildmates who are not on A's Friends list and log in together are answered one
+  after the other (`ask heard result="busy"` for the second until the first is done).
+- **Dirty book first.** A enters `/console addonChatRestrictionsForced 1`, posts a
+  bounty, then enters `/console addonChatRestrictionsForced 0` and stays logged in: within
+  a minute A's log has `book sent`, the next `hash sent` comes after it, and no guild
+  warlock whispers A an `A` for it (A's log has no `ask heard` then). Do not reload in
+  between: a held change is kept in memory only.
 - **Login sync.** B has several old bounties. A third warlock logs in: the bounties
   appear, with no chat lines for the old ones.
-- **Limit.** Post 15 names: "15 / 15"; a 16th says "Your Black Book is full: 15 open
+- **Quiet guild.** With bounties posted and nothing changing, leave both logged in for
+  15 minutes: neither log has `book sent` or `book whispered`; each has a `hash sent`
+  every 5 minutes and the other a `hash heard ... result="same"`.
+- **Limit.** Post 15 names: "Posted by you 15 of 15"; a 16th says "Your Black Book is full: 15 open
   bounties. Withdraw one first.".
 - **Added friends.** C is in neither guild nor group; A and C add each other with
   `/souldex add`. Within about a minute each sees the other's open bounties.
@@ -524,16 +641,62 @@ Two warlocks, A and B, on this build, same guild or group, each with an enemy pl
 - **Old version.** A guild member on SoulDex 1.10.1 or older, warlock, with Lua errors
   on, while A posts, withdraws and B claims: they see no error and no new chat line,
   their Friends tab works as before, and their log (if on) shows `recv` lines for kinds
-  `B` and `C` with `result="not accepted"`.
+  `B`, `C`, `U`, `X` and `H` with `result="not accepted"`.
 - **Chat lock.** A enters `/console addonChatRestrictionsForced 1` (or is in a boss
-  fight) and posts a bounty: A's log shows `book held` and B sees nothing. A enters
-  `/console addonChatRestrictionsForced 0` (or the boss ends): within a minute B has
-  the bounty. No red "Interface action failed" for A at any point.
+  fight) and posts a bounty: A's log shows `row held` and B sees nothing. A enters
+  `/console addonChatRestrictionsForced 0` (or the boss ends): within a minute B has the
+  bounty, and A's log has one `book sent why="retry"`. No red "Interface action failed"
+  for A at any point.
 - **No strange whispers.** With an added friend offline, post and claim: no "No player
   named ..." line appears.
-- **Log.** After the above, `SoulDex.lua` has `book` lines for `post`, `book sent`,
-  `merge`, `claim`, `claim sent`, `claim heard` and, for the offline-poster check,
-  `gossip`.
+- **Killed in the open world.** A (log on) dies to an enemy player E outside any
+  instance, with E read before (targeted or a nameplate): about a second later chat says
+  "Black Book: E killed you. Added.", the Black Book lists E as yours, and selecting it
+  shows "killed you ×1" beside "You · <date>" (use an E that has never killed A before).
+  A's log has `pvp killed by` with
+  `openWorld=true` and `book killed result="added"`; B gets the row within a second and
+  no chat line. E kills A again: no chat line, A's line reads "killed you ×2", B's copy
+  shows "killed ×2" beside A. A withdraws E's bounty and E kills A once more: "Added."
+  again, and the new bounty reads "killed you ×3", not ×1. E kills A again and A gives
+  it a reason with **Edit reason**: the reason shows under A's line, "killed you ×4"
+  beside it.
+- **Killer read late.** A dies to E without having read E (no target, nameplates off),
+  then targets E after rezzing within ten minutes: the same "Added." line appears then.
+- **Instance deaths.** A dies to an enemy player in a battleground (and, if possible, in
+  a world-PvP dungeon or arena): no chat line and no new row; the log's `killed by` line
+  has `openWorld=false`. A dies in a battleground to a player whose name was hidden,
+  leaves, then reads that player in the open world within ten minutes: still no row.
+- **Switch off.** A unticks "Add players who kill me to the Black Book" and dies to E in
+  the open world: no chat line, no new row and no change to an existing row's count;
+  E still shows under SUGGESTIONS if not listed.
+- **First load.** A character whose dex already holds deaths at players' hands (a
+  player card's "Killed you", or a death-recap killer with no soul), with an open bounty
+  of its own on one of them and none on the others, logs in on this build for the first
+  time: no chat line, no hitch at login; nobody new is in the Black Book (the others are
+  still under SUGGESTIONS); the bounty already open shows "killed you ×N" beside A's
+  line; A's log has `book backfill` with `updated=1` and, at A's first summary, one `book
+  sent` before its `hash sent`; B gets the new count with no chat line. `/reload`: no
+  second `backfill` line. Do it once with a dex of a few thousand players: the login is
+  no slower than without SoulDex's Black Book.
+- **Nearby alert.** A has an open bounty on E (A's own, or a friend's), E an enemy
+  player, in the open world. Target E: one chat line "Black Book: E is near. ..." with the
+  right wording (Most Wanted "Killed 2 warlocks ×N.", own with kills "Killed you ×N.", a
+  friend's "Killed <friend> ×N." or "Wanted by <friend>.", an own plain bounty "Your
+  bounty.") and one short sound. Untarget and target E again, hover E, and let E's
+  nameplate appear again within 5 minutes: nothing more. After 5 minutes, one more line. A
+  battleground or dungeon: stand near a listed enemy there, nothing. A friendly player on
+  the list (a faction-mate, or a duel partner): nothing. Untick "Black Book alert when a
+  listed player is near" (the label wraps onto two lines): nothing, and the log has no new
+  `book near` line. With "New-soul sound" off the line still prints and no sound plays.
+  The log has one `book near result=alert` line per alert and none for held-back
+  sightings.
+- **Filling in.** A posts a bounty on E by typing the name, with E never read (no class,
+  level, race, guild on the row). A then targets E: selected, E now shows "Level N Race
+  Class · <guild>", and B (a friend) sees the same after a moment; the
+  log has `book filled`. Targeting E again within 5 minutes does not send again.
+- **Log.** After the above, `SoulDex.lua` has `book` lines for `post`, `row sent`,
+  `row heard`, `gone heard`, `hash sent`, `hash heard`, `book whispered`, `merge`,
+  `claim`, `claim sent`, `claim heard` and, for the offline-poster check, `gossip`.
 
 ## PvP fights
 

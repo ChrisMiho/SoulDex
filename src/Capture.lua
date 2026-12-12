@@ -115,6 +115,17 @@ function Capture.npcIdFromGuid(guid)
 	return tonumber(parts[6])
 end
 
+function Capture.openWorld()
+	local inside, kind = call(IsInInstance)
+	return readable(inside) and not inside and plainString(kind) and kind == "none"
+end
+
+function Capture.otherFaction(unit)
+	local mine = call(UnitFactionGroup, "player")
+	local theirs = call(UnitFactionGroup, unit)
+	return plainString(mine) and plainString(theirs) and mine ~= theirs
+end
+
 function Capture.isPlayerGuid(guid)
 	return type(guid) == "string" and guid:sub(1, 7) == "Player-"
 end
@@ -686,7 +697,7 @@ end
 local BOUNTY_SOUND, BOUNTY_PAID_SOUND = 8459, 878
 
 function Capture.bountySound(role)
-	if role == "poster" then
+	if role == "poster" or role == "witness" then
 		return SOUNDKIT and SOUNDKIT.IG_QUEST_LIST_COMPLETE or BOUNTY_PAID_SOUND
 	end
 	return SOUNDKIT and SOUNDKIT.PVP_THROUGH_QUEUE or BOUNTY_SOUND
@@ -719,7 +730,7 @@ local function showBounty(db, dex, role, bounties, result, entry, rank)
 	end
 end
 
-local function bountyPopup(db, dex, role, bounties, result, entry, rank)
+local function bountyPopup(db, dex, role, bounties, result, entry, rank, quiet)
 	local settings = type(db) == "table" and db.settings
 	if type(settings) ~= "table" or type(bounties[1]) ~= "table" then
 		return
@@ -731,7 +742,7 @@ local function bountyPopup(db, dex, role, bounties, result, entry, rank)
 	if settings.popup and ns.Toast and ns.Toast.showBounty then
 		Capture.protect(errorHandler(), showBounty, db, dex, role, bounties, result, entry, rank)
 	end
-	if settings.sound then
+	if settings.sound and not quiet then
 		pcall(PlaySound, Capture.bountySound(role))
 		if rank then
 			pcall(PlaySound, Capture.soundFor(result, rank))
@@ -740,13 +751,38 @@ local function bountyPopup(db, dex, role, bounties, result, entry, rank)
 end
 
 local claiming, loose
+local SHOWN_GAP = 10
+local shownFor = {}
 
-function Capture.onBounty(bounty, role)
+local function recentPopup(target)
+	local clock = GetTime()
+	for name, at in pairs(shownFor) do
+		if clock - at > SHOWN_GAP then
+			shownFor[name] = nil
+		end
+	end
+	return shownFor[target] ~= nil
+end
+
+local function mark(target)
+	if plainString(target) then
+		shownFor[target] = GetTime()
+	end
+end
+
+function Capture.onBounty(bounty, role, wanted)
 	if type(bounty) ~= "table" then
 		return
 	end
-	if role == "poster" then
-		bountyPopup(ns.db, ns.dex, role, { bounty })
+	if role == "witness" then
+		if wanted == true and plainString(bounty.target) and not recentPopup(bounty.target) then
+			mark(bounty.target)
+			bountyPopup(ns.db, ns.dex, role, { bounty })
+		end
+	elseif role == "poster" then
+		local quiet = plainString(bounty.target) and recentPopup(bounty.target)
+		mark(bounty.target)
+		bountyPopup(ns.db, ns.dex, role, { bounty }, nil, nil, nil, quiet)
 	elseif role == "claimer" and claiming then
 		claiming.bounties[#claiming.bounties + 1] = bounty
 	elseif role == "claimer" then
@@ -1707,6 +1743,11 @@ function Capture.start(db, dex)
 end
 
 function ns.OnLoaded(db)
+	if type(db.settings) == "table" then
+		ns.Settings.movePlain(db.settings)
+	else
+		db.settings = { lookMoved = true }
+	end
 	db.settings = ns.Settings.normalise(db.settings)
 	db.shardSlots = nil
 	if type(db.shardSouls) ~= "table" then

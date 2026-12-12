@@ -83,7 +83,7 @@ function Comm.decodeSummary(str)
 end
 
 function Comm.encodeRequest(kind)
-	if kind ~= "Q" and kind ~= "R" then
+	if kind ~= "Q" and kind ~= "R" and kind ~= "A" then
 		return nil
 	end
 	return kind .. TAB .. int(Comm.VERSION)
@@ -297,6 +297,13 @@ local function name(v)
 	return type(v) == "string" and text(v) or nil
 end
 
+local function count(n)
+	if type(n) ~= "number" or n ~= n or n < 1 or n ~= math.floor(n) then
+		return "0"
+	end
+	return string.format("%d", math.min(n, MAX_INT))
+end
+
 local function bookLine(row)
 	if type(row) ~= "table" then
 		return nil
@@ -313,8 +320,14 @@ local function bookLine(row)
 		end
 	end
 	local reason = type(row.reason) == "string" and clean(row.reason) or ""
-	return table.concat({ id, target, posted, reason, claimer, claimedAt }, TAB)
+	return table.concat({
+		id, target, posted, reason, claimer, claimedAt,
+		name(row.class) or "", count(row.level), name(row.race) or "", name(row.guild) or "",
+		row.auto == true and "1" or "0", count(row.kills), wireTime(row.last) or "0",
+	}, TAB)
 end
+
+Comm.bookLine = bookLine
 
 function Comm.encodeBook(rows)
 	local lines = { "B" .. TAB .. int(Comm.VERSION) }
@@ -322,6 +335,33 @@ function Comm.encodeBook(rows)
 		lines[#lines + 1] = bookLine(row)
 	end
 	return table.concat(lines, "\n")
+end
+
+local function readRow(f, from, fields)
+	local id, target, posted = readId(f[from]), text(f[from + 1]), readTime(f[from + 2])
+	if not (id and target and posted) then
+		return nil
+	end
+	local row = { id = id, target = target, posted = posted, reason = text(f[from + 3]) }
+	if fields == 13 then
+		local level, kills, last = parseInt(f[from + 7]), parseInt(f[from + 11]), parseInt(f[from + 12])
+		local auto = f[from + 10]
+		if not (level and kills and last) or (auto ~= "0" and auto ~= "1") then
+			return nil
+		end
+		row.class, row.race, row.guild = text(f[from + 6]), text(f[from + 8]), text(f[from + 9])
+		row.level = level > 0 and level or nil
+		row.kills = kills > 0 and kills or nil
+		row.last = last > 0 and last + Comm.EPOCH or nil
+		row.auto = auto == "1" or nil
+	end
+	if f[from + 4] ~= "" or f[from + 5] ~= "0" then
+		row.claimedBy, row.claimedAt = text(f[from + 4]), readTime(f[from + 5])
+		if not (row.claimedBy and row.claimedAt) then
+			return nil
+		end
+	end
+	return row
 end
 
 function Comm.decodeBook(str)
@@ -336,20 +376,63 @@ function Comm.decodeBook(str)
 	local rows = {}
 	for i = 2, #lines do
 		local f = split(lines[i], TAB)
-		local id, target, posted = readId(f[1]), text(f[2]), readTime(f[3])
-		if #f ~= 6 or not (id and target and posted) then
+		if #f ~= 6 and #f ~= 13 then
 			return nil
 		end
-		local row = { id = id, target = target, posted = posted, reason = text(f[4]) }
-		if f[5] ~= "" or f[6] ~= "0" then
-			row.claimedBy, row.claimedAt = text(f[5]), readTime(f[6])
-			if not (row.claimedBy and row.claimedAt) then
-				return nil
-			end
+		local row = readRow(f, 1, #f)
+		if not row then
+			return nil
 		end
 		rows[#rows + 1] = row
 	end
 	return rows
+end
+
+function Comm.encodeRow(row)
+	local line = bookLine(row)
+	return line and ("U" .. TAB .. int(Comm.VERSION) .. TAB .. line) or nil
+end
+
+local function decodeRow(str)
+	if str:find("\n", 1, true) then
+		return nil
+	end
+	local f = split(str, TAB)
+	if #f ~= 15 or f[1] ~= "U" or not versionOk(f[2]) then
+		return nil
+	end
+	return readRow(f, 3, 13)
+end
+
+function Comm.encodeGone(id)
+	local wire = exact(id)
+	return wire and table.concat({ "X", int(Comm.VERSION), wire }, TAB) or nil
+end
+
+function Comm.encodeHash(rows, sum)
+	return table.concat({ "H", int(Comm.VERSION), int(rows), int(sum) }, TAB)
+end
+
+local HASH_MOD = 999999937
+
+local function lineHash(line)
+	local s = 0
+	for i = 1, #line do
+		s = (s + line:byte(i) * ((i % 251) + 1)) % HASH_MOD
+	end
+	return s
+end
+
+function Comm.bookHash(rows)
+	local n, sum = 0, 0
+	for _, row in ipairs(type(rows) == "table" and rows or {}) do
+		local line = type(row) == "table" and row.claimedBy == nil and bookLine(row)
+		if line then
+			n = n + 1
+			sum = (sum + lineHash(line)) % HASH_MOD
+		end
+	end
+	return n, sum
 end
 
 function Comm.encodeClaim(claim)
@@ -392,7 +475,7 @@ function Comm.decode(str)
 		if s then
 			return "S", s
 		end
-	elseif kind == "Q" or kind == "R" then
+	elseif kind == "Q" or kind == "R" or kind == "A" then
 		local f = split(str, TAB)
 		if #f == 2 and f[1] == kind and versionOk(f[2]) then
 			return kind, true
@@ -412,7 +495,8 @@ function Comm.decode(str)
 		local f = split(str, TAB)
 		if #f == 3 and f[1] == "V" and versionOk(f[2]) and ns.Version and ns.Version.parse(f[3]) then
 			return "V", f[3]
-		end	elseif kind == "B" then
+		end
+	elseif kind == "B" then
 		local rows = Comm.decodeBook(str)
 		if rows then
 			return "B", rows
@@ -421,6 +505,23 @@ function Comm.decode(str)
 		local claim = Comm.decodeClaim(str)
 		if claim then
 			return "C", claim
+		end
+	elseif kind == "U" then
+		local row = decodeRow(str)
+		if row then
+			return "U", row
+		end
+	elseif kind == "X" then
+		local f = split(str, TAB)
+		local id = #f == 3 and f[1] == "X" and versionOk(f[2]) and readId(f[3])
+		if id then
+			return "X", id
+		end
+	elseif kind == "H" then
+		local f = split(str, TAB)
+		local n, sum = parseInt(f[3]), parseInt(f[4])
+		if #f == 4 and f[1] == "H" and versionOk(f[2]) and n and sum then
+			return "H", { count = n, sum = sum }
 		end
 	end
 	return nil

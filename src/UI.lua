@@ -34,6 +34,8 @@ local CHIP_H = 18
 local BODY_Y = PAD + TITLE_H + 6 + TOOLBAR_H
 local VIEW_W = 48
 local MODE_W = { board = 74, book = 70 }
+local BOOK_VIEWS = { "wanted", "mine" }
+local BOOK_W = { wanted = 64, mine = 100 }
 local HANDLE_W = 7
 
 local KIND_TAB = { mob = "Mobs", player = "Players", raid = "Raids" }
@@ -70,6 +72,7 @@ local friendsBox, friendsLeft, friendsRight, friendsNote, bookBox
 local tabButtons = {}
 local viewButtons = {}
 local modeButtons = {}
+local bookButtons = {}
 local chips = {}
 
 local function paintChip(button)
@@ -141,7 +144,7 @@ end
 
 local function friendsViewNow()
 	local w = ns.db and ns.db.window
-	return ns.View.meView(w and w.friendsView)
+	return ns.View.friendsView(w and w.friendsView)
 end
 
 local function bookNow()
@@ -497,7 +500,7 @@ local function drawToolbar()
 	local book = bookNow()
 	local hasViews = tab == "Me" or (tab == "Friends" and not book)
 	for _, button in ipairs(viewButtons) do
-		setShown(button, hasViews)
+		setShown(button, hasViews and (tab == "Friends" or ns.View.meView(button.view) == button.view))
 		button.on = button.view == view
 		paintViewButton(button)
 	end
@@ -505,6 +508,17 @@ local function drawToolbar()
 		setShown(button, tab == "Friends" and ns.UIBook ~= nil)
 		button.on = (button.mode == "book") == book
 		paintViewButton(button)
+	end
+	local bookView = book and ns.BookView and ns.BookView.view(ns.db.window.bookView)
+	for _, button in ipairs(bookButtons) do
+		setShown(button, bookView)
+		if bookView then
+			button.on = button.bookView == bookView
+			if button.bookView == "mine" then
+				button.label:SetText(ns.BookView.claimsLabel(ns.UIBook.claimCount()))
+			end
+			paintViewButton(button)
+		end
 	end
 	local filters = Browse.filters(tab, browsing)
 	local showSort = #Browse.sorts(tab, browsing) > 0 and not searching
@@ -932,8 +946,8 @@ local function buildToolbar()
 		button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 	end
 
-	for i, id in ipairs(ns.View.ME_VIEWS) do
-		local button = UI.button(bar, ns.View.ME_LABELS[id], VIEW_W, 16, function()
+	for i, id in ipairs(ns.View.FRIENDS_VIEWS) do
+		local button = UI.button(bar, ns.View.VIEW_LABELS[id], VIEW_W, 16, function()
 			if state.tab == "Friends" then
 				UI.setFriendsView(id)
 			else
@@ -945,6 +959,19 @@ local function buildToolbar()
 		button:SetScript("OnLeave", paintViewButton)
 		button:Hide()
 		viewButtons[i] = button
+	end
+
+	local x = 0
+	for i, id in ipairs(BOOK_VIEWS) do
+		local button = UI.button(bar, id == "mine" and "My claims" or "Wanted", BOOK_W[id], 16, function()
+			UI.setBookView(id)
+		end)
+		button.bookView = id
+		button:SetPoint("LEFT", x, 0)
+		button:SetScript("OnLeave", paintViewButton)
+		button:Hide()
+		bookButtons[i] = button
+		x = x + BOOK_W[id] + TOOL_GAP
 	end
 
 	local previous
@@ -1383,7 +1410,7 @@ end
 
 function UI.setFriendsView(view)
 	if ns.db and ns.db.window then
-		ns.db.window.friendsView = ns.View.meView(view)
+		ns.db.window.friendsView = ns.View.friendsView(view)
 	end
 	if frame and frame:IsShown() then
 		draw("select")
@@ -1406,6 +1433,18 @@ function UI.setFriendsMode(mode)
 	end
 end
 
+function UI.setBookView(view)
+	if ns.db and ns.db.window then
+		ns.db.window.bookView = view == "mine" and "mine" or nil
+	end
+	if ns.UIBook then
+		ns.UIBook.reset()
+	end
+	if frame and frame:IsShown() then
+		draw("tab")
+	end
+end
+
 function UI.friendsMode()
 	return bookNow() and "book" or "board"
 end
@@ -1416,7 +1455,7 @@ function UI.showBook()
 	end
 	state.tab = "Friends"
 	ns.db.window = type(ns.db.window) == "table" and ns.db.window or {}
-	ns.db.window.tab, ns.db.window.friendsMode = "Friends", "book"
+	ns.db.window.tab, ns.db.window.friendsMode, ns.db.window.bookView = "Friends", "book", nil
 	state.dex, state.owner, state.compare, state.savedAt = nil, nil, nil, nil
 	state.filter, state.group = nil, nil
 	if not frame then
@@ -1450,6 +1489,9 @@ table.insert(ns.onLoaded, function(db)
 	end
 	if db.window.friendsMode ~= "book" then
 		db.window.friendsMode = nil
+	end
+	if db.window.bookView ~= "mine" then
+		db.window.bookView = nil
 	end
 end)
 

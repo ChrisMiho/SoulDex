@@ -196,9 +196,40 @@ are in [in-game-checks.md](in-game-checks.md#pvp-fights).
 
 ## Black Book: what is still open
 
-The Black Book is built but has never run in the game: every check in
-[in-game-checks.md](in-game-checks.md#black-book) is still to do.
+The Black Book is built and has run in the game between two characters: posting and
+syncing work. What only the game can settle is still open; each item has its check in
+[in-game-checks.md](in-game-checks.md#black-book).
 
+- The shared parts have not run in a full guild: the 200-row limit for automatic
+  bounties (`BlackBook.MAX_AUTO`), the time a full list takes to reach someone catching
+  up, and the traffic with many warlocks online are unproven.
+- Not yet seen in the game: automatic entries from open-world deaths, a battleground
+  death adding nobody, the first-load backfill (counts only, nobody added), Most Wanted
+  with two real posters, the nearby alert on target, mouse-over and nameplate (and its
+  silence in an instance and for your own faction), the Most Wanted popup for a
+  bystander, a full book catching up, and whether the long option labels fit their
+  places. The Black Book's layout has not been seen either: the Wanted and My claims
+  buttons, the ADD A BOUNTY panel (its name box hint and the "Leaderboard › Bounties"
+  line at the bottom), the player panel with its fixed **« Back** row, **Edit reason** and
+  its box with **Save**, the My claims lists and the story of a claim, the limit lines,
+  and the Bounties leaderboard's warlock and soul views with the **« <warlock>** button.
+- The new-soul popup default (Capture with drifting motes) and the one-time move of a
+  character that saved Plain have not been seen on a real saved character.
+- A change held by the chat lock or refused by the game is remembered in memory only
+  (`state.dirty`). After a `/reload` or logout before it went out, the next login's
+  fingerprint makes every listener whisper for the book. Saving the flag in
+  `db.blackBook` would send the book first instead.
+- A whole book broadcast while a whispered answer to an ask is still arriving clears the
+  ask (`state.askedFor`), so the late whispered book settles on the newest fingerprint
+  heard and can leave that copy one change behind until the poster's next change.
+  Clearing the ask only for a whispered book fixes it.
+- A book answer whose send runs past its ceiling (`Net.sendCeiling`) and is asked for
+  again opens no claim window when it finally lands, so an offline poster's claim can be
+  refused then. Many friends asking one poster at once is what would stretch a send that
+  far.
+- Players remembered as killers from before this version are suggestions only, because
+  their deaths carry no place. If deaths are ever saved with a place, they could be
+  listed.
 - The bounty popup has never been seen in the game: its look, its timing and both of
   its sounds are unverified (see the bounty checks under
   [Popups](in-game-checks.md#popups)). The sound kits (8459, the battleground-queue
@@ -210,7 +241,7 @@ The Black Book is built but has never run in the game: every check in
 - Several of your bounties claimed at once (catching up at login) show one poster popup
   each, at once, so only the last is seen; the chat lines cover the rest. They could be
   shown in turn, or as one popup ("N of your bounties claimed").
-- A witness gets no popup. A small one, or a switch for it, if players ask.
+- A witness gets a popup only for a Most Wanted claim. A switch for it, if players ask.
 - On a client that cannot draw the arrival the plain bounty popup holds 4 s, not 5.5.
 - A soul popup that waited behind a bounty popup shows up to 7 s after its claim and its
   sound; if that reads as late, drop it instead or move the sound.
@@ -224,4 +255,5 @@ The Black Book is built but has never run in the game: every check in
   fit while a friend's name sits on the Me tab (measure the tab row in game first).
 - Claims pass between friends unsigned. If that is ever abused, take a claim only from
   the claimer or the poster.
-- The README and the CurseForge page do not mention the Black Book yet.
+- The README and the CurseForge page do not mention the Black Book yet, nor that it is
+  shared and fills itself.

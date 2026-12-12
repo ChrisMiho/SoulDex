@@ -78,7 +78,7 @@ describe("Toast", function()
 		}) do
 			LoadAddonFile("src/" .. file .. ".lua", ns)
 		end
-		ns.db = { settings = ns.Settings.normalise({}) }
+		ns.db = { settings = ns.Settings.normalise({ arrival = "plain", motes = false }) }
 		result = { isNew = true, points = 5, total = 1 }
 		info = { name = "Hogger", classification = "elite" }
 		ctx = { zone = "Elwynn Forest" }
@@ -595,6 +595,7 @@ describe("Toast", function()
 		it("titles it by role", function()
 			assert.equal("BOUNTY CLAIMED", ns.Toast.bountyTitle("claimer"))
 			assert.equal("YOUR BOUNTY CLAIMED", ns.Toast.bountyTitle("poster"))
+			assert.equal("MOST WANTED CLAIMED", ns.Toast.bountyTitle("witness"))
 		end)
 
 		it("names who posted it, or who claimed it", function()
@@ -604,6 +605,7 @@ describe("Toast", function()
 			assert.equal("2 bounties", T.bountySub("claimer", { one[1], own[1] }, "Me"))
 			local paid = { { target = "Stabby", poster = "Me", claimedBy = "Vex" } }
 			assert.equal("Claimed by Vex", T.bountySub("poster", paid, "Me"))
+			assert.equal("Claimed by Vex", T.bountySub("witness", paid, "Me"))
 			assert.equal("Claimed by Vex", T.bountySub("poster", paid, "Me", { isNew = true, total = 3 }))
 		end)
 

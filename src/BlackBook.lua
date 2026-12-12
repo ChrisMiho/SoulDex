@@ -5,6 +5,7 @@ ns.BlackBook = BlackBook
 
 BlackBook.EPOCH = 1767225600
 BlackBook.MAX_OPEN = 15
+BlackBook.MAX_AUTO = 200
 BlackBook.MAX_TROPHIES = 100
 BlackBook.REASON_MAX = 40
 BlackBook.NAME_MAX = 48
@@ -14,6 +15,7 @@ BlackBook.AHEAD = 600
 BlackBook.MAX_ID = 999999999
 BlackBook.MAX_SUGGESTIONS = 50
 BlackBook.OWN = 3
+BlackBook.RACE_MAX = 32
 
 local TIMES = "\195\151"
 
@@ -38,13 +40,13 @@ end
 
 local cleanName = BlackBook.cleanName
 
-function BlackBook.cleanReason(text)
+local function cleanText(text, max)
 	if type(text) ~= "string" then
 		return nil
 	end
 	text = text:gsub("[\t\n\r]", " "):gsub("[%z\1-\31\127|{}]", ""):gsub(" +", " "):match("^ *(.-) *$")
-	if #text > BlackBook.REASON_MAX then
-		local cut = BlackBook.REASON_MAX
+	if #text > max then
+		local cut = max
 		while cut > 0 and text:byte(cut + 1) >= 128 and text:byte(cut + 1) < 192 do
 			cut = cut - 1
 		end
@@ -54,6 +56,10 @@ function BlackBook.cleanReason(text)
 		return nil
 	end
 	return text
+end
+
+function BlackBook.cleanReason(text)
+	return cleanText(text, BlackBook.REASON_MAX)
 end
 
 local function stamp(v)
@@ -68,6 +74,41 @@ local function validClass(v)
 	return type(v) == "string" and v:match("^%u+$") ~= nil and v or nil
 end
 
+local function validRace(v)
+	if type(v) ~= "string" or #v > BlackBook.RACE_MAX then
+		return nil
+	end
+	if v:match("^[%a\128-\255 ]+$") and not v:match("^ ") and not v:match(" $") and not v:match("  ") then
+		return v
+	end
+	return nil
+end
+
+local DETAILS = { "class", "level", "race", "guild", "kills", "last", "auto" }
+
+function BlackBook.cleanDetails(t)
+	local out = {}
+	if type(t) ~= "table" then
+		return out
+	end
+	out.class = validClass(t.class)
+	local level = t.level
+	if type(level) == "number" and level >= 1 and level <= 255 and level == math.floor(level) then
+		out.level = level
+	end
+	out.race = validRace(t.race)
+	out.guild = cleanText(t.guild, BlackBook.NAME_MAX)
+	local kills = t.kills
+	if type(kills) == "number" and kills >= 1 and kills < math.huge and kills == math.floor(kills) then
+		out.kills = kills
+	end
+	out.last = stamp(t.last)
+	if t.auto == true then
+		out.auto = true
+	end
+	return out
+end
+
 local function cleanRow(row, poster)
 	if type(row) ~= "table" or not validId(row.id) then
 		return nil
@@ -79,8 +120,11 @@ local function cleanRow(row, poster)
 	end
 	local out = {
 		id = row.id, target = target, poster = poster, posted = posted,
-		reason = BlackBook.cleanReason(row.reason), class = validClass(row.class),
+		reason = BlackBook.cleanReason(row.reason),
 	}
+	for field, value in pairs(BlackBook.cleanDetails(row)) do
+		out[field] = value
+	end
 	if row.claimedBy ~= nil or row.claimedAt ~= nil then
 		local by, at = cleanName(row.claimedBy), stamp(row.claimedAt)
 		if not (by and at and at > posted) then
@@ -94,7 +138,10 @@ local function cleanRow(row, poster)
 	return out
 end
 
-local FIELDS = { "id", "target", "poster", "posted", "reason", "class", "claimedBy", "claimedAt", "told" }
+local FIELDS = {
+	"id", "target", "poster", "posted", "reason", "class", "level", "race", "guild", "kills", "last", "auto",
+	"claimedBy", "claimedAt", "told",
+}
 
 function BlackBook.normalise(book)
 	if type(book) ~= "table" then
@@ -174,17 +221,67 @@ function BlackBook.openFor(book, target)
 	end)
 end
 
-function BlackBook.openCount(book, poster)
+function BlackBook.hasOpen(book, target)
+	for _, b in pairs(book.list) do
+		if b.claimedBy == nil and b.target == target then
+			return true
+		end
+	end
+	return false
+end
+
+local function countOpen(book, poster, auto)
 	local n = 0
 	for _, b in pairs(book.list) do
-		if b.poster == poster and b.claimedBy == nil then
+		if b.poster == poster and b.claimedBy == nil and (b.auto == true) == auto then
 			n = n + 1
 		end
 	end
 	return n
 end
 
-function BlackBook.post(book, me, target, now, reason, class)
+function BlackBook.openCount(book, poster)
+	return countOpen(book, poster, false)
+end
+
+function BlackBook.autoCount(book, poster)
+	return countOpen(book, poster, true)
+end
+
+local function ownOpen(book, me, target)
+	local found, last = nil, 0
+	for _, b in pairs(book.list) do
+		if b.poster == me then
+			if b.claimedBy == nil and b.target == target and (not found or b.id < found.id) then
+				found = b
+			end
+			last = math.max(last, b.id)
+		end
+	end
+	return found, last
+end
+
+local function nextId(now, last)
+	local id = math.max(1, math.floor(now) - BlackBook.EPOCH, last + 1)
+	if id > BlackBook.MAX_ID then
+		return nil
+	end
+	return id
+end
+
+local function newRow(book, me, target, id, now, reason, details)
+	local bounty = {
+		id = id, target = target, poster = me, posted = now,
+		reason = BlackBook.cleanReason(reason),
+	}
+	for field, value in pairs(BlackBook.cleanDetails(details)) do
+		bounty[field] = value
+	end
+	book.list[BlackBook.key(me, id)] = bounty
+	return bounty
+end
+
+function BlackBook.post(book, me, target, now, reason, details)
 	me, target = cleanName(me), cleanName(target)
 	if not (me and target and stamp(now)) then
 		return nil, "name"
@@ -192,28 +289,157 @@ function BlackBook.post(book, me, target, now, reason, class)
 	if target == me then
 		return nil, "self"
 	end
-	local last = 0
-	for _, b in pairs(book.list) do
-		if b.poster == me then
-			if b.claimedBy == nil and b.target == target then
-				return nil, "duplicate"
-			end
-			last = math.max(last, b.id)
-		end
+	local found, last = ownOpen(book, me, target)
+	if found then
+		return nil, "duplicate"
 	end
 	if BlackBook.openCount(book, me) >= BlackBook.MAX_OPEN then
 		return nil, "limit"
 	end
-	local id = math.max(1, math.floor(now) - BlackBook.EPOCH, last + 1)
-	if id > BlackBook.MAX_ID then
+	local id = nextId(now, last)
+	if not id then
 		return nil, "limit"
 	end
-	local bounty = {
-		id = id, target = target, poster = me, posted = now,
-		reason = BlackBook.cleanReason(reason), class = validClass(class),
-	}
-	book.list[BlackBook.key(me, id)] = bounty
-	return bounty
+	local d = BlackBook.cleanDetails(details)
+	d.auto = nil
+	return newRow(book, me, target, id, now, reason, d)
+end
+
+function BlackBook.wanted(book)
+	local byTarget = {}
+	for _, b in pairs(book.list) do
+		if b.claimedBy == nil and type(b.kills) == "number" and b.kills >= 1 then
+			local t = byTarget[b.target]
+			if not t then
+				t = {}
+				byTarget[b.target] = t
+			end
+			t[b.poster] = math.max(t[b.poster] or 0, b.kills)
+		end
+	end
+	local out = {}
+	for target, posters in pairs(byTarget) do
+		local n, kills = 0, 0
+		for _, k in pairs(posters) do
+			n, kills = n + 1, kills + k
+		end
+		out[target] = { posters = n, kills = kills }
+	end
+	return out
+end
+
+function BlackBook.isMostWanted(posters)
+	return type(posters) == "number" and posters >= 2
+end
+
+function BlackBook.isWanted(book, target)
+	local first, posters = nil, 0
+	for _, b in pairs(book.list) do
+		if b.claimedBy == nil and b.target == target and type(b.kills) == "number" and b.kills >= 1 then
+			if first == nil then
+				first, posters = b.poster, 1
+			elseif b.poster ~= first then
+				posters = 2
+				break
+			end
+		end
+	end
+	return BlackBook.isMostWanted(posters)
+end
+
+local function droppable(book, me)
+	local wanted = BlackBook.wanted(book)
+	local pick
+	for _, b in pairs(book.list) do
+		local w = wanted[b.target]
+		if b.poster == me and b.claimedBy == nil and b.auto == true and not (w and BlackBook.isMostWanted(w.posters)) then
+			local kills, last = b.kills or 0, b.last or b.posted
+			if not pick then
+				pick = b
+			else
+				local pk, pl = pick.kills or 0, pick.last or pick.posted
+				if kills < pk or (kills == pk and (last < pl or (last == pl and b.id < pick.id))) then
+					pick = b
+				end
+			end
+		end
+	end
+	return pick
+end
+
+function BlackBook.killed(book, me, target, now, details)
+	me, target = cleanName(me), cleanName(target)
+	if not (me and target and stamp(now)) or target == me then
+		return nil, "name"
+	end
+	local found, last = ownOpen(book, me, target)
+	if found then
+		found.kills = (found.kills or 0) + 1
+		found.last = now
+		return found, "bumped"
+	end
+	local id = nextId(now, last)
+	if not id then
+		return nil, "full"
+	end
+	local dropped
+	if BlackBook.autoCount(book, me) >= BlackBook.MAX_AUTO then
+		dropped = droppable(book, me)
+		if not dropped then
+			return nil, "full"
+		end
+		book.list[BlackBook.key(me, dropped.id)] = nil
+	end
+	local d = BlackBook.cleanDetails(details)
+	d.auto, d.kills, d.last = true, math.max(1, d.kills or 0), now
+	return newRow(book, me, target, id, now, nil, d), "added", dropped
+end
+
+function BlackBook.backfill(book, me, db, now)
+	me = cleanName(me)
+	if not (me and stamp(now) and type(db) == "table") then
+		return 0
+	end
+	local rows = BlackBook.openRows(book, me)
+	if #rows == 0 then
+		return 0
+	end
+	local tally = BlackBook.tally(db)
+	local updated = 0
+	for _, b in ipairs(rows) do
+		local t = tally[b.target]
+		if t then
+			local kills = math.max(b.kills or 0, t.n)
+			local latest = (b.last and t.last) and math.max(b.last, t.last) or b.last or t.last
+			if kills ~= b.kills or latest ~= b.last then
+				b.kills, b.last = kills, latest
+				updated = updated + 1
+			end
+		end
+	end
+	return updated
+end
+
+local FILLABLE = { "class", "level", "race", "guild" }
+
+function BlackBook.fill(book, me, target, details)
+	me, target = cleanName(me), cleanName(target)
+	if not (me and target) then
+		return nil
+	end
+	local found = ownOpen(book, me, target)
+	if not found then
+		return nil
+	end
+	local clean = BlackBook.cleanDetails(details)
+	local changed = false
+	for _, field in ipairs(FILLABLE) do
+		if found[field] == nil and clean[field] ~= nil then
+			found[field] = clean[field]
+			changed = true
+		end
+	end
+	return changed and found or nil
 end
 
 function BlackBook.withdraw(book, me, key)
@@ -222,6 +448,19 @@ function BlackBook.withdraw(book, me, key)
 		return nil
 	end
 	book.list[key] = nil
+	return b
+end
+
+function BlackBook.setReason(book, me, key, reason)
+	local b = book.list[key]
+	if not b or b.poster ~= me or b.claimedBy ~= nil then
+		return nil
+	end
+	reason = BlackBook.cleanReason(reason)
+	if reason == b.reason then
+		return nil
+	end
+	b.reason = reason
 	return b
 end
 
@@ -264,7 +503,10 @@ function BlackBook.applyClaim(book, claim, allowNew)
 		if not allowNew then
 			return nil
 		end
-		c.told, c.class = nil, nil
+		c.told = nil
+		for _, field in ipairs(DETAILS) do
+			c[field] = nil
+		end
 		book.list[key] = c
 		return "claimed", c, false
 	end
@@ -287,13 +529,13 @@ function BlackBook.mergeBook(book, poster, rows, now)
 	if not poster or type(rows) ~= "table" then
 		return nil
 	end
-	local result = { added = {}, claimed = {}, stale = {}, withdrawn = 0, ignored = 0, replaced = 0 }
+	local result = { added = {}, claimed = {}, stale = {}, withdrawn = 0, ignored = 0, replaced = 0, updated = 0 }
 	local clean, seen = {}, {}
 	for _, row in ipairs(rows) do
 		local c = cleanRow(row, poster)
 		if c and not seen[c.id] then
 			seen[c.id] = true
-			c.told, c.class = nil, nil
+			c.told = nil
 			if BlackBook.ahead(c, now) then
 				result.ignored = result.ignored + 1
 			else
@@ -320,10 +562,13 @@ function BlackBook.mergeBook(book, poster, rows, now)
 	for i = BlackBook.MAX_TROPHIES + 1, #trophies do
 		late[trophies[i]] = true
 	end
-	local listed, open = {}, 0
+	local listed, open, auto = {}, 0, 0
 	for _, c in ipairs(clean) do
 		local accepted = not late[c]
-		if c.claimedBy == nil then
+		if c.claimedBy == nil and c.auto then
+			auto = auto + 1
+			accepted = auto <= BlackBook.MAX_AUTO
+		elseif c.claimedBy == nil then
 			open = open + 1
 			accepted = open <= BlackBook.MAX_OPEN
 		end
@@ -347,6 +592,17 @@ function BlackBook.mergeBook(book, poster, rows, now)
 		if listed[c.id] == c then
 			local key = BlackBook.key(poster, c.id)
 			local b = book.list[key]
+			if b and b.claimedBy == nil and b.target == c.target and b.posted == c.posted then
+				local changed = b.reason ~= c.reason
+				b.reason = c.reason
+				for _, field in ipairs(DETAILS) do
+					changed = changed or b[field] ~= c[field]
+					b[field] = c[field]
+				end
+				if changed then
+					result.updated = result.updated + 1
+				end
+			end
 			if not b then
 				book.list[key] = c
 				if c.claimedBy then
@@ -380,6 +636,58 @@ function BlackBook.mergeBook(book, poster, rows, now)
 		end
 	end
 	return result
+end
+
+function BlackBook.openRows(book, poster)
+	return sorted(book, function(b)
+		return b.poster == poster and b.claimedBy == nil
+	end, function(a, b)
+		return a.id < b.id
+	end)
+end
+
+function BlackBook.mergeRow(book, poster, row, now)
+	poster = cleanName(poster)
+	local c = poster and cleanRow(row, poster)
+	if not c or c.claimedBy ~= nil or BlackBook.ahead(c, now) then
+		return nil
+	end
+	c.told = nil
+	local key = BlackBook.key(poster, c.id)
+	local b = book.list[key]
+	if b and b.target == c.target and b.posted == c.posted then
+		if b.claimedBy ~= nil then
+			return "stale", b
+		end
+		local changed = b.reason ~= c.reason
+		b.reason = c.reason
+		for _, field in ipairs(DETAILS) do
+			changed = changed or b[field] ~= c[field]
+			b[field] = c[field]
+		end
+		return changed and "updated" or "same", b
+	end
+	local auto = c.auto == true
+	local open = countOpen(book, poster, auto)
+	if b and b.claimedBy == nil and (b.auto == true) == auto then
+		open = open - 1
+	end
+	if open >= (auto and BlackBook.MAX_AUTO or BlackBook.MAX_OPEN) then
+		return nil
+	end
+	book.list[key] = c
+	return "added", c
+end
+
+function BlackBook.removeRow(book, poster, id)
+	poster = cleanName(poster)
+	local key = poster and validId(id) and BlackBook.key(poster, id)
+	local b = key and book.list[key]
+	if not b or b.claimedBy ~= nil then
+		return nil
+	end
+	book.list[key] = nil
+	return b
 end
 
 function BlackBook.ownRows(book, me, now)
@@ -422,20 +730,61 @@ function BlackBook.dropStrangers(book, me, friends)
 	return #gone
 end
 
-function BlackBook.dexEntry(db, target)
-	local best
+function BlackBook.dexEntries(db)
+	local out = {}
 	for _, entry in pairs(type(db) == "table" and type(db.players) == "table" and db.players or {}) do
-		if type(entry) == "table" and cleanName(entry.name) == target then
+		local name = type(entry) == "table" and cleanName(entry.name)
+		if name then
+			local best = out[name]
 			if not best or (tonumber(entry.count) or 0) > (tonumber(best.count) or 0) then
-				best = entry
+				out[name] = entry
 			end
 		end
 	end
-	return best
+	return out
+end
+
+function BlackBook.dexEntry(db, target)
+	return BlackBook.dexEntries(db)[target]
 end
 
 local function losses(v)
 	return type(v) == "number" and v >= 1 and v < math.huge and math.floor(v) or nil
+end
+
+function BlackBook.tally(db)
+	local out = {}
+	local function add(t, field, whenField)
+		for _, entry in pairs(type(t) == "table" and t or {}) do
+			local count = type(entry) == "table" and losses(entry[field])
+			local name = count and cleanName(entry.name)
+			if name then
+				local have = out[name]
+				if not have then
+					have = { n = 0 }
+					out[name] = have
+				end
+				have.n = have.n + count
+				local when = stamp(entry[whenField])
+				if when and (not have.last or when > have.last) then
+					have.last = when
+				end
+			end
+		end
+	end
+	if type(db) == "table" then
+		add(db.players, "deaths", "died")
+		add(db.killers, "count", "last")
+	end
+	return out
+end
+
+function BlackBook.killsOn(db, target)
+	local t = BlackBook.tally(db)[target]
+	if not t then
+		return 0, nil
+	end
+	return t.n, t.last
 end
 
 function BlackBook.beaten(db)

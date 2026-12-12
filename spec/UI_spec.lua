@@ -588,6 +588,151 @@ describe("UI", function()
 		assert.is_false(all.shown)
 	end)
 
+	it("the Friends tab has a Bounties view; the Me tab never shows or saves it", function()
+		_G.UnitName = function() return "Fel" end
+		_G.time = function() return 5000 end
+		_G.LibStub = nil
+		_G.StaticPopupDialogs = {}
+		_G.StaticPopup_Show = function() end
+		_G.IsInGuild = function() return false end
+		for _, file in ipairs({ "Comm", "Friends", "Shards", "Capture", "Net", "BlackBook", "BookView", "UIBook" }) do
+			LoadAddonFile("src/" .. file .. ".lua", ns)
+		end
+		local db = loadDb()
+		db.friends.Ann = { added = true, seen = 4990, summary = { score = 9999, mobs = 0, players = 5, raids = 0 } }
+		local B = ns.BlackBook
+		db.blackBook = B.normalise(nil)
+		for _, name in ipairs({ "One", "Two", "Three" }) do
+			B.post(db.blackBook, "Bob", name, 100)
+		end
+		B.claim(db.blackBook, "One", "Zed", 200)
+		B.claim(db.blackBook, "Two", "Zed", 86400 * 3)
+		B.claim(db.blackBook, "Three", "Fel", 300)
+		ns.UI.toggle()
+		ns.UI.selectTab("Friends")
+		local function labelled(text, viewOnly)
+			return find("Button", function(f)
+				local label = rawget(f, "label")
+				return (not viewOnly or rawget(f, "view")) and label and label.text == text
+			end)
+		end
+		local function rowWith(text)
+			return find("Button", function(f)
+				local left = rawget(f, "left")
+				return f.shown and left and left.text == text
+			end)
+		end
+		local bounties = labelled("Bounties", true)
+		local cleanUp = labelled("Clean up")
+		local addBox = find("EditBox", function(f) return f.parent == cleanUp.parent end)
+		local hunterList = find("ScrollFrame", function(f) return f.parent == cleanUp.parent end)
+		local top = find("Frame", function(f) return rawget(f, "status") ~= nil end)
+		local info = find("ScrollFrame", function(f) return f.parent == top.parent end)
+		assert.equal(ns.UI.FRIENDS_H - 20, hunterList.h)
+		assert.equal("bounties", bounties.view)
+		assert.is_true(bounties.shown)
+		assert.is_true(labelled("Leaderboard").shown and labelled("Black Book").shown)
+		assert.is_falsy(bounties.on)
+		assert.is_truthy(rowWith("1. Ann"))
+		assert.is_true(cleanUp.shown and addBox.shown)
+
+		bounties.scripts.OnClick(bounties)
+		assert.equal("bounties", db.window.friendsView)
+		assert.equal("bounties", ns.UI.friendsView())
+		assert.is_nil(db.window.meView)
+		assert.is_true(bounties.on)
+		assert.is_falsy((rowWith("1. Ann")))
+		assert.equal("3 claimed", rowWith("BOUNTY HUNTERS").right.text)
+		assert.equal("\195\1512", rowWith("1. Zed").right.text)
+		assert.equal("\195\1511", rowWith("2. Fel (you)").right.text)
+		assert.is_truthy(rowWith("Pick a warlock to see the souls they took."))
+		assert.is_falsy((rowWith("SOULS TAKEN")))
+		assert.is_false(labelled("Browse dex").shown)
+		assert.is_false(cleanUp.shown)
+		assert.is_false(addBox.shown)
+		assert.equal(ns.UI.FRIENDS_H, hunterList.h)
+		assert.is_false(top.shown)
+
+		local zed = rowWith("1. Zed")
+		zed.scripts.OnClick(zed)
+		assert.is_truthy(rowWith("2 bounties claimed"))
+		assert.equal("click one for its story", rowWith("SOULS TAKEN").right.text)
+		assert.equal(ns.UIFormat.dateText(86400 * 3), rowWith("Two").right.text)
+		assert.is_truthy(rowWith("One"))
+		local back = find("Button", function(f)
+			local label = rawget(f, "label")
+			return label and label.text == "\194\171 Zed"
+		end)
+		assert.is_true(back == nil or not back.shown)
+
+		local two = rowWith("Two")
+		two.scripts.OnClick(two)
+		assert.is_falsy((rowWith("SOULS TAKEN")))
+		assert.is_truthy(rowWith("CLAIMED BY"))
+		assert.equal(ns.UIFormat.dateText(86400 * 3), rowWith("Zed").right.text)
+		assert.is_truthy(rowWith("WAS WANTED BY"))
+		assert.is_truthy(rowWith("Bob \194\183 " .. ns.UIFormat.dateText(100)))
+		assert.is_true(top.shown)
+		assert.equal("claimed", top.status.text)
+		assert.same({ "TOPLEFT", 0, -20 }, info.point)
+		assert.is_nil(find("Button", function(f)
+			local left, right = rawget(f, "left"), rawget(f, "right")
+			return f.shown and left and left.text == "" and right and right.text == "claimed"
+		end))
+		back = find("Button", function(f)
+			local label = rawget(f, "label")
+			return label and label.text == "\194\171 Zed"
+		end)
+		assert.is_true(back.shown)
+		local reads, entries = 0, B.dexEntries
+		B.dexEntries = function(...) reads = reads + 1 return entries(...) end
+		ns.UI.refresh()
+		B.dexEntries = entries
+		assert.equal(1, reads)
+		back.scripts.OnClick(back)
+		assert.is_false(top.shown)
+		assert.same({ "TOPLEFT", 0, 0 }, info.point)
+		assert.is_truthy(rowWith("SOULS TAKEN"))
+		assert.is_truthy(rowWith("Two"))
+
+		local fel = rowWith("2. Fel (you)")
+		fel.scripts.OnClick(fel)
+		assert.is_truthy(rowWith("Three"))
+		assert.is_falsy((rowWith("Two")))
+		local crosses = 0
+		fel.scripts.OnEnter(fel)
+		for _, f in ipairs(created) do
+			local label = rawget(f, "label")
+			if label and label.text == "\195\151" and f.shown and f.parent == fel then
+				crosses = crosses + 1
+			end
+		end
+		assert.equal(0, crosses)
+
+		ns.UI.selectTab("Me")
+		assert.is_false(bounties.shown)
+		assert.equal("all", ns.UI.meView())
+		ns.UI.setMeView("bounties")
+		assert.equal("all", db.window.meView)
+		ns.UI.selectTab("Friends")
+		assert.is_true(bounties.on)
+
+		db.blackBook = B.normalise(nil)
+		ns.UI.refresh()
+		assert.equal("0 claimed", rowWith("BOUNTY HUNTERS").right.text)
+		assert.is_truthy(rowWith("No bounty claimed yet. The first name crossed out could be yours."))
+		assert.is_truthy(rowWith("A warlock appears here after taking the soul of a player in the Black Book."))
+		assert.is_truthy(rowWith("Nothing to show until a bounty is claimed."))
+
+		local all = labelled("All", true)
+		all.scripts.OnClick(all)
+		assert.equal("all", db.window.friendsView)
+		assert.is_truthy(rowWith("1. Ann"))
+		assert.is_true(labelled("Browse dex").shown)
+		assert.is_true(cleanUp.shown and addBox.shown)
+		assert.equal(ns.UI.FRIENDS_H - 20, hunterList.h)
+	end)
+
 	it("saves option switches as they are clicked", function()
 		local db = loadDb()
 		ns.Options.toggle()
@@ -889,6 +1034,7 @@ describe("UI", function()
 
 	it("the Arrival arrows step, save, wrap and play a silent sample", function()
 		local db = loadDb()
+		db.settings.arrival = "plain"
 		local shows, sounds = 0, 0
 		local playSound = _G.PlaySound
 		_G.PlaySound = function() sounds = sounds + 1 end
@@ -907,6 +1053,7 @@ describe("UI", function()
 
 	it("Drifting motes saves and plays a silent sample", function()
 		local db = loadDb()
+		db.settings.motes = false
 		local shows = 0
 		ns.Toast = { show = function() shows = shows + 1 end, rescale = function() end }
 		ns.Options.toggle()

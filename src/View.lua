@@ -578,15 +578,24 @@ end
 local RARITY_ORDER = { elite = 1, rare = 2, rareelite = 2, worldboss = 3 }
 
 View.ME_VIEWS = { "all", "mobs", "pvp" }
-View.ME_LABELS = { all = "All", mobs = "Mobs", pvp = "PvP" }
+View.FRIENDS_VIEWS = { "all", "mobs", "pvp", "bounties" }
+View.VIEW_LABELS = { all = "All", mobs = "Mobs", pvp = "PvP", bounties = "Bounties" }
 
-function View.meView(value)
-	for _, id in ipairs(View.ME_VIEWS) do
+local function viewIn(views, value)
+	for _, id in ipairs(views) do
 		if id == value then
 			return id
 		end
 	end
 	return "all"
+end
+
+function View.meView(value)
+	return viewIn(View.ME_VIEWS, value)
+end
+
+function View.friendsView(value)
+	return viewIn(View.FRIENDS_VIEWS, value)
 end
 
 local function bottomOf(counts)

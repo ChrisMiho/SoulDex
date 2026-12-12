@@ -143,15 +143,16 @@ These were the user's own calls. Change them only when the user asks:
   the pending fights for 24 hours and joins the entry if their soul is claimed in that
   time. A pet's or a friend's killing blow is not yours and counts nothing.
 - **Who killed you:** when you die, SoulDex reads the game's own death recap. If its
-  killing blow came from an enemy player SoulDex has read this session, that player
-  killed you. For a claimed player the death is counted on their entry ("Killed you").
-  Anyone else is remembered by name (the 50 most recent, for 30 days) only so the Black
-  Book can suggest them; when their soul is claimed the count moves onto the new entry.
-  Nobody enters the dex from a death alone. A killer SoulDex had not read yet is still
-  counted if it reads them within ten minutes of the death (you target or hover them, or
-  their nameplate shows). A death to a creature, a fall, or anything the recap does not
-  pin on a player names nobody, as does any doubt: a recap that could belong to an
-  earlier death, or one the game hides.
+  killing blow came from an enemy player SoulDex has read this session, that player killed
+  you. For a claimed player the death is counted on their entry ("Killed you"). Anyone
+  else is remembered by name (the 50 most recent, for 30 days) for the Black Book; when
+  their soul is claimed the count moves onto the new entry. A killer named for a death in
+  the open world also goes into your Black Book by itself (see "Black Book"). Nobody
+  enters the dex from a death alone. A killer SoulDex had not read yet is still counted if
+  it reads them within ten minutes of the death (you target or hover them, or their
+  nameplate shows). A death to a creature, a fall, or anything the recap does not pin on a
+  player names nobody, as does any doubt: a recap that could belong to an earlier death,
+  or one the game hides.
 - **"Killed you" and "lost" are two figures, never added together.** "Lost" (on the
   Fights line) is a death while you fought only that player; "Killed you" is a death the
   recap pinned on them. One death can raise both. Where SoulDex needs a single number
@@ -320,11 +321,27 @@ Groups start closed each session.
 - **Leaderboard / Black Book** (saved): two buttons at the right of the toolbar choose
   what the Friends tab shows. Leaderboard is described here; the Black Book has its own
   section below.
-- **Views** (saved, apart from the Me tab's): **All**, **Mobs**, **PvP**, as buttons in
-  the toolbar where the Me tab has its own. All ranks by score, Mobs by unique mobs, PvP
-  by unique players claimed. Each row shows the number its view ranks by. Equal numbers
-  go in name order, and someone with 0 is listed after everyone with more. The Me
-  tile Among friends always ranks by score.
+- **Views** (saved, apart from the Me tab's): **All**, **Mobs**, **PvP**, **Bounties**,
+  as buttons in the toolbar where the Me tab has its own (the Me tab has no Bounties).
+  All ranks by score, Mobs by unique mobs, PvP by unique players claimed. Each row shows
+  the number its view ranks by. Equal numbers go in name order, and someone with 0 is
+  listed after everyone with more. The Me tile Among friends always ranks by score.
+- **Bounties** is where everyone's claims live. Under the header BOUNTY HUNTERS ("N
+  claimed": every trophy your copy holds) it ranks every warlock who has claimed a
+  bounty in your Black Book, most bounties first (the latest claim first on a tie), as
+  "1. <name>" with "×3", your own row "(you)" as on the other views. It counts the
+  trophies your copy holds (the 100 newest), so it is a recent ranking and two warlocks'
+  lists can differ slightly. Nothing is selected at first: the right side says "Pick a
+  warlock to see the souls they took." Click a warlock: their name, "N bounties
+  claimed" ("1 bounty claimed"), then SOULS TAKEN ("click one for its story"): one row
+  per soul they took, newest first, the name in class colour when known and the date (a
+  soul claimed for several warlocks is one row). Click a soul: its story (see "The
+  story of a claim" under Black Book), with a **« <warlock>** button at the top left
+  that goes back to that warlock's souls. No Browse dex, no remove ×, no add box and no
+  **Clean up** here. With no trophies the left side reads "No bounty claimed yet. The
+  first name crossed out could be yours." and "A warlock appears here after taking the
+  soul of a player in the Black Book.", and the right side "Nothing to show until a
+  bounty is claimed."
 - Left: a leaderboard of SoulDex warlocks in your party, raid and guild, plus
   anyone added by name (an add box, `/souldex add <name>`; two-part names work). You
   appear in your ranked place, "(you)", once anyone else with a score is listed. Hover a
@@ -377,7 +394,11 @@ A bounty board shared between the SoulDex warlocks who already see each other on
 Friends: guild, party or raid, and anyone added by name (each side sees the other's
 bounties once it has added them or shares a guild or group). It is the **Black Book**
 view of the Friends tab, chosen with the toolbar's **Black Book** button (**Leaderboard**
-goes back); `/souldex bounty` opens it. The title reads "SoulDex · Black Book". While
+goes back); `/souldex bounty` opens it on **Wanted**. The title reads "SoulDex · Black
+Book". It is for who is wanted, posting, and your own claims; everyone's claims are
+ranked on the leaderboard's **Bounties** view. Where the leaderboard has its view
+buttons, the Black Book has two (saved): **Wanted** and **My claims** ("My claims · N"
+once you have N claimed bounties to show there). While
 browsing a friend's dex it is still your own board. `/souldex bounty` ends a search,
 closes an open soul card and goes back to your own dex first, so the Black Book is
 never under a friend's name or behind a card.
@@ -386,10 +407,10 @@ never under a friend's name or behind a card.
   up to 40 characters. Names are kept without a realm, in one spelling ("stabby-Realm"
   is "Stabby").
 - **Posting.** Nothing is posted unless you click or type the command:
-  - type a name in the **Name...** box and press Enter or **Post**, or
-    `/souldex bounty <name>`;
-    A typed name posts at once, with no question;
-  - with the **Name...** box empty, **Post** takes your current target if it is an enemy
+  - type a name in the name box ("Name or target") and press Enter
+    or **Post**, or `/souldex bounty <name>`. A typed name posts at once, with no
+    question;
+  - with the name box empty, **Post** takes your current target if it is an enemy
     player whose name SoulDex can read (not in instances or battlegrounds, where names
     are hidden). It asks first: the box reads "Post <name>? Click again", and only a
     second click on **Post** with the same player still targeted posts. A different
@@ -399,8 +420,49 @@ never under a friend's name or behind a card.
   - click a row under **SUGGESTIONS**; the row then reads "Post a bounty on <name>?" and
     "click again", and only a second click on it posts. Any other click, a tab change or
     closing the window takes the question back.
-  - The **Reason...** box under the name box adds a reason to whichever of the three you
-    use. A suggestion posted with the box empty takes its own reason ("killed you ×3").
+  - The **Reason (optional)** box under the name box adds a reason to whichever of the
+    three you use. A suggestion from SoulDex's own records posted with the box empty has
+    no reason: its kill count shows beside your name instead. A suggestion from another
+    addon's list posted with the box empty takes that list's reason ("Spy: Kill on
+    Sight").
+- **Players who kill you go in by themselves.** When "Who killed you" names the player
+  who killed you, and you died in the open world (not in a dungeon, raid, battleground
+  or arena), your Black Book is updated:
+  - if you already have an open bounty on that player, posted by you or added by itself,
+    its kill count goes up by one;
+  - otherwise the player is added as an automatic bounty with the kill count SoulDex
+    holds for them (at least 1, this death included), and chat
+    says "Black Book: <name> killed you. Added." Friends see it like any of your
+    bounties, with no chat line.
+
+  A killer named only later (when SoulDex first reads their nameplate, mouse-over or
+  target after your death) counts by where you died: a battleground death named after
+  you leave adds nobody. An automatic bounty has no reason of its own: it reads "killed
+  you ×N" beside your name ("killed ×N" beside a friend's). You can give it a reason with
+  **Edit reason**, or withdraw it; it comes back if that player kills you again. The first time you load
+  this version, your own open bounties get the kill counts SoulDex already holds for
+  those players (deaths the death recap named, not fights you lost); this prints nothing
+  and adds nobody. Players SoulDex remembers as your killers from before stay
+  suggestions, because it cannot tell where those deaths happened. The switch **Add
+  players who kill me to the Black Book** (on by default) turns automatic bounties off:
+  deaths then only make suggestions. A player of your own faction who kills you while
+  hostile to you (in a free-for-all area, or under mind control) is listed like any
+  other killer, and never triggers the nearby alert.
+- **Most Wanted.** A player is Most Wanted when open bounties from two or more warlocks
+  each count at least one kill by that player. Every copy works it out from the bounties
+  it holds. A Most Wanted player is marked "Most Wanted" in the list, at the top of the
+  right side and in the unit tooltip.
+- **Nearby alert.** When SoulDex reads a player of the enemy faction whose name has an
+  open bounty (as your target, under your mouse or as a nameplate that appears), outside
+  any instance, it prints one chat line and plays one short sound: "Black Book: <name> is
+  near." and why, such as "Killed 3 warlocks ×7." (Most Wanted), "Killed you ×2.", "Killed
+  <poster> ×2." or "Wanted by <poster>." ("Your bounty." for your own bounty alone). It
+  does this at most once per name every 5 minutes, and never for a player of your own
+  faction (a duel partner, say). The sound follows **New-soul sound**. The switch **Black
+  Book alert when a listed player is near** (on by default) turns the chat line and sound
+  off. Whatever that switch says, reading the player also fills in what your own open
+  bounty on them lacks (class, level, race, guild), and the change goes to your friends
+  like any change to a bounty, tried at most once per bounty every 5 minutes.
 - **Suggestions** come first from SoulDex itself: players who killed you (see "Who
   killed you") or beat you in a fight SoulDex keeps, each with "killed you ×N", newest
   first. After them come names from other addons' enemy lists, when those addons are
@@ -417,46 +479,97 @@ never under a friend's name or behind a card.
   A name with an open bounty, by anyone, is not suggested, nor are you. At most 50 are
   listed; the list scrolls. A reason too long for its row ends in "…"; the bounty gets
   the whole reason.
-- **Limits.** At most 15 open bounties of your own, shown as "N / 15" on the OPEN header;
-  a 16th says "Your Black Book is full: 15 open bounties. Withdraw one first.". One open
-  bounty of yours per name ("You already have a bounty on <name>."); not yourself ("You
-  can't put a bounty on yourself."); a name with digits or symbols is refused ("That
-  isn't a character name."). Two warlocks may each have a bounty on the same name.
-- **Withdrawing.** Only the poster can: select your own open bounty and press
-  **Withdraw**. It disappears for everyone.
+- **Limits.** At most 15 open bounties you posted yourself, shown at the bottom of the
+  left side in both views as "Posted by you" with "3 of 15"; a 16th says "Your Black
+  Book is full: 15 open bounties. Withdraw one first.". Automatic bounties have their own
+  limit of 200, shown under it as "Added automatically" with "41 of 200". When it is full, a new killer takes the place of the automatic bounty with the
+  fewest kills (the oldest last kill among ties); a Most Wanted player's bounty is never
+  the one dropped. If every automatic bounty is Most Wanted, the new killer is not added
+  and stays a suggestion. One open bounty of yours per name ("You already have a bounty on
+  <name>."); not yourself ("You can't put a bounty on yourself."); a name with digits or
+  symbols is refused ("That isn't a character name."). Two warlocks may each have a bounty
+  on the same name.
+- **Withdrawing.** Only the poster can: select a name you have an open bounty on and
+  press **Withdraw**. Your bounty disappears for everyone; other warlocks' bounties on
+  that name stay, and the name stays selected while any is open.
+- **Changing the reason.** Only the poster, and only while the bounty is open: select
+  the name and press **Edit reason**. The two buttons give way to a box holding your
+  reason as it is shown (empty when none shows), with the keyboard on it (40 characters at most), and **Save**. Enter
+  or **Save** stores it (an empty box removes the reason); friends see it at once.
+  Escape, **« Back**, selecting another row, changing view or tab, or closing the window
+  leaves the reason as it was.
+- **Reasons that repeat the kill count.** A reason that begins "killed you ×<number>"
+  (older bounties posted from a suggestion stored their kill count that way) shows only
+  what follows it, after a "-", "–", ":" or ",", and no reason line at all when nothing
+  follows. The saved reason is not changed.
 - **Claiming.** A bounty is claimed when a warlock's dex records a claim of that player
   (a Soul Shard from them), at a time after the bounty was posted. Any friend can claim
   it, the poster too. One soul claims every open bounty on that name, whoever posted
   them. A kill without a shard claims nothing.
 - **After a claim** the warlock who took the soul gets the bounty popup "BOUNTY CLAIMED"
-  and the poster gets "YOUR BOUNTY CLAIMED" (see "Popups and sounds"); everyone else
-  gets the chat line only. The bounty moves to **CLAIMED** as a trophy with who took the
-  soul and when. The 100 newest trophies are kept; when older ones go, other people's go
+  and the poster gets "YOUR BOUNTY CLAIMED" (see "Popups and sounds"). When the
+  claimed player was Most Wanted, every other warlock who hears of it gets "MOST WANTED
+  CLAIMED" too, when the claim is under 10 minutes old (an older one, learned after
+  logging in, gets the chat line only); for any other claim everyone else gets the chat
+  line only. A soul never gives one warlock two popups: a poster whose own bounty was
+  claimed sees only "YOUR BOUNTY CLAIMED". If their own bounty's claim arrives after a
+  "MOST WANTED CLAIMED" popup for the same soul, "YOUR BOUNTY CLAIMED" replaces it, with
+  no second sound. The bounty leaves the Wanted list and becomes a trophy with who took
+  the soul and when: under **My claims** for its poster and for the warlock who claimed
+  it, and on the leaderboard's **Bounties** view for everyone. The 100 newest trophies are kept; when older ones go, other people's go
   before the ones you claimed. The same name can be posted again as a new bounty.
-- **Left list:** a header OPEN with your own open count ("3 / 15"), then every open
-  bounty, newest first: the name (in class colour when your dex knows the class, or the
-  bounty was posted from a target or a suggestion) and the poster, or "yours" on your
-  own. Then a header CLAIMED with the number of trophies, and the trophies newest first
-  with the claimer ("you" for yours). With no bounties at all: "No names in the Black
-  Book yet. Someone out there has it coming."; with only trophies: "No open bounties."
-- **Right side, nothing selected:** the list BOUNTY HUNTERS: every warlock who has
-  claimed a bounty in your book, most bounties first (the latest claim first on a tie),
-  as "1. <name>" with "×3" on the right, your own row as "you". With no trophies yet:
-  "No bounty claimed yet. The first name crossed out could be yours." and "Name an
-  enemy. Whoever takes their soul with a Soul Shard claims the bounty." No bounty is
-  selected until you click one; clicking the selected bounty again goes back to the
-  hunters.
-- **Right side, a bounty selected:** in place of the hunters: the name and "open" or "claimed"; "Lv 38 Orc
-  Rogue" and "<Guild>" when your own dex has that player; "Posted by <name> · <date>"
-  ("you" for your own); the reason; for a trophy "Claimed by <name> · <date>"; "In your
-  dex ×3", or "not yet". Under it **Withdraw** (your own open bounty only), then the
-  SUGGESTIONS list ("Nobody has killed you lately. As if mortals could." when empty).
+- **Wanted, left side:** the header WANTED with "N players" ("1 player"), then one row
+  per listed player, however many warlocks listed them: Most Wanted players first (more
+  warlocks killed, then more kills), then the rest by their newest bounty, newest first.
+  The name is in class colour when any of its bounties carries the class (one posted
+  from a target, a suggestion or a known player does, for everyone who sees it) or your
+  own dex knows it. On the right: "Most Wanted", else "yours" when one of the bounties
+  is yours, else the one poster, else "N warlocks". No trophies here. With no open
+  bounty: "No names in the Black Book yet. Someone out there has it coming." Under a
+  thin rule at the bottom, the two limit lines (see Limits).
+- **Selecting.** Click a name to show only that player on the right; click it again, or
+  **« Back** at the top left of the right side, to go back to posting. A name whose
+  last open bounty is claimed or withdrawn is no longer selected.
+- **Wanted, right side, nothing selected:** ADD A BOUNTY: the name box with **Post**
+  beside it, the **Reason (optional)** box under it, and "Whoever takes their soul with
+  a Soul Shard claims the bounty."; a rule, then SUGGESTIONS ("click twice to post")
+  and the suggestions ("Nobody has killed you lately. As if mortals could." when there
+  are none; the list scrolls). At the bottom: "Everyone's claims are ranked on
+  Leaderboard › Bounties."
+- **Wanted, right side, a player selected:** **« Back** with "open" or "Most Wanted" at
+  the right; the name, large, in class colour; "Level 58 Undead Rogue · <Guild>" from
+  what is known (the newest bounty that has each part, then your own dex), left out
+  when nothing is; for a Most Wanted player "Killed 3 warlocks, 7 times in all"
+  (warlocks it killed, kills in all); a rule, WANTED BY, then one line per warlock who
+  listed it, newest first: "You · <date>" or "<name> · <date>", with "killed you ×3"
+  on your own line or "killed ×2" on another's when that bounty counts kills, and that
+  warlock's reason under it; a rule, "In your dex ×3", or "not yet". At the bottom,
+  **Edit reason** and **Withdraw** when you have an open bounty on that name. No
+  posting boxes and no suggestions here.
+- **My claims, left side:** BOUNTIES YOU POSTED ("N claimed"): your bounties that were
+  claimed, newest claim first, each the name (class colour when known) with who claimed
+  it ("you" when you claimed your own); a small gap, then BOUNTIES YOU CLAIMED (N):
+  souls you took for someone else's bounty, each the name with "for <poster>". A header
+  whose list is empty still shows ("0 claimed", "0"); with both empty, one line instead:
+  "None of your bounties has been claimed yet, and you have claimed none." The two limit
+  lines at the bottom as on Wanted. A long name on the right ends in "…".
+- **My claims, right side:** "Pick one to see its story." until you click a row, then
+  that soul's story; a second click on the row goes back. At the bottom: "Everyone's
+  claims are ranked on Leaderboard › Bounties."
+- **The story of a claim** (My claims, and a soul on the leaderboard's Bounties view): one
+  soul taken by one warlock at one time, with every bounty it claimed. The name, large,
+  in class colour, with "claimed"; the "Level … · <Guild>" line as above; a rule, CLAIMED
+  BY with the warlock ("You" for yourself) and the date; a rule, WAS WANTED BY with one
+  line per warlock whose bounty it claimed, as under WANTED BY; a rule, "In your dex".
 - **Chat lines** (your own chat frame, one per event):
-  - "Bounty posted: the soul of <name>." and "Bounty withdrawn: <name> walks free." for
-    your own.
+  - "Bounty posted: the soul of <name>." and "Bounty withdrawn: <name> walks free." and
+    "Bounty reason changed: <name>." for your own, and "Black Book: <name> killed you.
+    Added." when a killer is added by itself (a kill counted on a bounty already open
+    prints nothing).
   - "<Poster> wants the soul of <name>. It's in the Black Book." when a friend posts a
     bounty you had not seen that is under 10 minutes old (several at once: "<Poster>
-    added N names to the Black Book."). Older bounties arriving at login print nothing.
+    added N names to the Black Book."). Older bounties arriving at login print nothing,
+    nor do a friend's automatic bounties.
   - "Bounty claimed: you took the soul of <name>, wanted by <poster>." when you claim
     one ("wanted by A and B", "wanted by N warlocks", or "your own bounty").
   - "Bounty claimed: <claimer> took the soul of <name>." when a friend does, and
@@ -465,14 +578,21 @@ never under a friend's name or behind a card.
     10 minutes old. Several such claims arriving in one friend's book print one line:
     "N of <Poster>'s bounties were claimed."
   - The switch **Black Book messages in chat** (on by default) silences the lines about
-    what friends posted and claimed. Your own post, withdrawal and claim always print.
-- **Who sees what.** Only warlocks send and are listed. Your bounties go to your guild
-  and group, and to anyone who has added you, as you post them and from time to time; a
-  claim goes out at once. A friend who was offline catches up when they are next
-  online. During a boss fight (chat locked) nothing is sent; it goes out when the fight
-  ends. Open bounties of someone who is no longer on your Friends list are dropped
-  within a minute; trophies stay.
+    what friends posted and claimed. Your own post, withdrawal, claim and automatic
+    bounty always print.
+- **Who sees what.** Only warlocks send and are listed. Your guild and group see a
+  bounty, a new reason or a withdrawal the moment you make it; a claim goes out at once
+  too. A friend who was offline catches up soon after you are both online: their copy
+  notices it is behind and asks yours for the whole book once. The asking starts a few
+  seconds after a guildmate logs in from more than about 6 minutes away, up to 5 minutes
+  after a shorter absence, and about a minute for a friend who added you from outside
+  your guild and group. A short book then arrives in a few seconds; a full one takes a
+  minute or more. During a boss fight (chat locked) nothing is sent; your changes go out
+  together when the fight ends. Open bounties of someone who is no longer on your
+  Friends list are dropped within a minute; trophies stay.
 - Friends on an older SoulDex see nothing of the Black Book and are not disturbed by it.
+  A copy from before bounties were sent one change at a time no longer receives
+  bounties from updated copies: what it shows stays as it last saw it until it updates.
 
 ## Points
 
@@ -565,22 +685,33 @@ rank-up popup, and from Reaper (rank 5, 2,500 points) on is announced to the gui
     few lights, the seal, one ring, a short wash) and the game's quest-complete sound.
     It holds 4 seconds. It comes when you hear of the claim, which is at your next login
     if you were offline.
-  - **Someone else's bounty, someone else's shard:** no popup and no sound; the chat
-    line says it.
+  - **Most Wanted, someone else's shard:** "MOST WANTED CLAIMED", the player's name
+    (in class colour when it is known) and "Claimed by <name>", with the same arrival as
+    the claimer's, the poster's quest-complete sound and no points. It comes once per
+    player, however many warlocks had listed them, and not at all for a warlock who
+    already got a bounty popup for that soul in the last 10 seconds, nor for a claim
+    more than 10 minutes old (heard at login, say). If a Most Wanted
+    popup was just shown and your own bounty on that player is then reported claimed,
+    "YOUR BOUNTY CLAIMED" still shows, without a second sound.
+  - **Any other bounty, someone else's shard:** no popup and no sound; the chat line
+    says it.
   - A soul named after a delay gets its bounty popup when the name arrives, like its
     new-soul popup.
   - A bounty popup is never cut short by a new-soul popup: a soul claimed while one is up
     waits and shows when the bounty popup has gone (of several, the last). A second
     bounty popup, or a sample, replaces it at once.
-  - It follows the **New-soul popup** and **New-soul sound** switches; the **Black Book
+  - They follow the **New-soul popup** and **New-soul sound** switches; the **Black Book
     messages in chat** switch does not silence it. Drifting motes show on it when
     switched on. If the game client cannot draw the arrival, the popup is plain, still
     red and with the same words.
+- A character that saved Plain before Capture became the default is moved once to
+  Capture with Drifting motes on, in silence; any other saved arrival and its motes
+  choice stay. After that, choosing Plain or turning motes off stays chosen.
 - **Arrival** (options, Look tab) is how the new-soul popup comes on screen. It has five
   choices, and each ends with the popup as a plain one looks:
-  - **Plain**, the default, slides in.
-  - **Capture**: the soul's lights fly into the rank emblem, the emblem flares, and the
-    bar unrolls from it.
+  - **Plain** slides in.
+  - **Capture**, the default: the soul's lights fly into the rank emblem, the emblem
+    flares, and the bar unrolls from it.
   - **Cast and reel**: the emblem's square tile fades in and the bar unrolls from it
     behind a bright edge that sheds embers. At the far end the edge sparks, and the soul
     is pulled back across the open bar into the emblem, which flares.
@@ -594,7 +725,7 @@ rank-up popup, and from Reaper (rank 5, 2,500 points) on is announced to the gui
   soul has landed in the emblem (Cast and reel and Trace and pull), so the name is
   readable for as long as on a plain popup. A top-rank arrival keeps the popup up longer
   in total, by about 1.2 seconds for Capture.
-- **Drifting motes** (options, Look tab, off by default) are small lights that rise
+- **Drifting motes** (options, Look tab, on by default) are small lights that rise
   slowly under the text while the popup is up, with any arrival, Plain included.
 - Every arrival and the motes grow with the player's rank after the claim: barely there
   at Initiate (rank 1), full strength at Lord of Souls (rank 8). Effects are drawn in the soul's own colour
@@ -624,7 +755,8 @@ rank-up popup, and from Reaper (rank 5, 2,500 points) on is announced to the gui
   No switch.
 - **Unit:** hovering a player with an open bounty adds "Black Book: bounty posted by
   <name>" in orange ("by you" for your own; "+N" when N more warlocks want the same
-  soul), under the same switch as the line below.
+  soul), or "Black Book: Most Wanted" for a Most Wanted player, under the same switch as
+  the line below.
 - **Unit:** hovering a creature or player you have claimed adds "Soul collected" (or
   "Soul collected ×N") at the bottom, in lavender. A creature counts its own kind only
   (an elite Defias Pillager is not collected by a normal one), unless its kind can't be
@@ -699,14 +831,15 @@ The Settings page has no tabs: it shows one column under two headings, GAME and 
 
 - **Game** tab, top to bottom: the switches New-soul popup, New-soul sound, Guild
   announcements, Login message in chat, "Soul collected" on tooltips (it also covers
-  the tooltip's Black Book line), Black Book messages in chat, Minimap button,
+  the tooltip's Black Book line), Black Book messages in chat, Add players who kill me
+  to the Black Book, Black Book alert when a listed player is near, Minimap button,
   "I don't use mouseover macros" (off by default; its (i) explains it and warns, in
   orange, to leave it off with mouseover or focus macros) and Diagnostic log, then
   **Reset window**.
 - **Look** tab, top to bottom:
   - **Theme** `<  Soul Shard  >`: Soul Shard, Fel, Shadow, Ember, applied at once with a
     silent sample popup.
-  - **POPUP**: **Arrival** `<  Plain  >`, with arrows like Theme's that step Plain,
+  - **POPUP**: **Arrival** `<  Capture  >`, with arrows like Theme's that step Plain,
     Capture, Cast and reel, Trace and pull, Vortex and round again (each step plays a
     silent sample popup), and the **Drifting motes** switch (a click plays a silent
     sample). While the character is rank 1, a muted line under them reads

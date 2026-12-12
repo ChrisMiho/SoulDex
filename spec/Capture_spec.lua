@@ -277,6 +277,18 @@ describe("Capture glue", function()
 		assert.equal(2, postCalls[2].kind)
 	end)
 
+	it("moves saved Plain popups once at load, and gives a new character the defaults", function()
+		local _, moved = boot({ settings = { arrival = "plain", motes = false } })
+		assert.equal("capture", moved.settings.arrival)
+		assert.is_true(moved.settings.motes)
+		assert.is_true(moved.settings.lookMoved)
+		local ns, fresh = load(), {}
+		ns.OnLoaded(fresh)
+		assert.equal("capture", fresh.settings.arrival)
+		assert.is_true(fresh.settings.motes)
+		assert.is_true(fresh.settings.lookMoved)
+	end)
+
 	it("adds no unit post-call on a client without the Unit tooltip type", function()
 		_G.Enum = { TooltipDataType = { Item = 0 } }
 		load()
@@ -1524,6 +1536,89 @@ describe("Capture glue", function()
 				flush()
 				assert.same({}, bountyShows)
 				assert.same({}, sounds)
+			end)
+
+			describe("a Most Wanted claim seen as a witness", function()
+				local STAB = { target = "Stabby", poster = "Bob", claimedBy = "Vex" }
+
+				it("shows the popup with the witness role and the poster's sound", function()
+					local ns = bootBounty()
+					ns.Capture.runHooks(ns.onBounty, error, STAB, "witness", true)
+					assert.equal(1, #bountyShows)
+					assert.equal("witness", bountyShows[1].card.role)
+					assert.same({ STAB }, bountyShows[1].card.bounties)
+					assert.same({ 878 }, sounds)
+				end)
+
+				it("shows nothing for an ordinary claim", function()
+					local ns = bootBounty()
+					ns.Capture.runHooks(ns.onBounty, error, STAB, "witness", false)
+					ns.Capture.runHooks(ns.onBounty, error, STAB, "witness")
+					flush()
+					assert.same({}, bountyShows)
+					assert.same({}, sounds)
+				end)
+
+				it("shows one popup for three claims of one target, and another after 10 seconds", function()
+					local ns = bootBounty()
+					for _, poster in ipairs({ "Bob", "Zed", "Abe" }) do
+						local row = { target = "Stabby", poster = poster, claimedBy = "Vex" }
+						ns.Capture.runHooks(ns.onBounty, error, row, "witness", true)
+					end
+					assert.equal(1, #bountyShows)
+					assert.same({ 878 }, sounds)
+					ns.Capture.runHooks(ns.onBounty, error, { target = "Gank", poster = "Bob", claimedBy = "Vex" }, "witness", true)
+					assert.equal(2, #bountyShows)
+					world.clock = world.clock + 11
+					ns.Capture.runHooks(ns.onBounty, error, STAB, "witness", true)
+					assert.equal(3, #bountyShows)
+				end)
+
+				it("shows a poster one popup and one sound when the witness row comes after", function()
+					local ns = bootBounty()
+					local mine = { target = "Stabby", poster = "Me", claimedBy = "Vex" }
+					ns.Capture.runHooks(ns.onBounty, error, mine, "poster", true)
+					ns.Capture.runHooks(ns.onBounty, error, STAB, "witness", true)
+					assert.equal(1, #bountyShows)
+					assert.equal("poster", bountyShows[1].card.role)
+					assert.same({ 878 }, sounds)
+				end)
+
+				it("shows the poster's popup after a witness popup, with no second sound", function()
+					local ns = bootBounty()
+					local mine = { target = "Stabby", poster = "Me", claimedBy = "Vex" }
+					ns.Capture.runHooks(ns.onBounty, error, STAB, "witness", true)
+					ns.Capture.runHooks(ns.onBounty, error, mine, "poster", true)
+					assert.equal(2, #bountyShows)
+					assert.equal("poster", bountyShows[2].card.role)
+					assert.same({ 878 }, sounds)
+				end)
+
+				it("keeps different targets apart", function()
+					local ns = bootBounty()
+					ns.Capture.runHooks(ns.onBounty, error, { target = "Stabby", poster = "Me", claimedBy = "Vex" }, "poster", true)
+					ns.Capture.runHooks(ns.onBounty, error, { target = "Gank", poster = "Bob", claimedBy = "Vex" }, "witness", true)
+					assert.equal(2, #bountyShows)
+					assert.same({ 878, 878 }, sounds)
+				end)
+
+				it("shows the same target again after 10 seconds", function()
+					local ns = bootBounty()
+					local mine = { target = "Stabby", poster = "Me", claimedBy = "Vex" }
+					ns.Capture.runHooks(ns.onBounty, error, mine, "poster", true)
+					world.clock = world.clock + 11
+					ns.Capture.runHooks(ns.onBounty, error, STAB, "witness", true)
+					assert.equal(2, #bountyShows)
+					assert.equal("witness", bountyShows[2].card.role)
+					assert.same({ 878, 878 }, sounds)
+				end)
+
+				it("follows the popup and sound switches", function()
+					local ns = bootBounty({ popup = false, sound = false, announce = false })
+					ns.Capture.runHooks(ns.onBounty, error, STAB, "witness", true)
+					assert.same({}, bountyShows)
+					assert.same({}, sounds)
+				end)
 			end)
 
 			it("shows one popup a frame later for claims made outside a recorded claim", function()
@@ -3473,6 +3568,17 @@ describe("Capture glue", function()
 					assert.same({ "Black Book: bounty posted by you +1" }, tip.lines)
 				end)
 
+				it("a Most Wanted player reads Most Wanted", function()
+					local ns = load()
+					local book = withBook(ns)
+					ns.BlackBook.post(book, "Bob", "Stabby", 500).kills = 1
+					ns.BlackBook.post(book, "Zed", "Stabby", 600).kills = 2
+					world.target = STABBY
+					local tip = unitTip()
+					ns.Tooltip.onUnit(tip)
+					assert.same({ "Black Book: Most Wanted" }, tip.lines)
+				end)
+
 				it("comes after Soul collected, and goes once the bounty is claimed", function()
 					local ns = load()
 					local book = withBook(ns)
@@ -3508,6 +3614,23 @@ describe("Capture glue", function()
 					ns.db.settings.unitTooltip = true
 					ns.Tooltip.onUnit(tip)
 					assert.same({ "Black Book: bounty posted by Bob" }, tip.lines)
+				end)
+
+				it("does no Most Wanted work for a player nobody listed", function()
+					local ns = load()
+					local book = withBook(ns)
+					ns.BlackBook.post(book, "Bob", "Gank", 500)
+					local calls = 0
+					local wanted, isWanted, openFor = ns.BlackBook.wanted, ns.BlackBook.isWanted, ns.BlackBook.openFor
+					ns.BlackBook.wanted = function(...) calls = calls + 1 return wanted(...) end
+					ns.BlackBook.isWanted = function(...) calls = calls + 1 return isWanted(...) end
+					ns.BlackBook.openFor = function(...) calls = calls + 1 return openFor(...) end
+					world.target = STABBY
+					local tip = unitTip()
+					ns.Tooltip.onUnit(tip)
+					ns.BlackBook.wanted, ns.BlackBook.isWanted, ns.BlackBook.openFor = wanted, isWanted, openFor
+					assert.same({}, tip.lines)
+					assert.equal(0, calls)
 				end)
 
 				it("says nothing before the Black Book has loaded", function()
