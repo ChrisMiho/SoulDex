@@ -628,7 +628,7 @@ describe("BookView", function()
 		}
 
 		it("the name box's hint, and its question about your target", function()
-			assert.equal("Name, or empty to use your target", V.nameHint(nil))
+			assert.equal("Name, or your target", V.nameHint(nil))
 			assert.equal("Post Stabby? Click again", V.nameHint("Stabby"))
 		end)
 

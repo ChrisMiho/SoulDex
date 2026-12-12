@@ -449,7 +449,7 @@ Two warlocks, A and B, on this build, same guild or group, each with an enemy pl
   Leaderboard. The left side shows "WANTED" with "0 players", "No names in the Black Book
   yet. Someone out there has it coming.", and at the bottom under a thin rule "Posted by
   you 0 of 15" and "Added automatically 0 of 200". The right side shows "ADD A BOUNTY",
-  the name box reading "Name, or empty to use your target" (whole, not cut, not under
+  the name box reading "Name, or your target" (whole, not cut, not under
   Post) with **Post** beside it, the box "Reason (optional)" under it, "Whoever takes
   their soul with a Soul Shard claims the bounty.", a rule, "SUGGESTIONS" with "click
   twice to post", the suggestions, and at the bottom "Everyone's claims are ranked on
@@ -527,7 +527,7 @@ Two warlocks, A and B, on this build, same guild or group, each with an enemy pl
 - **Posting your target.** With the name box empty, A targets E out in the world and presses
   Post: nothing is posted, the box reads "Post <E>? Click again" in the accent colour
   and fits the box with a 12-letter name. Post again: posted, the name in E's class
-  colour, the box back to "Name, or empty to use your target". Ask again, then each of
+  colour, the box back to "Name, or your target". Ask again, then each of
   these takes the question back with nothing posted: typing in the name box, clicking a
   bounty or a suggestion,
   changing tab, closing the window. Ask about E, target another enemy, Post: the box
