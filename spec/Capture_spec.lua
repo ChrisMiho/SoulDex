@@ -3616,6 +3616,23 @@ describe("Capture glue", function()
 					assert.same({ "Black Book: bounty posted by Bob" }, tip.lines)
 				end)
 
+				it("does no Most Wanted work for a player nobody listed", function()
+					local ns = load()
+					local book = withBook(ns)
+					ns.BlackBook.post(book, "Bob", "Gank", 500)
+					local calls = 0
+					local wanted, isWanted, openFor = ns.BlackBook.wanted, ns.BlackBook.isWanted, ns.BlackBook.openFor
+					ns.BlackBook.wanted = function(...) calls = calls + 1 return wanted(...) end
+					ns.BlackBook.isWanted = function(...) calls = calls + 1 return isWanted(...) end
+					ns.BlackBook.openFor = function(...) calls = calls + 1 return openFor(...) end
+					world.target = STABBY
+					local tip = unitTip()
+					ns.Tooltip.onUnit(tip)
+					ns.BlackBook.wanted, ns.BlackBook.isWanted, ns.BlackBook.openFor = wanted, isWanted, openFor
+					assert.same({}, tip.lines)
+					assert.equal(0, calls)
+				end)
+
 				it("says nothing before the Black Book has loaded", function()
 					local ns = load()
 					withDex(ns)

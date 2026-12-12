@@ -311,7 +311,11 @@ Fully restart the game first: `art/fx/seal.tga` is a new file.
   them (Most Wanted); a third warlock claims that soul. You see the chat line and one
   "MOST WANTED CLAIMED" popup, "Claimed by <name>", the quest-complete sound, once even
   though both bounties are claimed. A second claim of that player within 10 seconds shows
-  no second popup.
+  no second popup. If one of the two posters is you, the "YOUR BOUNTY CLAIMED" popup
+  takes the place of "MOST WANTED CLAIMED" when your bounty's claim arrives second, with
+  no second sound.
+- **Most Wanted, learned late.** As above, but you are offline at the claim and log in
+  more than 10 minutes later: the chat line only, no "MOST WANTED CLAIMED" popup.
 - **Switches.** New-soul popup off: no bounty popup for claimer or poster, the sound
   still plays. New-soul sound off: the popup with no sound. Black Book messages in chat
   off: the poster's popup still shows. The Most Wanted popup follows the same switches.
@@ -570,6 +574,16 @@ Two warlocks, A and B, on this build, same guild or group, each with an enemy pl
   for it if it is older than 10 minutes. B's log has one `hash heard ... result="ask"`
   for A and one `merge` from A; at A's next summary (up to 5 minutes) B's log has
   `hash heard ... result="same"` and no second ask. A's log has one `book whispered`.
+- **A full book catching up.** A has a full list (15 posted and many automatic bounties).
+  B logs out for more than 6 minutes and A changes one bounty. B logs in: B's board
+  catches up within about two minutes, and A's log has one `book whispered` to B, not one
+  per minute (later `A`s log `ask heard result="in flight"` or `"answered lately"`).
+  Two guildmates who are not on A's Friends list and log in together are answered one
+  after the other (`ask heard result="busy"` for the second until the first is done).
+- **Dirty book first.** A enters `/console addonChatRestrictionsForced 1`, posts a
+  bounty, enters `/console addonChatRestrictionsForced 0` and `/reload`s within a
+  minute: at A's first summary A's log has `book sent` before `hash sent`, and no guild
+  warlock whispers A an `A` for it (A's log has no `ask heard` then).
 - **Login sync.** B has several old bounties. A third warlock logs in: the bounties
   appear, with no chat lines for the old ones.
 - **Quiet guild.** With bounties posted and nothing changing, leave both logged in for
@@ -613,11 +627,14 @@ Two warlocks, A and B, on this build, same guild or group, each with an enemy pl
   the open world: no chat line, no new row and no change to an existing row's count;
   E still shows under SUGGESTIONS if not listed.
 - **First load.** A character whose dex already holds deaths at players' hands (a
-  player card's "Killed you", or a death-recap killer with no soul) logs in on this
-  build for the first time: no chat line; the Black Book lists those players as A's,
-  most kills first, each with "killed you ×N"; A's log has `book backfill` with
-  `added=` and, within a minute, one `book sent why="retry"`; B gets the rows with no
-  chat line. `/reload`: no second `backfill` line and nothing new added.
+  player card's "Killed you", or a death-recap killer with no soul), with an open bounty
+  of its own on one of them and none on the others, logs in on this build for the first
+  time: no chat line, no hitch at login; nobody new is in the Black Book (the others are
+  still under SUGGESTIONS); the bounty already open shows "killed you ×N" or "Killed you
+  ×N"; A's log has `book backfill` with `updated=1` and, at A's first summary, one `book
+  sent` before its `hash sent`; B gets the new count with no chat line. `/reload`: no
+  second `backfill` line. Do it once with a dex of a few thousand players: the login is
+  no slower than without SoulDex's Black Book.
 - **Nearby alert.** A has an open bounty on E (A's own, or a friend's), E an enemy
   player, in the open world. Target E: one chat line "Black Book: E is near. ..." with the
   right wording (Most Wanted "Killed 2 warlocks ×N.", own with kills "Killed you ×N.", a

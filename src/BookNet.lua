@@ -16,6 +16,7 @@ local ASK_GAP = 60
 local ASK_WINDOW = 600
 local CLAIM_WINDOW = 120
 local ANSWER_GAP = 30
+local STRANGER_GAP = 10
 local GOSSIP_GAP = 300
 local GOSSIP_SPREAD = 5
 local HEARD_GAP = GOSSIP_SPREAD + 1
@@ -54,7 +55,11 @@ local state = {
 	heard = {},
 	settled = {},
 	asked = {},
+	askedFor = {},
 	answered = {},
+	answering = {},
+	strangerFlight = nil,
+	lastStranger = nil,
 	near = {},
 	filled = {},
 	wantedAt = {},
@@ -117,6 +122,10 @@ local function hookFailed(err)
 end
 
 local function fire(bounty, role, wanted)
+	local fresh = type(bounty.claimedAt) == "number" and math.abs(now() - bounty.claimedAt) <= B.FRESH
+	if role == "witness" and not fresh then
+		wanted = false
+	end
 	log("bounty hook", {
 		target = bounty.target, poster = bounty.poster, by = bounty.claimedBy, role = role, wanted = wanted == true,
 	})
@@ -312,12 +321,17 @@ local function onBook(name, target, rows, distribution)
 		log("merge", { from = name, result = "refused" })
 		return
 	end
-	if state.heard[name] then
+	local askedFor = state.askedFor[name]
+	if distribution == "WHISPER" and askedFor then
+		state.settled[name] = askedFor.value
+	elseif state.heard[name] then
 		state.settled[name] = state.heard[name]
 	end
+	state.askedFor[name] = nil
 	log("merge", {
-		from = name, via = distribution, rows = #rows, added = #result.added, claimed = #result.claimed,
-		withdrawn = result.withdrawn, stale = #result.stale, ignored = result.ignored, replaced = result.replaced,
+		from = name, via = distribution, rows = #rows, added = #result.added, updated = result.updated,
+		claimed = #result.claimed, withdrawn = result.withdrawn, stale = #result.stale, ignored = result.ignored,
+		replaced = result.replaced,
 	})
 	local at, fresh = now(), {}
 	for _, bounty in ipairs(result.added) do
@@ -451,10 +465,35 @@ local function onHash(name, target, hash, distribution)
 	else
 		result = "ask"
 		state.asked[name] = GetTime()
+		state.askedFor[name] = { value = value, at = GetTime() }
 		Net.expect(name, ASK_WINDOW)
 		Net.sendTo(Comm.encodeRequest("A"), "WHISPER", target)
 	end
 	log("hash heard", { from = name, via = distribution, count = hash.count, held = count, result = result })
+end
+
+local function inFlight(flight, clock)
+	return flight ~= nil and clock - flight.started < flight.ceiling
+end
+
+local function mayAnswer(name, clock, stranger)
+	if inFlight(state.answering[name], clock) then
+		return false, "in flight"
+	end
+	state.answering[name] = nil
+	if not Net.allowed(state.answered[name], clock, ANSWER_GAP) then
+		return false, "answered lately"
+	end
+	if stranger then
+		if inFlight(state.strangerFlight, clock) then
+			return false, "busy"
+		end
+		state.strangerFlight = nil
+		if not Net.allowed(state.lastStranger, clock, STRANGER_GAP) then
+			return false, "busy"
+		end
+	end
+	return true
 end
 
 local function onAsk(name, target)
@@ -464,17 +503,34 @@ local function onAsk(name, target)
 		return
 	end
 	local clock = GetTime()
-	if not Net.allowed(state.answered[name], clock, ANSWER_GAP) then
-		log("ask heard", { from = name, result = "answered lately" })
+	local stranger = not (ns.db.friends and ns.db.friends[name])
+	local ok, why = mayAnswer(name, clock, stranger)
+	if not ok then
+		log("ask heard", { from = name, result = why })
 		return
 	end
-	state.answered[name] = clock
-	Net.expectClaim(name, CLAIM_WINDOW)
 	local rows = B.ownRows(store, mine, now())
-	log("book whispered", { to = name, rows = #rows })
-	Net.sendTo(Comm.encodeBook(rows), "WHISPER", target, function(_, sent, size, result)
-		if Net.sendOutcome(sent, size, result) == "failed" and state.answered[name] == clock then
-			state.answered[name] = nil
+	local msg = Comm.encodeBook(rows)
+	local flight = { started = clock, ceiling = Net.sendCeiling(#msg) }
+	state.answering[name] = flight
+	if stranger then
+		state.strangerFlight, state.lastStranger = flight, clock
+	end
+	log("book whispered", { to = name, rows = #rows, bytes = #msg })
+	Net.sendTo(msg, "WHISPER", target, function(_, sent, size, result)
+		local outcome = Net.sendOutcome(sent, size, result)
+		if not outcome or state.answering[name] ~= flight then
+			return
+		end
+		state.answering[name] = nil
+		if state.strangerFlight == flight then
+			state.strangerFlight = nil
+		end
+		if outcome == "ok" then
+			state.answered[name] = GetTime()
+			Net.expectClaim(name, CLAIM_WINDOW)
+		elseif state.lastStranger == flight.started then
+			state.lastStranger = nil
 		end
 	end)
 end
@@ -603,15 +659,6 @@ local function raise(target, unit, store, mine)
 	return false
 end
 
-function BookNet.near(name, unit)
-	local store, mine = book(), me()
-	local target = B.cleanName(name)
-	if not (store and mine and target) or not B.hasOpen(store, target) then
-		return false
-	end
-	return raise(target, unit, store, mine)
-end
-
 local function lacksDetails(b)
 	return b.class == nil or b.level == nil or b.race == nil or b.guild == nil
 end
@@ -645,17 +692,20 @@ local function fillOwn(rows, target, unit, store, mine)
 	end
 end
 
-local function onSeen(row, unit)
-	if type(row) ~= "table" then
-		return
-	end
+function BookNet.near(name, unit)
 	local store, mine = book(), me()
-	local target = B.cleanName(row.name)
+	local target = B.cleanName(name)
 	if not (store and mine and target) or not B.hasOpen(store, target) then
-		return
+		return false
 	end
 	fillOwn(B.openFor(store, target), target, unit, store, mine)
-	raise(target, unit, store, mine)
+	return raise(target, unit, store, mine)
+end
+
+local function onSeen(row, unit)
+	if type(row) == "table" then
+		BookNet.near(row.name, unit)
+	end
 end
 
 BookNet.onSeen = onSeen
@@ -774,14 +824,15 @@ local function start(db)
 	db.blackBook = B.normalise(db.blackBook)
 	state.dirty, state.lastBook = false, nil
 	state.gossiped, state.owed, state.heard, state.settled, state.asked, state.answered = {}, {}, {}, {}, {}, {}
+	state.askedFor, state.answering, state.strangerFlight, state.lastStranger = {}, {}, nil, nil
 	state.near, state.filled, state.wantedAt = {}, {}, {}
 	tidy(db)
 	local poster = me()
 	if db.blackBook.backfilled ~= true and poster then
-		local added, updated = B.backfill(db.blackBook, poster, db, now())
 		db.blackBook.backfilled = true
-		state.dirty = added + updated > 0
-		log("backfill", { added = added, updated = updated })
+		local updated = B.backfill(db.blackBook, poster, db, now())
+		state.dirty = updated > 0
+		log("backfill", { updated = updated })
 	end
 	local open, total = 0, 0
 	for _, bounty in pairs(db.blackBook.list) do
@@ -801,6 +852,11 @@ local function start(db)
 		if not (mine and book()) then
 			return
 		end
+		sendDirty(why)
+		if state.dirty then
+			log("hash held", { why = why })
+			return
+		end
 		local msg = hashMessage(mine)
 		local channels = Net.broadcast(msg)
 		log("hash sent", { why = why, hash = msg, channels = channels })
@@ -814,6 +870,11 @@ local function start(db)
 		Net.forgetOlder(state.gossiped, clock, GOSSIP_GAP)
 		Net.forgetOlder(state.asked, clock, ASK_GAP)
 		Net.forgetOlder(state.answered, clock, ANSWER_GAP)
+		for name, asked in pairs(state.askedFor) do
+			if clock - asked.at > ASK_WINDOW then
+				state.askedFor[name] = nil
+			end
+		end
 		Net.forgetOlder(state.near, clock, NEAR_GAP)
 		Net.forgetOlder(state.filled, clock, NEAR_GAP)
 		Net.forgetOlder(state.wantedAt, clock, WANTED_GAP)

@@ -9,6 +9,7 @@ describe("BookNet", function()
 	}
 	local T = 1800000000
 	local saved, ns, sent, printed, clock, wall, timers, onEvent, tick, refuseSends, chatLock, bounties, errors
+	local holdSends, held
 	local B, Comm
 
 	before_each(function()
@@ -19,12 +20,15 @@ describe("BookNet", function()
 		sent, printed, timers, bounties, errors = {}, {}, {}, {}, {}
 		clock, wall = 100, T
 		onEvent, tick, refuseSends, chatLock = nil, nil, false, false
+		holdSends, held = false, {}
 		local AceComm = {
 			Embed = function(_, target)
 				target.RegisterComm = function() end
 				target.SendCommMessage = function(_, _, text, dist, target2, _, callback, arg)
 					sent[#sent + 1] = { text = text, dist = dist, target = target2, kind = text:sub(1, 1) }
-					if callback then
+					if callback and holdSends then
+						held[#held + 1] = { fn = callback, arg = arg, size = #text, target = target2, kind = text:sub(1, 1) }
+					elseif callback then
 						if refuseSends then
 							callback(arg, #text, #text, false)
 						else
@@ -118,6 +122,18 @@ describe("BookNet", function()
 			end
 		end
 		return out
+	end
+
+	local function finish(kind, target, result)
+		local keep = {}
+		for _, h in ipairs(held) do
+			if h.kind == kind and (not target or h.target == target) then
+				h.fn(h.arg, h.size, h.size, result)
+			else
+				keep[#keep + 1] = h
+			end
+		end
+		held = keep
 	end
 
 	local function runTimers()
@@ -744,6 +760,24 @@ describe("BookNet", function()
 				assert.same({ { poster = "Bob", role = "witness", wanted = true } }, flags)
 			end)
 
+			it("an old claim of a Most Wanted player prints its line but is not passed as wanted", function()
+				wantedBooks()
+				hear(Comm.encodeClaim({
+					id = 5, poster = "Bob", target = "Stabby", posted = T - 5000, claimedBy = "Abe", claimedAt = T - 4000,
+				}), "GUILD", "Abe-Realm")
+				assert.same({ "Bounty claimed: Abe took the soul of Stabby." }, printed)
+				assert.same({ { poster = "Bob", role = "witness", wanted = false } }, flags)
+			end)
+
+			it("an old claim in a merged book is not passed as wanted either", function()
+				wantedBooks()
+				hear(bookOf({
+					{ id = 5, target = "Stabby", posted = T - 5000, kills = 1, claimedBy = "Abe", claimedAt = T - 3000 },
+				}))
+				assert.same({ "Bounty claimed: Abe took the soul of Stabby." }, printed)
+				assert.same({ { poster = "Bob", role = "witness", wanted = false } }, flags)
+			end)
+
 			it("is not wanted when only one warlock listed it", function()
 				start()
 				hear(bookOf({ { id = 5, target = "Stabby", posted = T - 5000, kills = 3 } }))
@@ -1112,22 +1146,49 @@ describe("BookNet", function()
 			assert.equal(1, #kinds("B", "GUILD"))
 		end)
 
-		it("the first load adds remembered killers once, prints nothing and sends one B", function()
+		it("the first load counts remembered deaths on your open bounties once, adds nobody and sends one B", function()
 			local db = start({
 				players = { ["Stabby-R"] = { name = "Stabby", class = "ROGUE", deaths = 2, died = T - 60, count = 1 } },
 				killers = { ["Gank-R"] = { name = "Gank", count = 1, last = T - 30 } },
+				blackBook = { list = { ["Fel:5"] = { id = 5, target = "Stabby", poster = "Fel", posted = T - 5000 } } },
 			})
 			assert.is_true(db.blackBook.backfilled)
 			local rows = ownRows(db)
-			assert.equal(2, #rows)
+			assert.equal(1, #rows)
 			assert.equal("Stabby", rows[1].target)
 			assert.equal(2, rows[1].kills)
+			assert.is_nil(rows[1].auto)
 			assert.same({}, printed)
 			assert.equal(0, #kinds("U"))
 			clock = clock + 60
 			tick()
 			assert.equal(1, #kinds("B", "GUILD"))
-			assert.equal(2, #Comm.decodeBook(kinds("B", "GUILD")[1].text))
+			assert.equal(1, #Comm.decodeBook(kinds("B", "GUILD")[1].text))
+		end)
+
+		it("the first load adds no remembered killer, whatever the switch says", function()
+			for _, auto in ipairs({ true, false }) do
+				sent = {}
+				local db = start({
+					settings = { bookAuto = auto },
+					players = { ["Stabby-R"] = { name = "Stabby", deaths = 2, died = T - 60, count = 1 } },
+					killers = { ["Gank-R"] = { name = "Gank", count = 1, last = T - 30 } },
+				})
+				assert.is_true(db.blackBook.backfilled)
+				assert.same({}, db.blackBook.list)
+				clock = clock + 400
+				tick()
+				assert.equal(0, #kinds("B"))
+			end
+		end)
+
+		it("marks the backfill done before running it, so an aborted one is not repeated", function()
+			local backfill = B.backfill
+			B.backfill = function() error("aborted") end
+			local db = { blackBook = { list = {} } }
+			assert.has_error(function() start(db) end)
+			B.backfill = backfill
+			assert.is_true(db.blackBook.backfilled)
 		end)
 
 		it("a load after the first adds nobody from memory", function()
@@ -1141,7 +1202,7 @@ describe("BookNet", function()
 			assert.equal(0, #kinds("B"))
 		end)
 
-		it("a first load with nothing to add marks nothing", function()
+		it("a first load with nothing to count marks nothing", function()
 			local db = start()
 			assert.is_true(db.blackBook.backfilled)
 			clock = clock + 400
@@ -1690,7 +1751,7 @@ describe("BookNet", function()
 		end)
 
 		it("an A is answered with a whispered B, once per 30 s", function()
-			start()
+			start({ friends = { Zed = { seen = T - 60 }, Abe = { seen = T - 60 } } })
 			local b = ns.BookNet.post("Stabby")
 			sent = {}
 			hear(Comm.encodeRequest("A"), "WHISPER", "Zed-Realm")
@@ -1708,6 +1769,171 @@ describe("BookNet", function()
 			assert.equal(3, #kinds("B"))
 			hear(Comm.encodeRequest("A"), "GUILD", "Vex-Realm")
 			assert.equal(3, #kinds("B"))
+		end)
+
+		describe("an announce with a dirty book", function()
+			local function order(dist)
+				local out = {}
+				for _, m in ipairs(sent) do
+					if m.dist == dist and (m.kind == "B" or m.kind == "H") then
+						out[#out + 1] = m.kind
+					end
+				end
+				return out
+			end
+
+			local function login()
+				onEvent(nil, "PLAYER_ENTERING_WORLD")
+				runTimers()
+			end
+
+			it("sends the book before the fingerprint on each channel", function()
+				_G.IsInGroup = function() return true end
+				start()
+				chatLock = true
+				ns.BookNet.post("Stabby")
+				chatLock = false
+				sent = {}
+				login()
+				assert.same({ "B", "H" }, order("GUILD"))
+				assert.same({ "B", "H" }, order("PARTY"))
+			end)
+
+			it("sends no fingerprint while the book may not go out yet", function()
+				start()
+				chatLock = true
+				ns.BookNet.post("Stabby")
+				chatLock = false
+				onEvent(nil, "ENCOUNTER_END")
+				assert.equal(1, #kinds("B", "GUILD"))
+				chatLock = true
+				ns.BookNet.post("Gank")
+				chatLock = false
+				sent = {}
+				login()
+				assert.equal(1, #kinds("S", "GUILD"))
+				assert.same({}, order("GUILD"))
+				clock = clock + 300
+				tick()
+				assert.same({ "B", "H" }, order("GUILD"))
+			end)
+
+			it("sends no fingerprint after a refused book", function()
+				start()
+				chatLock = true
+				ns.BookNet.post("Stabby")
+				chatLock = false
+				refuseSends = true
+				sent = {}
+				login()
+				assert.same({ "B" }, order("GUILD"))
+			end)
+
+			it("a clean book sends the fingerprint only", function()
+				start()
+				ns.BookNet.post("Stabby")
+				sent = {}
+				login()
+				assert.same({ "H" }, order("GUILD"))
+			end)
+		end)
+
+		it("settles on the fingerprint it asked for, so a newer one heard meanwhile asks again", function()
+			start()
+			hear(hashOf({ stabby }))
+			assert.equal(1, #kinds("A"))
+			clock = clock + 10
+			hear(hashOf({ stabby, gank }))
+			assert.equal(1, #kinds("A"))
+			hear(bookOf({ stabby }), "WHISPER")
+			clock = clock + 60
+			hear(hashOf({ stabby, gank }))
+			assert.equal(2, #kinds("A"))
+		end)
+
+		describe("answering an A", function()
+			local function ask(from)
+				hear(Comm.encodeRequest("A"), "WHISPER", from .. "-Realm")
+			end
+
+			it("keeps one answer in flight per asker, then waits 30 s", function()
+				start()
+				ns.BookNet.post("Stabby")
+				holdSends = true
+				sent = {}
+				ask("Zed")
+				assert.equal(1, #kinds("B"))
+				clock = clock + 50
+				ask("Zed")
+				assert.equal(1, #kinds("B"))
+				finish("B", "Zed-Realm")
+				clock = clock + 29
+				ask("Zed")
+				assert.equal(1, #kinds("B"))
+				clock = clock + 1
+				ask("Zed")
+				assert.equal(2, #kinds("B"))
+			end)
+
+			it("the tick does not forget an answer in flight", function()
+				start()
+				holdSends = true
+				ask("Zed")
+				clock = clock + 50
+				tick()
+				ask("Zed")
+				assert.equal(1, #kinds("B", "WHISPER"))
+			end)
+
+			it("gives up waiting for an answer after its ceiling", function()
+				start()
+				holdSends = true
+				ask("Zed")
+				local books = kinds("B", "WHISPER")
+				assert.equal(1, #books)
+				local ceiling = ns.Net.sendCeiling(#books[1].text)
+				clock = clock + ceiling - 1
+				ask("Zed")
+				assert.equal(1, #kinds("B", "WHISPER"))
+				clock = clock + 1
+				ask("Zed")
+				assert.equal(2, #kinds("B", "WHISPER"))
+			end)
+
+			it("an answer the game refused may be asked for again at once", function()
+				start()
+				holdSends = true
+				ask("Zed")
+				finish("B", "Zed-Realm", false)
+				ask("Zed")
+				assert.equal(2, #kinds("B", "WHISPER"))
+			end)
+
+			it("answers one stranger at a time, 10 s apart", function()
+				start()
+				holdSends = true
+				ask("Zed")
+				ask("Abe")
+				assert.equal(1, #kinds("B", "WHISPER"))
+				finish("B", "Zed-Realm")
+				clock = clock + 9
+				ask("Abe")
+				assert.equal(1, #kinds("B", "WHISPER"))
+				clock = clock + 1
+				ask("Abe")
+				assert.equal(2, #kinds("B", "WHISPER"))
+			end)
+
+			it("friends are not held back by each other or by a stranger", function()
+				start({ friends = { Abe = { seen = T - 60 }, Bob = { seen = T - 60 } } })
+				holdSends = true
+				ask("Zed")
+				ask("Abe")
+				ask("Bob")
+				local books = kinds("B", "WHISPER")
+				assert.equal(3, #books)
+				assert.same({ "Zed-Realm", "Abe-Realm", "Bob-Realm" }, { books[1].target, books[2].target, books[3].target })
+			end)
 		end)
 
 		describe("after answering an A", function()
@@ -1728,6 +1954,37 @@ describe("BookNet", function()
 				clock = clock + 3
 				hear(gossipText, "WHISPER", "Abe-Realm")
 				assert.equal("Zed", db.blackBook.list["Fel:5"].claimedBy)
+			end)
+
+			it("opens the claim window when the whole book has gone out", function()
+				local db = ownBounty({ Abe = { seen = T - 60 } })
+				holdSends = true
+				hear(Comm.encodeRequest("A"), "WHISPER", "Abe-Realm")
+				clock = clock + 150
+				finish("B", "Abe-Realm")
+				clock = clock + 50
+				hear(gossipText, "WHISPER", "Abe-Realm")
+				assert.equal("Zed", db.blackBook.list["Fel:5"].claimedBy)
+			end)
+
+			it("closes the claim window 120 s after the book's last piece", function()
+				local db = ownBounty({ Abe = { seen = T - 60 } })
+				holdSends = true
+				hear(Comm.encodeRequest("A"), "WHISPER", "Abe-Realm")
+				finish("B", "Abe-Realm")
+				clock = clock + 121
+				hear(gossipText, "WHISPER", "Abe-Realm")
+				assert.is_nil(db.blackBook.list["Fel:5"].claimedBy)
+			end)
+
+			it("opens no claim window for a book the game refused", function()
+				local db = ownBounty({ Abe = { seen = T - 60 } })
+				holdSends = true
+				hear(Comm.encodeRequest("A"), "WHISPER", "Abe-Realm")
+				finish("B", "Abe-Realm", false)
+				clock = clock + 3
+				hear(gossipText, "WHISPER", "Abe-Realm")
+				assert.is_nil(db.blackBook.list["Fel:5"].claimedBy)
 			end)
 
 			it("refuses a stranger's claim and book after answering them", function()

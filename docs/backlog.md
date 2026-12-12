@@ -204,9 +204,10 @@ syncing work. What only the game can settle is still open; each item has its che
   bounties (`BlackBook.MAX_AUTO`), the time a full list takes to reach someone catching
   up, and the traffic with many warlocks online are unproven.
 - Not yet seen in the game: automatic entries from open-world deaths, a battleground
-  death adding nobody, the first-load backfill, Most Wanted with two real posters, the
-  nearby alert on target, mouse-over and nameplate (and its silence in an instance and
-  for your own faction), the Most Wanted popup for a bystander, the Bounties
+  death adding nobody, the first-load backfill (counts only, nobody added), Most Wanted
+  with two real posters, the nearby alert on target, mouse-over and nameplate (and its
+  silence in an instance and for your own faction), the Most Wanted popup for a
+  bystander, a full book catching up, the Bounties
   leaderboard view, the close button and the idle summary, and whether the long option
   labels and the Reason edit fit their places.
 - The new-soul popup default (Capture with drifting motes) and the one-time move of a

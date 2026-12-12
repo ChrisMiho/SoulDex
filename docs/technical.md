@@ -104,7 +104,10 @@ Several game files also expose pure helpers for tests (e.g. `Capture.npcID`,
   target (keyed by `BlackBook.cleanName`) was Most Wanted (`BlackBook.isWanted`) before
   the claim was applied, and stays true for 10 s for the other rows of the same soul
   (`state.wantedAt`, set only when a claim is applied as news, pruned on the tick);
-  `BookNet` reads it before `applyClaim`, before `mergeBook` and before `B.claim`.
+  `BookNet` reads it before `applyClaim`, before `mergeBook` and before `B.claim`. For
+  `"witness"` it is passed as `true` only when the claim is fresh as well
+  (`claimedAt` within `BlackBook.FRESH`, 10 minutes, of now), so a returning player who
+  learns of an old claim on a bounty they knew as open gets the chat line and no popup.
 - `ns.onKilled`: functions called with `(killer, at, openWorld)` each time "Who killed
   you" records a death at a player's hands (`Foes.died` kept it), protected like
   `onCatch`. `killer` is `{ key, name, class }`, `at` the death's `time()`, `openWorld`
@@ -161,7 +164,7 @@ At `PLAYER_LOGIN` the one-time rescore line prints if `takeRescoreNotice` says t
 | `shardSouls[itemGUID]` | `{ soul = <soul table> or false, seen, pending = { token, ctx }? }` |
 | `announceQueue` | guild messages held during a chat lockdown |
 | `friends[key]` | `{ summary, seen, added, version, dex, dexAt, dexSummary }` |
-| `blackBook` | `{ list = { ["<poster>:<id>"] = { id, target, poster, posted, reason?, class?, level?, race?, guild?, kills?, last?, auto?, claimedBy?, claimedAt?, told? } }, backfilled? }`: `backfilled` is true once the first-load backfill of remembered killers has run (see Automatic entries); `list` holds every bounty this client knows, open and claimed. Names are `Friends.normalise`d; times are Unix seconds; the detail fields (`class`, `level` 1..255, `race` 32 bytes, `guild` 48 bytes, `kills` >= 1, `last` time, `auto` true) are cleaned by `BlackBook.cleanDetails`, set when posting, and replaced with the poster's row when their later book arrives (`mergeBook` counts `updated`); a claim learned from someone else keeps none; `told` marks a claim already announced here |
+| `blackBook` | `{ list = { ["<poster>:<id>"] = { id, target, poster, posted, reason?, class?, level?, race?, guild?, kills?, last?, auto?, claimedBy?, claimedAt?, told? } }, backfilled? }`: `backfilled` is true once the first-load backfill of kill counts on your open rows has started (see Automatic entries); `list` holds every bounty this client knows, open and claimed. Names are `Friends.normalise`d; times are Unix seconds; the detail fields (`class`, `level` 1..255, `race` 32 bytes, `guild` 48 bytes, `kills` >= 1, `last` time, `auto` true) are cleaned by `BlackBook.cleanDetails`, set when posting, and replaced with the poster's row when their later book arrives (`mergeBook` counts them as `updated`, logged in the `merge` line); a claim learned from someone else keeps none; `told` marks a claim already announced here |
 | `settings` | `Settings.DEFAULTS`: `popup`, `sound`, `announce`, `greeting`, `unitTooltip`, `bookChat`, `bookAuto`, `bookNear`, `popupScale`, `theme`, `noCastMacros`, `arrival` (default `capture`), `motes` (default on), plus `lookMoved`: set once by `Settings.movePlain` at load, before `normalise`, which moves a saved `arrival` of `plain` to `capture` with `motes` on; saved settings cannot tell a chosen Plain from an unchanged one, so every saved Plain moves once; a character with no saved settings gets the defaults with `lookMoved` already set; `normalise` keeps `lookMoved` and no option shows it |
 | `window` | position, `scale`, last tab, `split`, sort choices, `meView`, `friendsMode` (`"book"` while the Friends tab shows the Black Book, otherwise absent), `friendsView` (the Friends leaderboard's view: `all`, `mobs`, `pvp` or `bounties`; anything else reads as `all`; `meView` never holds `bounties`), `folds` (`{ [continent] = true }` for folded Mobs headers) |
 | `scoring` | the scoring version the dex was last scored under (`Points.SCORING`), written by `takeRescoreNotice` |
@@ -697,9 +700,9 @@ Every `send` and `sent` log line carries `locked`; a held broadcast logs
   whose dex was asked for. `B`, `C`, `U`, `X` and `H` follow the rule for `S`. Two windows
   widen it, each for one kind only: for 600 s a whispered `B` is also taken from anyone
   this copy whispered an `A` to (`Net.expect(name, seconds)`, `Net.accepts`' fifth
-  argument `asked`), and for 120 s a whispered `C` from anyone whose `A` this copy
-  answered, if that sender is in `db.friends` when the `C` arrives (`Net.expectClaim(name,
-  seconds)`, the sixth argument `answered`). See Trust. A `D` is accepted only from the
+  argument `asked`), and for 120 s from the last piece of the answer a whispered `C`
+  from anyone whose `A` this copy answered, if that sender is in `db.friends` when the
+  `C` arrives (`Net.expectClaim(name, seconds)`, the sixth argument `answered`). See Trust. A `D` is accepted only from the
   person currently asked. Anyone may whisper `R` and get a dex (accepted by the user), and
   `Q` and `A` like `R`.
 - Saved copies: every dex received is kept with the time it arrived and the sender's
@@ -772,8 +775,12 @@ Every `send` and `sent` log line carries `locked`; a held broadcast logs
 
 - `BlackBook.wanted(book)` gives `{ [target] = { posters, kills } }` over open rows with
   `kills` of 1 or more; a poster counts once per target (their largest `kills` when they
-  hold two rows on it, which only an old merged book can give). `isWanted(book, target)`
-  is `posters >= 2`. Every copy works it out from the rows it holds.
+  hold two rows on it, which only an old merged book can give). The rule itself is one
+  function, `isMostWanted(posters)` (`posters >= 2`), used by `isWanted`, the drop choice
+  in `killed` and `BookView.targets`. `isWanted(book, target)` asks about one target in a
+  single loop over the rows that builds no table. The unit tooltip returns at once when
+  `hasOpen` finds no open row for the name, and only then calls `openFor` and
+  `isWanted`. Every copy works it out from the rows it holds.
 - `BlackBook.killed(book, me, target, now, details) -> bounty, how, dropped`: your own open
   row on the target (hand-posted or automatic; a hand-posted one stays hand-posted and
   keeps its reason) gets `kills + 1` and `last = now` (`"bumped"`); otherwise a new row
@@ -785,13 +792,16 @@ Every `send` and `sent` log line carries `locked`; a held broadcast logs
   target is not Most Wanted, with the fewest `kills`, then the oldest `last` (or
   `posted`), then the lowest id; with none to drop nothing changes (`"full"`). A bad
   name or yourself is `"name"`.
-- `BlackBook.backfill(book, me, db, now) -> added, updated`: on your open rows that have
-  deaths at that player's hands, `kills` becomes the larger of the row's and `killsOn`'s
-  and `last` the later of the two (it never lowers a count), then it adds an
-  automatic row for every name in `db.players` and `db.killers` with `killsOn >= 1` and
-  no open row of yours, most kills first (latest `last` first on a tie), until
-  `MAX_AUTO`. The details come from the dex entry (`class`, `lastLevel`, `race`,
-  `guild`) or the killers row's `class`. Fight `losses` alone add nobody.
+- `BlackBook.backfill(book, me, db, now) -> updated`: on your open rows that have deaths
+  at that player's hands, `kills` becomes the larger of the row's and the dex's count and
+  `last` the later of the two (it never lowers a count). It adds no rows: past deaths
+  were saved without where they happened, so the backfill cannot tell an open-world
+  killer from a battleground or instance one, and nothing from those is ever added by
+  itself. Remembered killers stay suggestions. Fight `losses` count for nothing.
+  The counts come from `BlackBook.tally(db)`: one pass over `db.players` (`deaths`, time
+  `died`) and `db.killers` (`count`, time `last`) that cleans each name once and gives
+  `{ [name] = { n, last } }`; `killsOn(db, target)` reads the same table. A dex of 3,000
+  players is one pass, not one pass per name.
 - **`BookNet` on `ns.onKilled`.** With `openWorld` true and `settings.bookAuto` not
   false it calls `killed` with `BookNet.details` for the name (the killer's class fills a
   missing one), at the server time of the death (`now()` less the seconds since `at`).
@@ -801,7 +811,8 @@ Every `send` and `sent` log line carries `locked`; a held broadcast logs
   receiver at its automatic limit has room for the new row. `"added"` prints
   "Black Book: <name> killed you. Added." whatever "Black Book messages in chat" says,
   like your own post; a bump prints nothing; `"full"` sends nothing.
-- **Nearby alert.** `BookNet.onSeen` listens on `ns.onSeen`. Both parts need
+- **Nearby alert.** `BookNet.onSeen` listens on `ns.onSeen` and passes the row's name to
+  `BookNet.near(name, unit)`, the one path for both parts below. Both parts need
   `UnitCanAttack("player", unit)` to read true (through `Capture.call` and
   `Capture.readable`) and the unit's faction to read plainly and differ from yours
   (`Capture.otherFaction`: a duel partner can be attacked but shares your faction); a
@@ -812,7 +823,7 @@ Every `send` and `sent` log line carries `locked`; a held broadcast logs
   `guild` and the row has not been tried in 300 s (memory only, per row),
   `Capture.readUnit(unit)` is read, the name must match the row's, `BlackBook.fill` sets
   only the missing fields and, if it changed any, the row goes out as a `U` through
-  `changedRow`. This runs with `bookNear` off. Then `BookNet.near(name, unit)` alerts when
+  `changedRow`. This runs with `bookNear` off. Then it alerts when
   the name has an open row, `settings.bookNear` is not false, `Capture.openWorld()` is
   true, the unit is an enemy (can be attacked, other faction) and 300 s have passed since
   the last alert for that name (memory only, per name; the gap starts only when an alert
@@ -824,21 +835,23 @@ Every `send` and `sent` log line carries `locked`; a held broadcast logs
   only when an alert is shown (held-back sightings are not logged); `filled` with the
   target and row id.
 - **Backfill at load.** When `db.blackBook.backfilled` is not true and the player's name
-  is readable, `BookNet`'s start runs `backfill` once, sets the flag, and marks the book
-  dirty when anything was added or updated, so it goes out once as a whole `B` (no `U`
-  per row, no chat line). With no readable name the flag stays unset and the next load
-  tries again.
+  is readable, `BookNet`'s start sets the flag and then runs `backfill` once (the flag
+  first, so a run the client cut off is never repeated at every login), and marks the
+  book dirty when a count changed, so it goes out once as a whole `B` (no `U` per row, no
+  chat line). It does not read `settings.bookAuto`: it adds nobody. With no readable
+  name the flag stays unset and the next load tries again.
 - `onBook` and `onRow` never print "wants the soul" for an automatic row.
 - `BookView.reasonText(b, me)` is the reason, else "killed you ×N" / "killed <poster> ×N"
   for a row with kills; a trophy's detail view shows it in the reason's place and then
   the "Killed <poster> ×N" line only under a real reason.
 - **Size.** A full book of 15 hand-posted rows (40-byte reasons) and 200 automatic rows
   encodes to about 21,000 bytes with likely values (12-letter names, 24-letter guilds,
-  8-digit ids and times, two-digit kills), about 33 s at `Net.transferTime`'s rate. With
-  the largest value in every field (9-digit ids, times and kills, level 255, 48-byte names
-  and guilds) it is 37,153 bytes; a test holds that worst case under 37,500. The window for a whispered
-  `B` after an `A` is 600 s, not 120 s, because such a book shares the send throttle and
-  can take longer than two minutes to arrive.
+  8-digit ids and times, two-digit kills): about 70 s at `Net.transferTime`'s rate,
+  longer when several people are answered at once. With the largest value in every field
+  (9-digit ids, times and kills, level 255, 48-byte names and guilds) it is 37,153 bytes;
+  a test holds that worst case under 37,500. The window for a whispered `B` after an `A`
+  is 600 s, not 120 s, because such a book shares the send throttle and can take longer
+  than two minutes to arrive.
 
 ### Wire
 
@@ -895,7 +908,7 @@ last bounty reaches someone who was offline.
 
 Three ways to keep friends' books current were weighed:
 
-- **Send the whole book on a timer.** Simple, but a full book is about 19 KB, and every
+- **Send the whole book on a timer.** Simple, but a full book is about 21,000 bytes, and every
   warlock would send it to the guild every 15 minutes and at each login. The traffic
   grows with the list, so it is not used.
 - **Send each change as it happens, plus a small fingerprint of the sender's open rows
@@ -915,17 +928,31 @@ for whispers.
 |------|------|
 | `U` to guild and group | at once on a post, a reason change, an automatic entry or a kill counted on an open row |
 | `X` to guild and group | at once on a withdrawal, or an automatic row dropped for room |
-| `H` to guild and group | after every summary broadcast (`Net.hooks.announce`, whatever its reason: login, newcomer, heartbeat, group, claim, retry) |
+| `H` to guild and group | after every summary broadcast (`Net.hooks.announce`, whatever its reason: login, newcomer, heartbeat, group, claim, retry); a dirty book goes out first, and while a dirty book may not go out yet (its 300 s gap, or refused) that announce sends no `H` |
 | `H` by whisper | with every `Q` answer (`Net.hooks.answered`) |
 | `A` by whisper | to a poster whose `H` differs from the rows held here, unless that `H` is settled (below); at most once per poster per 60 s, not during a chat lock |
-| Book by whisper | to a warlock who sent `A`, at most once per asker per 30 s, not during a chat lock (the asker asks again at the next `H`) |
+| Book by whisper | to a warlock who sent `A`, not during a chat lock (the asker asks again at the next `H`): one answer in flight per asker, then 30 s before that asker is answered again; to people not in `db.friends`, one answer in flight at a time and 10 s between answers to different people. Friends are not held back by each other or by a stranger |
 | Book to guild and group | only when the book is dirty: on the unlock events and the one-minute tick, at most once per 300 s |
 | Claim | at once to guild and group, and by whisper to each added friend heard in the last 10 minutes |
 | Gossip | a `C` on the channel a stale book or `U` came in on, 1 to 5 s later (by the sender's name, so answers spread out), at most once per bounty per 300 s counted from this client's own gossip, and not within 6 s of a `C` for that bounty sent or heard here |
 
 - `Capture.chatLocked` is checked before every send. A `U` or `X` held by the lock or
   refused by the game marks the book **dirty**; a dirty book goes out once as a whole `B`
-  when sending is possible, which stops every guildmate asking by whisper at once. A claim
+  when sending is possible, which stops every guildmate asking by whisper at once. The
+  announce hook sends the dirty book before the `H`, and sends no `H` while the book is
+  still dirty: an `H` that describes rows listeners were never sent would make every one
+  of them whisper `A` at once, and the poster whisper that many whole books.
+- **An answer in flight.** A whole book can take over a minute to send, and the asker asks
+  again at every `H` it still disagrees with. `onAsk` keeps the answer in
+  `state.answering[name]` (`{ started, ceiling }`, the ceiling `Net.sendCeiling` of the
+  message, like a dex transfer) until the send callback reports the last piece through
+  `Net.sendOutcome`; the tick never forgets it. While it is in flight a further `A` from
+  that asker is refused; after `"ok"` the 30 s gap (`state.answered`) starts. After
+  `"failed"` nothing is remembered, so the next `A` is answered. Askers not in
+  `db.friends` share one more limit, the way `Net.maySendDex` limits dex transfers: one
+  answer in flight (`state.strangerFlight`) and 10 s between the starts of answers to
+  different people (`state.lastStranger`). A refused `A` logs `ask heard` with `result`
+  `in flight`, `answered lately` or `busy`. A claim
   held or refused is kept (up to 50) and sent the same way. Owed claims live in memory:
   after a reload a claim of someone else's bounty reaches the poster through gossip
   instead.
@@ -938,10 +965,12 @@ for whispers.
   minutes.
 - **No endless asking.** The two ends can hold different rows for good (a row the
   receiver refuses as ahead of its clock or over the limit; a claim the poster refuses).
-  After any `B` from a poster, whispered or broadcast, the receiver remembers the last `H`
-  heard from them (`state.settled[name]`, nothing when no `H` was heard yet); while that
-  poster keeps sending the same `H` it does not ask again, whatever its own rows give. A
-  new `H` value asks again.
+  After a whispered `B` that answers its `A`, the receiver remembers the `H` value that
+  made it ask (`state.askedFor[name]`, kept up to 600 s) as `state.settled[name]`; after
+  any other `B` it remembers the last `H` heard from that poster (nothing when no `H` was
+  heard yet). While that poster keeps sending the settled `H` it does not ask again,
+  whatever its own rows give. A new `H` value asks again, also one heard while the answer
+  was still arriving: that answer describes the older value.
 - **Gossip** is how an offline poster learns of a claim: their next book or `U` lists the
   bounty as open, and everyone who knows better answers with the claim. Only gossip
   this client sent itself starts the 300 s wait. A claim it sent or merely heard holds
@@ -955,8 +984,9 @@ book: the poster is the sender, never a field, so nobody can add, change or with
 another poster's bounty.
 
 Any warlock may whisper `A` and gets your whole book; that opens nothing for a `B` from
-them. Answering opens a 120 s window in which a whispered `C` from that asker is
-accepted, but only when the asker is in `db.friends` (a guild or group warlock heard
+them. Once the answer's last piece is reported sent (`"ok"`), a 120 s window opens in
+which a whispered `C` from that asker is accepted (it opens there, not when the `A` is
+answered, because the asker can only send its `C` after the whole book has arrived), but only when the asker is in `db.friends` (a guild or group warlock heard
 before, or an added friend) at the moment the `C` arrives: that is the gossip of a
 guildmate who saw your book list a bounty they know was claimed while you were offline.
 A stranger who asked is refused, so an `A` can't be used to put a claimer on your
@@ -984,7 +1014,8 @@ book comes only from its poster and your own messages are dropped, so these are 
 bounty popup" under Popup effects). Log category `book`: `start`, `post`, `post target`,
 `withdraw`, `reason`, `row sent` / `row held` / `row refused` (with `what` post, reason
 or withdraw), `book sent` (a dirty book), `book refused`, `hash sent`, `hash whispered`,
-`hash heard` (with a `result`: same, settled, asked lately, locked or ask), `ask heard`,
+`hash held` (an announce whose dirty book could not go out), `hash heard` (with a
+`result`: same, settled, asked lately, locked or ask), `ask heard` (a refused `A`),
 `book whispered`, `row heard`, `gone heard`, `merge` (with what changed), `claim`,
 `claim sent`, `claim owed`, `claim not sent`, `claim heard` (with `via` claim or gossip
 and a `result`), `gossip`, `killed` (an automatic entry: `result` added, bumped or full,
@@ -1046,8 +1077,11 @@ the open card, the armed suggestion, the Show and Group choices and the browse s
 target: `rows` newest first, `mine` (your own open row, the lowest id if there were
 ever two), `posters` (distinct posters), `wanted`, `killers` and `kills` from
 `BlackBook.wanted`, `class` from the first row that has one, else your dex, and
-`newest`. Most Wanted groups sort first by `killers`, then `kills`; the rest by
-`newest`, then name. `UIBook`'s `state.selected` is a target name for an open player and
+`newest`. The dex classes come from one map of the dex (`BlackBook.dexEntries`), built
+only when a group has no class and only once per call. `UIBook.draw` calls `targets` once
+and passes the list to `pick`, `listRows` and `summaryRows` (their last argument; each
+builds it itself when called without). Most Wanted groups sort first by `killers`, then
+`kills`; the rest by `newest`, then name. `UIBook`'s `state.selected` is a target name for an open player and
 `BlackBook.key(poster, id)` for a trophy; the two never collide because a key holds ":"
 and a name cannot. `BookView.pick` returns a group for a name and the row for a
 trophy's key (an open row's key picks nothing). Each draw re-picks, so a name whose

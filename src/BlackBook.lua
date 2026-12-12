@@ -328,9 +328,23 @@ function BlackBook.wanted(book)
 	return out
 end
 
+function BlackBook.isMostWanted(posters)
+	return type(posters) == "number" and posters >= 2
+end
+
 function BlackBook.isWanted(book, target)
-	local w = BlackBook.wanted(book)[target]
-	return w ~= nil and w.posters >= 2
+	local first, posters = nil, 0
+	for _, b in pairs(book.list) do
+		if b.claimedBy == nil and b.target == target and type(b.kills) == "number" and b.kills >= 1 then
+			if first == nil then
+				first, posters = b.poster, 1
+			elseif b.poster ~= first then
+				posters = 2
+				break
+			end
+		end
+	end
+	return BlackBook.isMostWanted(posters)
 end
 
 local function droppable(book, me)
@@ -338,7 +352,7 @@ local function droppable(book, me)
 	local pick
 	for _, b in pairs(book.list) do
 		local w = wanted[b.target]
-		if b.poster == me and b.claimedBy == nil and b.auto == true and not (w and w.posters >= 2) then
+		if b.poster == me and b.claimedBy == nil and b.auto == true and not (w and BlackBook.isMostWanted(w.posters)) then
 			local kills, last = b.kills or 0, b.last or b.posted
 			if not pick then
 				pick = b
@@ -381,84 +395,29 @@ function BlackBook.killed(book, me, target, now, details)
 	return newRow(book, me, target, id, now, nil, d), "added", dropped
 end
 
-local function remembered(db)
-	local names, seen = {}, {}
-	if type(db) ~= "table" then
-		return names
-	end
-	for _, field in ipairs({ "players", "killers" }) do
-		for _, entry in pairs(type(db[field]) == "table" and db[field] or {}) do
-			local name = type(entry) == "table" and cleanName(entry.name)
-			if name and not seen[name] then
-				seen[name] = true
-				names[#names + 1] = name
-			end
-		end
-	end
-	return names
-end
-
-local function killerClass(db, target)
-	for _, entry in pairs(type(db.killers) == "table" and db.killers or {}) do
-		if type(entry) == "table" and cleanName(entry.name) == target and validClass(entry.class) then
-			return entry.class
-		end
-	end
-	return nil
-end
-
 function BlackBook.backfill(book, me, db, now)
 	me = cleanName(me)
 	if not (me and stamp(now) and type(db) == "table") then
-		return 0, 0
+		return 0
 	end
+	local rows = BlackBook.openRows(book, me)
+	if #rows == 0 then
+		return 0
+	end
+	local tally = BlackBook.tally(db)
 	local updated = 0
-	for _, b in ipairs(BlackBook.openRows(book, me)) do
-		local n, last = BlackBook.killsOn(db, b.target)
-		if n >= 1 then
-			local kills = math.max(b.kills or 0, n)
-			local latest = (b.last and last) and math.max(b.last, last) or b.last or last
+	for _, b in ipairs(rows) do
+		local t = tally[b.target]
+		if t then
+			local kills = math.max(b.kills or 0, t.n)
+			local latest = (b.last and t.last) and math.max(b.last, t.last) or b.last or t.last
 			if kills ~= b.kills or latest ~= b.last then
 				b.kills, b.last = kills, latest
 				updated = updated + 1
 			end
 		end
 	end
-	local todo = {}
-	for _, name in ipairs(remembered(db)) do
-		if name ~= me and not ownOpen(book, me, name) then
-			local n, last = BlackBook.killsOn(db, name)
-			if n >= 1 then
-				todo[#todo + 1] = { name = name, kills = n, last = last }
-			end
-		end
-	end
-	table.sort(todo, function(a, b)
-		if a.kills ~= b.kills then
-			return a.kills > b.kills
-		elseif (a.last or 0) ~= (b.last or 0) then
-			return (a.last or 0) > (b.last or 0)
-		end
-		return a.name < b.name
-	end)
-	local added, room = 0, BlackBook.MAX_AUTO - BlackBook.autoCount(book, me)
-	for _, t in ipairs(todo) do
-		if added >= room then
-			break
-		end
-		local _, last = ownOpen(book, me, t.name)
-		local id = nextId(now, last)
-		if not id then
-			break
-		end
-		local entry = BlackBook.dexEntry(db, t.name) or {}
-		newRow(book, me, t.name, id, now, nil, {
-			class = entry.class or killerClass(db, t.name), level = entry.lastLevel, race = entry.race,
-			guild = entry.guild, kills = t.kills, last = t.last, auto = true,
-		})
-		added = added + 1
-	end
-	return added, updated
+	return updated
 end
 
 local FILLABLE = { "class", "level", "race", "guild" }
@@ -771,34 +730,44 @@ function BlackBook.dropStrangers(book, me, friends)
 	return #gone
 end
 
-function BlackBook.dexEntry(db, target)
-	local best
+function BlackBook.dexEntries(db)
+	local out = {}
 	for _, entry in pairs(type(db) == "table" and type(db.players) == "table" and db.players or {}) do
-		if type(entry) == "table" and cleanName(entry.name) == target then
+		local name = type(entry) == "table" and cleanName(entry.name)
+		if name then
+			local best = out[name]
 			if not best or (tonumber(entry.count) or 0) > (tonumber(best.count) or 0) then
-				best = entry
+				out[name] = entry
 			end
 		end
 	end
-	return best
+	return out
+end
+
+function BlackBook.dexEntry(db, target)
+	return BlackBook.dexEntries(db)[target]
 end
 
 local function losses(v)
 	return type(v) == "number" and v >= 1 and v < math.huge and math.floor(v) or nil
 end
 
-function BlackBook.killsOn(db, target)
-	local n, last = 0, nil
+function BlackBook.tally(db)
+	local out = {}
 	local function add(t, field, whenField)
 		for _, entry in pairs(type(t) == "table" and t or {}) do
-			if type(entry) == "table" and cleanName(entry.name) == target then
-				local count = losses(entry[field])
-				if count then
-					n = n + count
-					local when = stamp(entry[whenField])
-					if when and (not last or when > last) then
-						last = when
-					end
+			local count = type(entry) == "table" and losses(entry[field])
+			local name = count and cleanName(entry.name)
+			if name then
+				local have = out[name]
+				if not have then
+					have = { n = 0 }
+					out[name] = have
+				end
+				have.n = have.n + count
+				local when = stamp(entry[whenField])
+				if when and (not have.last or when > have.last) then
+					have.last = when
 				end
 			end
 		end
@@ -807,7 +776,15 @@ function BlackBook.killsOn(db, target)
 		add(db.players, "deaths", "died")
 		add(db.killers, "count", "last")
 	end
-	return n, last
+	return out
+end
+
+function BlackBook.killsOn(db, target)
+	local t = BlackBook.tally(db)[target]
+	if not t then
+		return 0, nil
+	end
+	return t.n, t.last
 end
 
 function BlackBook.beaten(db)

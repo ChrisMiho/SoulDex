@@ -257,8 +257,10 @@ function Tooltip.bountyLine(unit)
 	local full = ns.Friends.fullName(name, C.plainString(second) and second or nil)
 	local me = ns.Net and ns.Net.myName and ns.Net.myName() or nil
 	local target = ns.BlackBook.cleanName(full)
-	return ns.BookView.tooltipLine(ns.BlackBook.openFor(book, full), me,
-		target ~= nil and ns.BlackBook.isWanted(book, target))
+	if not (target and ns.BlackBook.hasOpen(book, target)) then
+		return nil
+	end
+	return ns.BookView.tooltipLine(ns.BlackBook.openFor(book, target), me, ns.BlackBook.isWanted(book, target))
 end
 
 local function addBountyLine(tip, unit)

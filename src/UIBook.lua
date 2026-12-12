@@ -264,13 +264,14 @@ function UIBook.draw(parent, keepLeft, keepRight)
 		build(parent)
 	end
 	local B = ns.BlackBook
-	local picked = V.pick(book, state.selected, me, db)
+	local targets = V.targets(book, me, db)
+	local picked = V.pick(book, state.selected, me, db, targets)
 	if not picked then
 		state.selected = nil
 	end
 	local mine = picked and picked.rows and picked.mine
 	state.mine = mine and B.key(mine.poster, mine.id) or nil
-	parts.list:set(V.listRows(book, me, state.selected, db, RAID_CLASS_COLORS), selectBounty, keepLeft)
+	parts.list:set(V.listRows(book, me, state.selected, db, RAID_CLASS_COLORS, targets), selectBounty, keepLeft)
 	local lines
 	if picked then
 		local entry = B.dexEntry(db, picked.target)
@@ -278,7 +279,7 @@ function UIBook.draw(parent, keepLeft, keepRight)
 		lines = view(picked, me, entry, nil, RAID_CLASS_COLORS, LOCALIZED_CLASS_NAMES_MALE)
 		lines[1].inset = CLOSE_W + 4
 	else
-		lines = V.summaryRows(book, me, db)
+		lines = V.summaryRows(book, me, db, nil, targets)
 	end
 	parts.info:set(lines, nil, keepRight)
 	ns.UIList.setShown(parts.close, picked ~= nil)

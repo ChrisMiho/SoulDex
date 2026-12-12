@@ -813,6 +813,10 @@ describe("BlackBook", function()
 			assert.equal(db.players["Stabby-Other"], B.dexEntry(db, "Stabby"))
 			assert.is_nil(B.dexEntry(db, "Nobody"))
 			assert.is_nil(B.dexEntry({}, "Stabby"))
+			local all = B.dexEntries(db)
+			assert.equal(db.players["Stabby-Other"], all.Stabby)
+			assert.equal(db.players["Gank-R"], all.Gank)
+			assert.same({}, B.dexEntries(nil))
 		end)
 	end)
 
@@ -1078,8 +1082,28 @@ describe("BlackBook", function()
 			assert.same({}, B.wanted(book))
 		end)
 
-		it("backfill adds recap deaths once and ignores fight losses", function()
+		it("one rule says Most Wanted, and asking about one target builds no table of all", function()
+			assert.is_false(B.isMostWanted(nil))
+			assert.is_false(B.isMostWanted(1))
+			assert.is_true(B.isMostWanted(2))
+			B.mergeRow(book, "Bob", { id = 5, target = "Stabby", posted = T, kills = 2 }, T)
+			B.mergeRow(book, "Abe", { id = 6, target = "Stabby", posted = T, kills = 1 }, T)
+			B.mergeRow(book, "Abe", { id = 7, target = "Gank", posted = T, kills = 1 }, T)
+			local wanted, built = B.wanted, 0
+			B.wanted = function(...)
+				built = built + 1
+				return wanted(...)
+			end
+			assert.is_true(B.isWanted(book, "Stabby"))
+			assert.is_false(B.isWanted(book, "Gank"))
+			assert.is_false(B.isWanted(book, "Nobody"))
+			B.wanted = wanted
+			assert.equal(0, built)
+		end)
+
+		it("backfill counts recap deaths on your open rows, adds nobody and ignores fight losses", function()
 			local hand = B.post(book, "Fel", "Camper", T)
+			local theirs = B.post(book, "Bob", "Stabby", T)
 			local db = {
 				players = {
 					["Stabby-R"] = { name = "Stabby", class = "ROGUE", lastLevel = 40, race = "Orc", guild = "Knives",
@@ -1093,26 +1117,17 @@ describe("BlackBook", function()
 				},
 				pendingFights = { ["Lost-R"] = { name = "Lost", losses = 3, last = T } },
 			}
-			local added, updated = B.backfill(book, "Fel", db, T + 100)
-			assert.equal(2, added)
-			assert.equal(1, updated)
+			assert.equal(1, B.backfill(book, "Fel", db, T + 100))
 			assert.equal(1, hand.kills)
 			assert.equal(T - 20, hand.last)
 			assert.is_nil(hand.auto)
-			local gank, stabby = own("Gank"), own("Stabby")
-			assert.is_true(gank.auto)
-			assert.equal(5, gank.kills)
-			assert.equal(T - 30, gank.last)
-			assert.equal("MAGE", gank.class)
-			assert.same({ class = "ROGUE", level = 40, race = "Orc", guild = "Knives", kills = 2, last = T - 10 }, {
-				class = stabby.class, level = stabby.level, race = stabby.race, guild = stabby.guild, kills = stabby.kills,
-				last = stabby.last,
-			})
-			assert.is_true(gank.id < stabby.id)
-			assert.is_nil(own("Loser"))
-			assert.is_nil(own("Lost"))
-			assert.is_nil(own("Fel"))
-			assert.same({ 0, 0 }, { B.backfill(book, "Fel", db, T + 200) })
+			assert.is_nil(theirs.kills)
+			assert.equal(2, count(book.list))
+			assert.equal(0, B.autoCount(book, "Fel"))
+			for _, name in ipairs({ "Gank", "Stabby", "Loser", "Lost", "Fel" }) do
+				assert.is_nil(own(name), name)
+			end
+			assert.equal(0, B.backfill(book, "Fel", db, T + 200))
 		end)
 
 		it("backfill never lowers a count or moves the last kill back", function()
@@ -1122,25 +1137,37 @@ describe("BlackBook", function()
 				["Stabby-R"] = { name = "Stabby", deaths = 2, died = T - 50 },
 				["Gank-R"] = { name = "Gank", deaths = 3, died = T - 500 },
 			} }
-			local added, updated = B.backfill(book, "Fel", db, T + 10)
-			assert.equal(0, added)
-			assert.equal(2, updated)
+			assert.equal(2, B.backfill(book, "Fel", db, T + 10))
 			assert.same({ 5, T - 50 }, { b.kills, b.last })
 			assert.same({ 3, T }, { c.kills, c.last })
-			assert.same({ 0, 0 }, { B.backfill(book, "Fel", db, T + 20) })
+			assert.equal(0, B.backfill(book, "Fel", db, T + 20))
 		end)
 
-		it("backfill stops at the automatic limit, most kills first", function()
-			local db = { killers = {} }
-			for i = 1, B.MAX_AUTO + 5 do
-				local name = "K" .. string.char(96 + math.floor((i - 1) / 26) + 1) .. string.char(96 + (i - 1) % 26 + 1)
-				db.killers[name .. "-R"] = { name = name, count = i, last = T }
+		it("backfill reads a large dex in one pass", function()
+			local db = { players = {}, killers = {} }
+			local function name(i)
+				return "P" .. string.char(97 + i % 26) .. string.char(97 + math.floor(i / 26) % 26)
+					.. string.char(97 + math.floor(i / 676) % 26)
 			end
-			local added = B.backfill(book, "Fel", db, T)
-			assert.equal(B.MAX_AUTO, added)
-			assert.equal(B.MAX_AUTO, B.autoCount(book, "Fel"))
-			assert.is_nil(own("Kaa"))
-			assert.is_truthy(own("Kgw"))
+			for i = 1, 3000 do
+				db.players[name(i) .. "-R"] = { name = name(i), deaths = 1, died = T - i, count = 1 }
+			end
+			for i = 1, 200 do
+				db.killers["K" .. name(i) .. "-R"] = { name = "K" .. name(i), count = 2, last = T - i }
+			end
+			for i = 1, B.MAX_OPEN do
+				B.post(book, "Fel", name(i), T)
+			end
+			local normalise, calls = ns.Friends.normalise, 0
+			ns.Friends.normalise = function(...)
+				calls = calls + 1
+				return normalise(...)
+			end
+			local updated = B.backfill(book, "Fel", db, T + 10)
+			ns.Friends.normalise = normalise
+			assert.equal(B.MAX_OPEN, updated)
+			assert.is_true(calls <= 3200 + 10, tostring(calls))
+			assert.equal(B.MAX_OPEN, count(book.list))
 		end)
 	end)
 end)

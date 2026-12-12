@@ -425,9 +425,12 @@ never under a friend's name or behind a card.
   you leave adds nobody. An automatic bounty has no reason of its own: it reads "killed
   you ×N" ("killed <poster> ×N" on a friend's). You can give it a reason with **Reason**,
   or withdraw it; it comes back if that player kills you again. The first time you load
-  this version, players SoulDex already remembers as your killers (deaths the death
-  recap named, not fights you lost) are added once as automatic bounties, most kills
-  first, and your own open bounties get their kill counts; this prints nothing. The
+  this version, your own open bounties get the kill counts SoulDex already holds for
+  those players (deaths the death recap named, not fights you lost); this prints nothing
+  and adds nobody. Players SoulDex remembers as your killers from before stay
+  suggestions, because it cannot tell where those deaths happened. A player of your own
+  faction who kills you while hostile to you (in a free-for-all area, or under mind
+  control) is listed like any other killer, and never triggers the nearby alert. The
   switch **Add players who kill me to the Black Book** (on by default) turns it off:
   deaths then only make suggestions.
 - **Most Wanted.** A player is Most Wanted when open bounties from two or more warlocks
@@ -477,7 +480,7 @@ never under a friend's name or behind a card.
 - **Changing the reason.** Only the poster, and only while the bounty is open: select
   the name and press **Reason**; it changes your own bounty on it. The reason goes into
   the Reason box with the keyboard on it; type a new one (empty removes it) and press
-  Enter. Friends see the new reason with the next book. Escape, or a click on a bounty,
+  Enter. Friends see the new reason at once. Escape, or a click on a bounty,
   Withdraw or a suggestion, drops the edit and empties the box; **Post** posts a new
   bounty with whatever the box holds and ends the edit.
 - **Claiming.** A bounty is claimed when a warlock's dex records a claim of that player
@@ -487,9 +490,12 @@ never under a friend's name or behind a card.
 - **After a claim** the warlock who took the soul gets the bounty popup "BOUNTY CLAIMED"
   and the poster gets "YOUR BOUNTY CLAIMED" (see "Popups and sounds"). When the
   claimed player was Most Wanted, every other warlock who hears of it gets "MOST WANTED
-  CLAIMED" too; for any other claim everyone else gets the chat line only. A soul
-  never gives one warlock two popups: a poster whose own bounty was claimed sees only
-  "YOUR BOUNTY CLAIMED". The bounty moves to **CLAIMED** as a trophy with who took the
+  CLAIMED" too, when the claim is under 10 minutes old (an older one, learned after
+  logging in, gets the chat line only); for any other claim everyone else gets the chat
+  line only. A soul never gives one warlock two popups: a poster whose own bounty was
+  claimed sees only "YOUR BOUNTY CLAIMED". If their own bounty's claim arrives after a
+  "MOST WANTED CLAIMED" popup for the same soul, "YOUR BOUNTY CLAIMED" replaces it, with
+  no second sound. The bounty moves to **CLAIMED** as a trophy with who took the
   soul and when. The 100 newest trophies are kept; when older ones go, other people's go
   before the ones you claimed. The same name can be posted again as a new bounty.
 - **Left list:** a header OPEN with your own counts ("3 / 15 · 41 / 200": hand-posted,
@@ -549,10 +555,11 @@ never under a friend's name or behind a card.
 - **Who sees what.** Only warlocks send and are listed. Your guild and group see a
   bounty, a new reason or a withdrawal the moment you make it; a claim goes out at once
   too. A friend who was offline catches up soon after you are both online: their copy
-  notices it is behind and asks yours for the whole book once. That takes a few seconds
-  after a guildmate logs in from more than about 6 minutes away, up to 5 minutes after a
-  shorter absence, and about a minute for a friend who added you from outside your guild
-  and group. During a boss fight (chat locked) nothing is sent; your changes go out
+  notices it is behind and asks yours for the whole book once. The asking starts a few
+  seconds after a guildmate logs in from more than about 6 minutes away, up to 5 minutes
+  after a shorter absence, and about a minute for a friend who added you from outside
+  your guild and group. A short book then arrives in a few seconds; a full one takes a
+  minute or more. During a boss fight (chat locked) nothing is sent; your changes go out
   together when the fight ends. Open bounties of someone who is no longer on your
   Friends list are dropped within a minute; trophies stay.
 - Friends on an older SoulDex see nothing of the Black Book and are not disturbed by it.
@@ -654,7 +661,8 @@ rank-up popup, and from Reaper (rank 5, 2,500 points) on is announced to the gui
     (in class colour when it is known) and "Claimed by <name>", with the same arrival as
     the claimer's, the poster's quest-complete sound and no points. It comes once per
     player, however many warlocks had listed them, and not at all for a warlock who
-    already got a bounty popup for that soul in the last 10 seconds. If a Most Wanted
+    already got a bounty popup for that soul in the last 10 seconds, nor for a claim
+    more than 10 minutes old (heard at login, say). If a Most Wanted
     popup was just shown and your own bounty on that player is then reported claimed,
     "YOUR BOUNTY CLAIMED" still shows, without a second sound.
   - **Any other bounty, someone else's shard:** no popup and no sound; the chat line

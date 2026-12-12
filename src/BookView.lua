@@ -177,7 +177,7 @@ function V.targets(book, me, db)
 		end
 		g.newest = math.max(g.newest, b.posted)
 	end
-	local wanted = B.wanted(book)
+	local wanted, dex = B.wanted(book), nil
 	for _, g in ipairs(list) do
 		table.sort(g.rows, newestFirst)
 		local seen = {}
@@ -189,19 +189,20 @@ function V.targets(book, me, db)
 			g.class = g.class or b.class
 		end
 		if not g.class then
-			local entry = B.dexEntry(db, g.target)
+			dex = dex or B.dexEntries(db)
+			local entry = dex[g.target]
 			g.class = entry and entry.class ~= "" and entry.class or nil
 		end
 		local w = wanted[g.target]
 		if w then
-			g.killers, g.kills, g.wanted = w.posters, w.kills, w.posters >= 2
+			g.killers, g.kills, g.wanted = w.posters, w.kills, B.isMostWanted(w.posters)
 		end
 	end
 	table.sort(list, targetOrder)
 	return list
 end
 
-function V.pick(book, selected, me, db)
+function V.pick(book, selected, me, db, targets)
 	if type(selected) ~= "string" then
 		return nil
 	end
@@ -209,7 +210,7 @@ function V.pick(book, selected, me, db)
 		local b = book.list[selected]
 		return b and b.claimedBy ~= nil and b or nil
 	end
-	for _, g in ipairs(V.targets(book, me, db)) do
+	for _, g in ipairs(targets or V.targets(book, me, db)) do
 		if g.target == selected then
 			return g
 		end
@@ -261,8 +262,9 @@ end
 
 V.LATEST = 5
 
-function V.summaryRows(book, me, db, fmt)
-	local targets, claimed = V.targets(book, me, db), B.claimed(book)
+function V.summaryRows(book, me, db, fmt, targets)
+	local claimed = B.claimed(book)
+	targets = targets or V.targets(book, me, db)
 	local wanted = 0
 	for _, g in ipairs(targets) do
 		if g.wanted then
@@ -302,8 +304,9 @@ local function rightText(g, me)
 	return g.posters .. " warlocks", C.MUTED
 end
 
-function V.listRows(book, me, selected, db, classColors)
-	local targets, claimed = V.targets(book, me, db), B.claimed(book)
+function V.listRows(book, me, selected, db, classColors, targets)
+	local claimed = B.claimed(book)
+	targets = targets or V.targets(book, me, db)
 	local rows = { {
 		text = "OPEN", color = C.HEADER, header = true,
 		right = V.countText(B.openCount(book, me), B.autoCount(book, me)),

@@ -645,6 +645,29 @@ describe("UIBook", function()
 		assert.same({ name = true, reason = true }, cleared)
 	end)
 
+	it("one draw groups the targets once and reads the dex once for every classless name", function()
+		local B, V = ns.BlackBook, ns.BookView
+		db.players = {
+			["Stabby-R"] = { name = "Stabby", class = "ROGUE", count = 1 },
+			["Camper-R"] = { name = "Camper", class = "ROGUE", count = 1 },
+		}
+		B.post(db.blackBook, "Bob", "Stabby", T - 50)
+		B.post(db.blackBook, "Bob", "Camper", T - 10)
+		B.post(db.blackBook, "Zed", "Rat", T - 30)
+		openBook()
+		local stabby = row("Stabby")
+		stabby.scripts.OnClick(stabby)
+		local built, read = 0, 0
+		local targets, entries = V.targets, B.dexEntries
+		V.targets = function(...) built = built + 1 return targets(...) end
+		B.dexEntries = function(...) read = read + 1 return entries(...) end
+		ns.UI.refresh()
+		V.targets, B.dexEntries = targets, entries
+		assert.equal("Stabby", ns.UIBook.selected())
+		assert.equal(1, built)
+		assert.is_true(read <= 2, tostring(read))
+	end)
+
 	it("draws nothing before the book is loaded", function()
 		db.blackBook = nil
 		assert.has_no.errors(openBook)
