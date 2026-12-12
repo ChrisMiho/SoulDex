@@ -5,15 +5,14 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-- The Black Book is now shared and fills itself. Players who kill you in the open world go in by themselves, with how many times they killed you ("Black Book: <name> killed you. Added."); your own open bounties get the kill counts SoulDex already holds, and players it remembers from before stay suggestions. The switch "Add players who kill me to the Black Book" in Options turns it off.
-- Each player is listed once, however many warlocks want them; select one to see every warlock's reason. A player who has killed two or more of you is marked Most Wanted, at the top of the list and on their tooltip.
-- Bounties carry the target's class, level, race and guild, so friends see class colours and details. You can change the reason of your own bounty with the new Edit reason button.
-- New bounties, changed reasons and withdrawals reach your guild and group at once, and a friend who was offline catches up soon after they log in.
-- A chat line and a short sound tell you when a player in your Black Book is near, at most once every 5 minutes per player and never inside an instance. The switch "Black Book alert when a listed player is near" in Options turns it off.
-- When a Most Wanted player is claimed, every warlock gets a "MOST WANTED CLAIMED" popup, once per player.
-- The Black Book is easier to read: two views, Wanted and My claims. Wanted lists who is wanted, with posting and suggestions on the right; select a player to see only them, with who wants them, why and how often they killed each of you, and Back to return. My claims shows your bounties that were claimed and the souls you claimed for others, each with its story. Your limits read plainly at the bottom ("Posted by you 3 of 15").
-- A suggestion of a player who killed you is posted without a reason of its own; the kill count shows beside your name instead.
-- Friends tab: a new Bounties button ranks who has claimed the most bounties. Pick a warlock to see the souls they took, and a soul to see who wanted it and why.
+## [1.12.0] - 2026-12-12
+
+- The Black Book is now shared: every warlock on your Friends list sees the same wanted list, with each player's class colour, level, race and guild. New bounties, changed reasons and withdrawals reach your guild and group at once.
+- It fills itself: players who kill you in the open world are added automatically, never from battlegrounds. The switch "Add players who kill me to the Black Book" in Options turns it off.
+- Most Wanted: a player who has killed two or more of you is marked and kept at the top, and every warlock gets a "MOST WANTED CLAIMED" popup when they are claimed.
+- A chat line and a short sound tell you when a listed player is near. The switch "Black Book alert when a listed player is near" in Options turns it off.
+- The Black Book is easier to read: two views, Wanted and My claims. Select a player to see who wants them and why; Edit reason changes your own bounty's reason.
+- Friends tab: a new Bounties button ranks who has claimed the most bounties, down to each soul's story.
 - The new-soul popup now arrives with Capture and drifting motes unless you chose another arrival; the Look tab in Options changes it.
 
 ## [1.11.1] - 2026-12-11
