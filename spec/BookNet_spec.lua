@@ -309,6 +309,43 @@ describe("BookNet", function()
 			assert.equal(b, db.blackBook.list[B.key("Fel", b.id)])
 		end)
 
+		it("a typed post takes details from the dex", function()
+			local db = start({
+				players = { ["Stabby-R"] = {
+					name = "Stabby", class = "ROGUE", lastLevel = 38, race = "Orc", guild = "Knives", deaths = 2, died = T - 60,
+				} },
+			})
+			local b = ns.BookNet.post("Stabby")
+			assert.equal("ROGUE", b.class)
+			assert.equal(38, b.level)
+			assert.equal("Orc", b.race)
+			assert.equal("Knives", b.guild)
+			assert.equal(2, b.kills)
+			assert.equal(T - 60, b.last)
+			assert.equal(b, db.blackBook.list[B.key("Fel", b.id)])
+		end)
+
+		it("a target post takes the target's own details and the kill count", function()
+			start({ players = { ["Stabby-R"] = { name = "Stabby", class = "MAGE", deaths = 1, died = T - 5 } } })
+			_G.UnitLevel = function() return 41 end
+			_G.UnitRace = function() return "Undead", "Scourge" end
+			local b = ns.BookNet.postTarget()
+			assert.equal("ROGUE", b.class)
+			assert.equal(41, b.level)
+			assert.equal("Undead", b.race)
+			assert.equal("Coven", b.guild)
+			assert.equal(1, b.kills)
+		end)
+
+		it("a suggestion's class fills only what the details left empty", function()
+			start()
+			local b = ns.BookNet.post("Stabby", nil, { class = "ROGUE" })
+			assert.equal("ROGUE", b.class)
+			start({ players = { ["Gank-R"] = { name = "Gank", class = "MAGE" } } })
+			local c = ns.BookNet.post("Gank", nil, { class = "ROGUE" })
+			assert.equal("MAGE", c.class)
+		end)
+
 		it("posts no target that is friendly, not a player, or hidden", function()
 			local db = start()
 			_G.UnitCanAttack = function() return false end

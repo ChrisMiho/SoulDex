@@ -666,6 +666,15 @@ Every `send` and `sent` log line carries `locked`; a held broadcast logs
 
 ### Model
 
+- Posting fills the detail fields: `BookNet.details(target, info)` takes class, level,
+  race and guild from the unit read (`Capture.readUnit`, when posting a target) or else
+  from the poster's dex entry for the name, and `kills` and `last` from
+  `BlackBook.killsOn`, which sums the dex's `deaths` (time `died`) and the `killers`
+  `count` (time `last`) for that name; only deaths the recap named count, not `losses`
+  from fights. `BookNet.post`'s third argument (a suggestion's class) fills only what
+  `details` found nothing for. `BookView.detailLines` reads the bounty's fields first
+  and the viewer's dex entry second.
+
 - A bounty's identity is its poster and `id`. The id is the posting time in seconds
   since `BlackBook.EPOCH`, raised above the poster's highest known id, so two posts in
   one second differ and a reinstalled poster (whose counter would restart) can't reuse

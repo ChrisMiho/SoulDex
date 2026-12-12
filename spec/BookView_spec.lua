@@ -187,6 +187,31 @@ describe("BookView", function()
 			assert.equal(6, #lines)
 		end)
 
+		it("shows a friend's bounty details without a dex entry", function()
+			local lines = V.detailLines(
+				{
+					target = "Stabby", poster = "Ann", posted = T, class = "ROGUE", level = 38, race = "Orc", guild = "Bad", kills = 2,
+				},
+				"Me", nil, fmt, COLORS, names)
+			assert.equal("fff569", lines[1].color)
+			assert.same({ text = "Lv 38 Orc Rogue", color = C.TEXT, right = "<Bad>", rightColor = C.MUTED }, lines[3])
+			assert.equal("Posted by", lines[4].text)
+			assert.same({ text = "Killed Ann", color = C.MUTED, right = "\195\1512", rightColor = C.TEXT }, lines[5])
+			assert.equal("In your dex", lines[6].text)
+			assert.equal(6, #lines)
+		end)
+
+		it("the bounty's details win over your dex, and your own kills read 'you'", function()
+			local b = { target = "Stabby", poster = "Me", posted = T, reason = "why", class = "ROGUE", level = 40, kills = 1 }
+			local entry = { class = "MAGE", lastLevel = 10, race = "Orc", guild = "Knives" }
+			local lines = V.detailLines(b, "Me", entry, fmt, COLORS, { ROGUE = "Rogue", MAGE = "Mage" })
+			assert.equal("Lv 40 Orc Rogue", lines[3].text)
+			assert.equal("<Knives>", lines[3].right)
+			assert.equal("Posted by", lines[4].text)
+			assert.equal("why", lines[5].text)
+			assert.same({ text = "Killed you", color = C.MUTED, right = "\195\1511", rightColor = C.TEXT }, lines[6])
+		end)
+
 		it("a trophy of your own bounty, on a stranger", function()
 			local b = B.post(book, "Fel", "Stabby", T)
 			B.claim(book, "Stabby", "Zed", T + 86400)

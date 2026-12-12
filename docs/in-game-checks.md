@@ -461,6 +461,11 @@ Two warlocks, A and B, on this build, same guild or group, each with an enemy pl
   asks about the new one. With a friendly player, an NPC or nothing targeted: "Type a
   name, or target an enemy player whose name you can read first." and nothing posted.
   A typed name still posts on the first click.
+- **Details.** A has a recap death at E's hands (or E in the dex). A targets E and posts.
+  B sees E's name in class colour under OPEN, and on the card "Lv <level> <race>
+  <class>" with "<guild>" on the right and "Killed <A> ×N" under "Posted by" (A sees
+  "Killed you"), without E being in B's dex. A bounty typed by name for a stranger shows
+  no details line and no "Killed" line.
 - **Tooltip.** Both hover E: "Black Book: bounty posted by <A>" in orange (A sees "by
   you"). With "Soul collected" on tooltips unticked the line is gone.
 - **Slash.** `/souldex bounty Somename` posts; `/souldex bounty` opens the window on the

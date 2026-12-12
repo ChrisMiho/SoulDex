@@ -418,9 +418,34 @@ local function ready()
 	return false
 end
 
-function BookNet.post(text, reason, details)
+function BookNet.details(target, info)
+	local out = {}
+	if type(target) ~= "string" then
+		return out
+	end
+	local entry = B.dexEntry(ns.db, target)
+	if type(info) == "table" and not info.unknown then
+		out.class, out.level, out.race, out.guild = info.class, info.level, info.race, info.guild
+	elseif entry then
+		out.class, out.level, out.race, out.guild = entry.class, entry.lastLevel, entry.race, entry.guild
+	end
+	out.kills, out.last = B.killsOn(ns.db, target)
+	return B.cleanDetails(out)
+end
+
+local function postWith(text, reason, extra, info)
 	if not ready() then
 		return nil
+	end
+	local details = {}
+	local target = B.cleanName(text)
+	if target then
+		details = BookNet.details(target, info)
+	end
+	for field, value in pairs(type(extra) == "table" and extra or {}) do
+		if details[field] == nil then
+			details[field] = value
+		end
 	end
 	local bounty, why = B.post(book(), me(), text, now(), reason, details)
 	if not bounty then
@@ -447,6 +472,10 @@ function BookNet.targetInfo()
 	return info
 end
 
+function BookNet.post(text, reason, extra)
+	return postWith(text, reason, extra, nil)
+end
+
 function BookNet.postTarget(reason)
 	if not ready() then
 		return nil
@@ -457,7 +486,7 @@ function BookNet.postTarget(reason)
 		ns.Print("Type a name, or target an enemy player whose name you can read first.")
 		return nil
 	end
-	return BookNet.post(info.name, reason, { class = info.class })
+	return postWith(info.name, reason, nil, info)
 end
 
 function BookNet.withdraw(key)

@@ -730,4 +730,25 @@ describe("BlackBook", function()
 			assert.is_nil(B.dexEntry({}, "Stabby"))
 		end)
 	end)
+
+	describe("deaths at a name's hands", function()
+		it("counts recap deaths from the dex and killers", function()
+			local db = {
+				players = { ["Stabby-R"] = { name = "Stabby", deaths = 2, losses = 5, died = T } },
+				killers = { ["Other-R"] = { name = "Other", count = 1, last = T - 5 } },
+			}
+			assert.same({ 2, T }, { B.killsOn(db, "Stabby") })
+			assert.same({ 1, T - 5 }, { B.killsOn(db, "Other") })
+			assert.same({ 0 }, { B.killsOn(db, "Nobody") })
+			assert.same({ 0 }, { B.killsOn({}, "Stabby") })
+		end)
+
+		it("adds the dex and the killers for one name and takes the latest time", function()
+			local db = {
+				players = { ["Stabby-R"] = { name = "Stabby", deaths = 2, died = T - 10 } },
+				killers = { ["Stabby-S"] = { name = "Stabby", count = 3, last = T } },
+			}
+			assert.same({ 5, T }, { B.killsOn(db, "Stabby") })
+		end)
+	end)
 end)

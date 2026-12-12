@@ -214,15 +214,17 @@ function V.detailLines(b, me, entry, fmt, classColors, classNames)
 		},
 		{ hr = true },
 	}
-	if entry then
-		local class = entry.class and entry.class ~= "" and F.className(entry.class, classNames) or nil
-		local level = entry.lastLevel and ("Lv " .. entry.lastLevel) or nil
-		local race = entry.race ~= "" and entry.race or nil
-		local about = F.join({ level, race, class }, " ", 3)
-		local guild = entry.guild and entry.guild ~= "" and ("<" .. entry.guild .. ">") or nil
-		if about or guild then
-			lines[#lines + 1] = { text = about or F.DASH, color = C.TEXT, right = guild or "", rightColor = C.MUTED }
-		end
+	local from = entry or {}
+	local classToken = classOf(b, entry)
+	local class = classToken and classToken ~= "" and F.className(classToken, classNames) or nil
+	local levelNumber = b.level or from.lastLevel
+	local level = levelNumber and ("Lv " .. levelNumber) or nil
+	local race = b.race or (from.race ~= "" and from.race or nil)
+	local about = F.join({ level, race, class }, " ", 3)
+	local guildName = b.guild or from.guild
+	local guild = guildName and guildName ~= "" and ("<" .. guildName .. ">") or nil
+	if about or guild then
+		lines[#lines + 1] = { text = about or F.DASH, color = C.TEXT, right = guild or "", rightColor = C.MUTED }
 	end
 	lines[#lines + 1] = {
 		text = "Posted by", color = C.MUTED,
@@ -230,6 +232,11 @@ function V.detailLines(b, me, entry, fmt, classColors, classNames)
 	}
 	if b.reason then
 		lines[#lines + 1] = { text = b.reason, color = C.FLAVOUR, wrap = true }
+	end
+	if b.kills then
+		lines[#lines + 1] = {
+			text = "Killed " .. who(b.poster, me), color = C.MUTED, right = TIMES .. b.kills, rightColor = C.TEXT,
+		}
 	end
 	if not open then
 		lines[#lines + 1] = {

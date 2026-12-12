@@ -434,9 +434,9 @@ never under a friend's name or behind a card.
   soul and when. The 100 newest trophies are kept; when older ones go, other people's go
   before the ones you claimed. The same name can be posted again as a new bounty.
 - **Left list:** a header OPEN with your own open count ("3 / 15"), then every open
-  bounty, newest first: the name (in class colour when your dex knows the class, or the
-  bounty was posted from a target or a suggestion) and the poster, or "yours" on your
-  own. Then a header CLAIMED with the number of trophies, and the trophies newest first
+  bounty, newest first: the name (in class colour when the bounty carries the class, as
+  one posted from a target, a suggestion or a known player does for everyone who sees
+  it, or when your own dex knows it) and the poster, or "yours" on your own. Then a header CLAIMED with the number of trophies, and the trophies newest first
   with the claimer ("you" for yours). With no bounties at all: "No names in the Black
   Book yet. Someone out there has it coming."; with only trophies: "No open bounties."
 - **Right side, nothing selected:** the list BOUNTY HUNTERS: every warlock who has
@@ -447,8 +447,10 @@ never under a friend's name or behind a card.
   selected until you click one; clicking the selected bounty again goes back to the
   hunters.
 - **Right side, a bounty selected:** in place of the hunters: the name and "open" or "claimed"; "Lv 38 Orc
-  Rogue" and "<Guild>" when your own dex has that player; "Posted by <name> · <date>"
-  ("you" for your own); the reason; for a trophy "Claimed by <name> · <date>"; "In your
+  Rogue" and "<Guild>" from what the poster saw when posting (your own dex fills what the
+  bounty lacks); "Posted by <name> · <date>" ("you" for your own); the reason; "Killed
+  <poster>" ("Killed you" on your own) with "×2" when the poster's dex or death recap
+  holds deaths at that player's hands; for a trophy "Claimed by <name> · <date>"; "In your
   dex ×3", or "not yet". Under it **Withdraw** (your own open bounty only), then the
   SUGGESTIONS list ("Nobody has killed you lately. As if mortals could." when empty).
 - **Chat lines** (your own chat frame, one per event):

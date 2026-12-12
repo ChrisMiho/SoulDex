@@ -501,6 +501,29 @@ local function losses(v)
 	return type(v) == "number" and v >= 1 and v < math.huge and math.floor(v) or nil
 end
 
+function BlackBook.killsOn(db, target)
+	local n, last = 0, nil
+	local function add(t, field, whenField)
+		for _, entry in pairs(type(t) == "table" and t or {}) do
+			if type(entry) == "table" and cleanName(entry.name) == target then
+				local count = losses(entry[field])
+				if count then
+					n = n + count
+					local when = stamp(entry[whenField])
+					if when and (not last or when > last) then
+						last = when
+					end
+				end
+			end
+		end
+	end
+	if type(db) == "table" then
+		add(db.players, "deaths", "died")
+		add(db.killers, "count", "last")
+	end
+	return n, last
+end
+
 function BlackBook.beaten(db)
 	local byKey, keys = {}, {}
 	local function add(t, counts, whens)
