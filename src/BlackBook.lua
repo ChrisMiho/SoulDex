@@ -5,7 +5,7 @@ ns.BlackBook = BlackBook
 
 BlackBook.EPOCH = 1767225600
 BlackBook.MAX_OPEN = 15
-BlackBook.MAX_AUTO = 180
+BlackBook.MAX_AUTO = 200
 BlackBook.MAX_TROPHIES = 100
 BlackBook.REASON_MAX = 40
 BlackBook.NAME_MAX = 48

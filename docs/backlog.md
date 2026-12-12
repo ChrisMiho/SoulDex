@@ -200,7 +200,7 @@ The Black Book is built and has run in the game between two characters: posting 
 syncing work. What only the game can settle is still open; each item has its check in
 [in-game-checks.md](in-game-checks.md#black-book).
 
-- The shared parts have not run in a full guild: the 180-row limit for automatic
+- The shared parts have not run in a full guild: the 200-row limit for automatic
   bounties (`BlackBook.MAX_AUTO`), the time a full list takes to reach someone catching
   up, and the traffic with many warlocks online are unproven.
 - Not yet seen in the game: automatic entries from open-world deaths, a battleground

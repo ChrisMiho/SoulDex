@@ -1017,7 +1017,7 @@ describe("BlackBook", function()
 			assert.is_true(b.auto)
 			assert.equal(B.MAX_OPEN, B.openCount(book, "Fel"))
 			assert.equal(1, B.autoCount(book, "Fel"))
-			assert.equal(180, B.MAX_AUTO)
+			assert.equal(200, B.MAX_AUTO)
 		end)
 
 		it("a full list drops the fewest kills, oldest first", function()

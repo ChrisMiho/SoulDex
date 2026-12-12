@@ -727,7 +727,7 @@ Every `send` and `sent` log line carries `locked`; a held broadcast logs
   name (hand-posted or automatic) and a 16th hand-posted open bounty; a hand-posted row
   never carries `auto`. `openCount(book, poster)` counts hand-posted open rows only and
   `autoCount(book, poster)` the automatic ones, so the two limits are separate: `MAX_OPEN`
-  (15) and `MAX_AUTO` (180). `withdraw` removes your own open bounty. `setReason(book, me,
+  (15) and `MAX_AUTO` (200). `withdraw` removes your own open bounty. `setReason(book, me,
   key, reason)` replaces (or, when blank, removes) the reason of your own open bounty and
   returns nil when nothing changed; `BookNet.setReason` prints the line and sends the row
   as a `U`, so receivers' `mergeRow` takes the new reason. `claim(book, name, claimer,
@@ -832,12 +832,11 @@ Every `send` and `sent` log line carries `locked`; a held broadcast logs
 - `BookView.reasonText(b, me)` is the reason, else "killed you ×N" / "killed <poster> ×N"
   for a row with kills; a trophy's detail view shows it in the reason's place and then
   the "Killed <poster> ×N" line only under a real reason.
-- **Size.** A full book of 15 hand-posted rows (40-byte reasons) and 180 automatic rows
-  encodes to about 19,100 bytes with likely values (12-letter names, 24-letter guilds,
-  8-digit ids and times, two-digit kills), about 30 s at `Net.transferTime`'s rate; 200
-  automatic rows measured 21,028 bytes, so `MAX_AUTO` is 180. With the largest value in
-  every field (9-digit ids, times and kills, level 255, 48-byte names and guilds) it is
-  33,753 bytes; a test holds that worst case under 34,000. The window for a whispered
+- **Size.** A full book of 15 hand-posted rows (40-byte reasons) and 200 automatic rows
+  encodes to about 21,000 bytes with likely values (12-letter names, 24-letter guilds,
+  8-digit ids and times, two-digit kills), about 33 s at `Net.transferTime`'s rate. With
+  the largest value in every field (9-digit ids, times and kills, level 255, 48-byte names
+  and guilds) it is 37,153 bytes; a test holds that worst case under 37,500. The window for a whispered
   `B` after an `A` is 600 s, not 120 s, because such a book shares the send throttle and
   can take longer than two minutes to arrive.
 

@@ -441,7 +441,7 @@ Two warlocks, A and B, on this build, same guild or group, each with an enemy pl
   ("Bounties" fits its button) and **Leaderboard** and **Black Book** on the right, a gap
   between them, nothing overlapping. The Me tab shows only All / Mobs / PvP. Click Black
   Book: the title reads "SoulDex · Black Book", the view buttons go, the left side shows
-  "OPEN" with "0 / 15 · 0 / 180" on one line beside it and "No names in the Black Book
+  "OPEN" with "0 / 15 · 0 / 200" on one line beside it and "No names in the Black Book
   yet. Someone out there has it coming.", then the Name... box with Post and the Reason...
   box under it at full width; the right side shows "Open bounties 0", "Most Wanted 0",
   "Bounties claimed 0", "No bounty claimed yet. The first name crossed out could be
@@ -473,7 +473,7 @@ Two warlocks, A and B, on this build, same guild or group, each with an enemy pl
   the accent colour; selected, "Most Wanted" on the right of the name and "killed 2
   warlocks ×N" under the details line, each poster's line with "killed ×<their kills>". The
   summary's "Most Wanted" counts 1. Hovering E reads "Black Book: Most Wanted". The OPEN
-  header's second number counts the automatic entries ("· 1 / 180").
+  header's second number counts the automatic entries ("· 1 / 200").
 - **Bounties leaderboard.** After claims by two warlocks, Leaderboard, then **Bounties**:
   "1. <name>" with "×N", most claims first, your own row "<name> (you)" as on All. The
   first row is selected; its right side lists "Bounties claimed ×N" and each soul with

@@ -324,7 +324,7 @@ describe("Comm", function()
 			assert.same({ row }, Comm.decodeBook(Comm.encodeBook({ row })))
 		end)
 
-		it("a full book with the largest value in every field stays under 34,000 bytes", function()
+		it("a full book with the largest value in every field stays under 37,500 bytes", function()
 			local book = {}
 			LoadAddonFile("src/Friends.lua", book)
 			LoadAddonFile("src/BlackBook.lua", book)
@@ -343,7 +343,7 @@ describe("Comm", function()
 			end
 			local wire = Comm.encodeBook(rows)
 			assert.equal(total, #Comm.decodeBook(wire))
-			assert.is_true(#wire < 34000, #wire .. " bytes for " .. total .. " rows")
+			assert.is_true(#wire < 37500, #wire .. " bytes for " .. total .. " rows")
 		end)
 
 		it("a row without details decodes with no empty fields", function()

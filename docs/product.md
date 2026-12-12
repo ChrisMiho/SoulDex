@@ -463,8 +463,8 @@ never under a friend's name or behind a card.
   the whole reason.
 - **Limits.** At most 15 open bounties you posted yourself, shown as "N / 15" on the
   OPEN header; a 16th says "Your Black Book is full: 15 open bounties. Withdraw one
-  first.". Automatic bounties have their own limit of 180, shown beside it ("3 / 15 · 41 /
-  180"). When it is full, a new killer takes the place of the automatic bounty with the
+  first.". Automatic bounties have their own limit of 200, shown beside it ("3 / 15 · 41 /
+  200"). When it is full, a new killer takes the place of the automatic bounty with the
   fewest kills (the oldest last kill among ties); a Most Wanted player's bounty is never
   the one dropped. If every automatic bounty is Most Wanted, the new killer is not added
   and stays a suggestion. One open bounty of yours per name ("You already have a bounty on
@@ -492,7 +492,7 @@ never under a friend's name or behind a card.
   "YOUR BOUNTY CLAIMED". The bounty moves to **CLAIMED** as a trophy with who took the
   soul and when. The 100 newest trophies are kept; when older ones go, other people's go
   before the ones you claimed. The same name can be posted again as a new bounty.
-- **Left list:** a header OPEN with your own counts ("3 / 15 · 41 / 180": hand-posted,
+- **Left list:** a header OPEN with your own counts ("3 / 15 · 41 / 200": hand-posted,
   then automatic), then one row per listed player, however many warlocks listed them:
   Most Wanted players first (more warlocks killed, then more kills), then the rest by
   their newest bounty, newest first. The name is in class colour when any of its

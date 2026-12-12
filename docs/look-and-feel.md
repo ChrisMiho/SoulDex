@@ -108,7 +108,7 @@ row once the Me tab carries a browsed friend's name. It uses the Friends tab's s
 164 px on the left.
 
 - **Left, top to bottom:** the list (180 px, 16 px rows): the header "OPEN" in `HEADER`
-  with "N / 15 · N / 180" on the right (hand-posted, then automatic), one row per listed
+  with "N / 15 · N / 200" on the right (hand-posted, then automatic), one row per listed
   player, the header "CLAIMED" with the trophy count, the trophies. An open row is the
   name in its class colour (`TEXT` when the class is not known) with, on the right,
   "Most Wanted" in `ACCENT`, else "yours" in `ACCENT`, else the poster or "N warlocks"
