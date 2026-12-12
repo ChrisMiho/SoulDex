@@ -452,6 +452,28 @@ function BlackBook.backfill(book, me, db, now)
 	return added, updated
 end
 
+local FILLABLE = { "class", "level", "race", "guild" }
+
+function BlackBook.fill(book, me, target, details)
+	me, target = cleanName(me), cleanName(target)
+	if not (me and target) then
+		return nil
+	end
+	local found = ownOpen(book, me, target)
+	if not found then
+		return nil
+	end
+	local clean = BlackBook.cleanDetails(details)
+	local changed = false
+	for _, field in ipairs(FILLABLE) do
+		if found[field] == nil and clean[field] ~= nil then
+			found[field] = clean[field]
+			changed = true
+		end
+	end
+	return changed and found or nil
+end
+
 function BlackBook.withdraw(book, me, key)
 	local b = book.list[key]
 	if not b or b.poster ~= me or b.claimedBy ~= nil then

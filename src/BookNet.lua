@@ -7,6 +7,7 @@ ns.onLoaded = ns.onLoaded or {}
 ns.onCatch = ns.onCatch or {}
 ns.onBounty = ns.onBounty or {}
 ns.onKilled = ns.onKilled or {}
+ns.onSeen = ns.onSeen or {}
 
 local B, V, Comm, Friends, Capture, Net = ns.BlackBook, ns.BookView, ns.Comm, ns.Friends, ns.Capture, ns.Net
 
@@ -19,6 +20,8 @@ local GOSSIP_GAP = 300
 local GOSSIP_SPREAD = 5
 local HEARD_GAP = GOSSIP_SPREAD + 1
 local OWED_MAX = 50
+local NEAR_GAP = 300
+local NEAR_SOUND = 8959
 
 local function nameSum(name)
 	local sum = 0
@@ -51,6 +54,8 @@ local state = {
 	settled = {},
 	asked = {},
 	answered = {},
+	near = {},
+	filled = {},
 }
 
 local function log(msg, fields)
@@ -87,6 +92,11 @@ end
 local function autoOn()
 	local settings = ns.db and ns.db.settings
 	return not (type(settings) == "table" and settings.bookAuto == false)
+end
+
+local function nearOn()
+	local settings = ns.db and ns.db.settings
+	return not (type(settings) == "table" and settings.bookNear == false)
 end
 
 local function refresh()
@@ -523,6 +533,100 @@ end
 
 BookNet.onKilled = onKilled
 
+local function attackable(unit)
+	local can = Capture.call(UnitCanAttack, "player", unit)
+	return Capture.readable(can) and can and true or false
+end
+
+local function playNear()
+	local settings = ns.db and ns.db.settings
+	if type(settings) == "table" and settings.sound then
+		pcall(PlaySound, SOUNDKIT and SOUNDKIT.RAID_WARNING or NEAR_SOUND)
+	end
+end
+
+function BookNet.near(name, unit)
+	local store, mine = book(), me()
+	local target = B.cleanName(name)
+	if not (store and mine and target) or #B.openFor(store, target) == 0 then
+		return false
+	end
+	local result = "alert"
+	if not nearOn() then
+		result = "off"
+	elseif not Capture.openWorld() then
+		result = "instance"
+	elseif not attackable(unit) then
+		result = "friendly"
+	elseif not Net.allowed(state.near[target], GetTime(), NEAR_GAP) then
+		result = "gap"
+	end
+	log("near", { name = target, unit = unit, result = result })
+	if result ~= "alert" then
+		return false
+	end
+	for _, g in ipairs(V.targets(store, mine, ns.db)) do
+		if g.target == target then
+			state.near[target] = GetTime()
+			ns.Print(V.nearLine(g, mine))
+			playNear()
+			return true
+		end
+	end
+	return false
+end
+
+local function lacksDetails(b)
+	return b.class == nil or b.level == nil or b.race == nil or b.guild == nil
+end
+
+local function fillOwn(target, unit)
+	local store, mine = book(), me()
+	if not (store and mine) then
+		return
+	end
+	local own
+	for _, b in ipairs(B.openFor(store, target)) do
+		if b.poster == mine then
+			own = b
+			break
+		end
+	end
+	if not (own and lacksDetails(own)) then
+		return
+	end
+	local key = B.key(mine, own.id)
+	if not Net.allowed(state.filled[key], GetTime(), NEAR_GAP) or not attackable(unit) then
+		return
+	end
+	state.filled[key] = GetTime()
+	local info = Capture.readUnit(unit)
+	if info.unknown or not info.isPlayer or B.cleanName(info.name) ~= target then
+		return
+	end
+	local bounty = B.fill(store, mine, target, {
+		class = info.class, level = info.level, race = info.race, guild = info.guild,
+	})
+	if bounty then
+		log("filled", { target = target, id = bounty.id })
+		changedRow(bounty, "fill")
+	end
+end
+
+local function onSeen(row, unit)
+	if type(row) ~= "table" then
+		return
+	end
+	local target = B.cleanName(row.name)
+	if not target then
+		return
+	end
+	fillOwn(target, unit)
+	BookNet.near(target, unit)
+end
+
+BookNet.onSeen = onSeen
+
 local function postWith(text, reason, extra, info)
 	if not ready() then
 		return nil
@@ -637,6 +741,7 @@ local function start(db)
 	db.blackBook = B.normalise(db.blackBook)
 	state.dirty, state.lastBook = false, nil
 	state.gossiped, state.owed, state.heard, state.settled, state.asked, state.answered = {}, {}, {}, {}, {}, {}
+	state.near, state.filled = {}, {}
 	tidy(db)
 	local poster = me()
 	if db.blackBook.backfilled ~= true and poster then
@@ -676,6 +781,8 @@ local function start(db)
 		Net.forgetOlder(state.gossiped, clock, GOSSIP_GAP)
 		Net.forgetOlder(state.asked, clock, ASK_GAP)
 		Net.forgetOlder(state.answered, clock, ANSWER_GAP)
+		Net.forgetOlder(state.near, clock, NEAR_GAP)
+		Net.forgetOlder(state.filled, clock, NEAR_GAP)
 		tidy(db)
 		payOwed()
 		sendDirty("retry")
@@ -690,6 +797,7 @@ local function start(db)
 	end)
 	table.insert(ns.onCatch, onCatch)
 	table.insert(ns.onKilled, onKilled)
+	table.insert(ns.onSeen, onSeen)
 end
 
 table.insert(ns.onLoaded, start)

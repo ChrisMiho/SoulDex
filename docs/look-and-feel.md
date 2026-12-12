@@ -126,7 +126,7 @@ row once the Me tab carries a browsed friend's name. It uses the Friends tab's s
   A selected name: the name large in class colour (white when unknown) with "open" or
   "Most Wanted" in `ACCENT`; a rule; "Lv 38 Orc Rogue" with "<Guild>" muted on the
   right; for Most Wanted "killed 3 warlocks ×7" in `ACCENT`; per poster, newest first,
-  "<name> · <date>" in `TEXT` ("you · <date>") with "×2" in `MUTED` on the right when
+  "<name> · <date>" in `TEXT` ("you · <date>") with "killed ×2" in `MUTED` on the right when
   the bounty counts kills, and that poster's reason under it in `FLAVOUR`, wrapped; "In
   your dex" with "×3" in `GOOD` or "not yet" in `DIM`. A selected trophy: the name with
   "claimed" in `DIM`; a rule; "Lv 38 Orc Rogue" and "<Guild>"; "Posted by" with "<name>
@@ -156,6 +156,10 @@ row once the Me tab carries a browsed friend's name. It uses the Friends tab's s
   on <name>.", "You can't put a bounty on yourself.", "That isn't a character name.",
   "Your Black Book is full: 15 open bounties. Withdraw one first.", "Type a name,
   or target an enemy player whose name you can read first."
+- **Nearby alert line:** "Black Book: <name> is near. " plus one of "Killed 3 warlocks
+  ×7." (Most Wanted), "Killed you ×2." (your own bounty with kills), "Killed <poster>
+  ×2." (a friend's bounty with kills), "Wanted by <poster>." or "Your bounty." (your own
+  bounty alone, without kills). "you" never follows "Wanted by".
 - **Empty states:** "No names in the Black Book yet. Someone out there has it coming.",
   "No open bounties.", "Nobody has killed you lately. As if mortals could.", and in the
   summary with no trophies, after the three counts, "No bounty claimed yet. The first

@@ -711,6 +711,43 @@ describe("FightWatch", function()
 			end)
 		end)
 
+		describe("the seen hook", function()
+			local seen
+
+			before_each(function()
+				seen = {}
+				table.insert(ns.onSeen, function(row, unit)
+					seen[#seen + 1] = { name = row.name, unit = unit }
+				end)
+			end)
+
+			it("runs with the noted row and the unit for a target, a mouseover and a nameplate", function()
+				fire("PLAYER_TARGET_CHANGED")
+				fire("UPDATE_MOUSEOVER_UNIT")
+				fire("NAME_PLATE_UNIT_ADDED", "nameplate2")
+				assert.same({
+					{ name = "Stab", unit = "target" }, { name = "Stab", unit = "mouseover" },
+					{ name = "Stab", unit = "nameplate2" },
+				}, seen)
+			end)
+
+			it("does not run for a unit that could not be read", function()
+				world.target.name = SECRET
+				ns.FightWatch.see("target", 5000)
+				world.target.name = "Stab"
+				world.target.player = false
+				ns.FightWatch.see("target", 5000)
+				assert.same({}, seen)
+			end)
+
+			it("a failing hook is logged and the others still run", function()
+				table.insert(ns.onSeen, 1, function() error("boom") end)
+				ns.FightWatch.see("target", 5000)
+				assert.equal(1, #seen)
+				assert.equal("onSeen", lastLog("error").event)
+			end)
+		end)
+
 		it("forgets an unread killer after ten minutes", function()
 			world.target = nil
 			die(5, { blow() })

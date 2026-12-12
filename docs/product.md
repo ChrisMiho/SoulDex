@@ -434,6 +434,17 @@ never under a friend's name or behind a card.
   each count at least one kill by that player. Every copy works it out from the bounties
   it holds. A Most Wanted player is marked "Most Wanted" in the list, on the right side
   and in the unit tooltip.
+- **Nearby alert.** When SoulDex reads an enemy player whose name has an open bounty (as
+  your target, under your mouse or as a nameplate that appears), outside any instance,
+  it prints one chat line and plays one short sound: "Black Book: <name> is near." and
+  why, such as "Killed 3 warlocks ×7." (Most Wanted), "Killed you ×2.", "Killed <poster>
+  ×2." or "Wanted by <poster>." ("Your bounty." for your own bounty alone). It does
+  this at most once per name every 5 minutes, and never for a friendly player. The sound
+  follows **New-soul sound**. The switch **Black Book alert when a listed player is
+  near** (on by default) turns the chat line and sound off. Whatever that switch says,
+  reading the player also fills in what your own open bounty on them lacks (class,
+  level, race, guild), and the change goes to your friends like any change to a bounty,
+  tried at most once per bounty every 5 minutes.
 - **Suggestions** come first from SoulDex itself: players who killed you (see "Who
   killed you") or beat you in a fight SoulDex keeps, each with "killed you ×N", newest
   first. After them come names from other addons' enemy lists, when those addons are
@@ -503,7 +514,7 @@ never under a friend's name or behind a card.
   Rogue" and "<Guild>" from the newest bounty that has them (your own dex fills what the
   bounties lack); for a Most Wanted player "killed 3 warlocks ×7" (warlocks it killed,
   kills in all); then one line per warlock who listed it, newest first: "<name> ·
-  <date>" ("you" for yours) with "×2" on the right when that bounty counts kills, and
+  <date>" ("you" for yours) with "killed ×2" on the right when that bounty counts kills, and
   that warlock's reason under it; "In your dex ×3", or "not yet".
 - **Right side, a trophy selected:** the name and "claimed"; "Lv 38 Orc Rogue" and
   "<Guild>" as above; "Posted by <name> · <date>"; the reason, then "Killed <poster>"
@@ -772,7 +783,7 @@ The Settings page has no tabs: it shows one column under two headings, GAME and 
 - **Game** tab, top to bottom: the switches New-soul popup, New-soul sound, Guild
   announcements, Login message in chat, "Soul collected" on tooltips (it also covers
   the tooltip's Black Book line), Black Book messages in chat, Add players who kill me
-  to the Black Book, Minimap button,
+  to the Black Book, Black Book alert when a listed player is near, Minimap button,
   "I don't use mouseover macros" (off by default; its (i) explains it and warns, in
   orange, to leave it off with mouseover or focus macros) and Diagnostic log, then
   **Reset window**.

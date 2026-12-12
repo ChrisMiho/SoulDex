@@ -460,7 +460,7 @@ Two warlocks, A and B, on this build, same guild or group, each with an enemy pl
 - **Most Wanted.** E kills A and B in the open world (each gets "Black Book: <E> killed
   you. Added." or a bumped count). On both: E is at the top of OPEN with "Most Wanted" in
   the accent colour; selected, "Most Wanted" on the right of the name and "killed 2
-  warlocks ×N" under the details line, each poster's line with "×<their kills>". The
+  warlocks ×N" under the details line, each poster's line with "killed ×<their kills>". The
   summary's "Most Wanted" counts 1. Hovering E reads "Black Book: Most Wanted". The OPEN
   header's second number counts the automatic entries ("· 1 / 180").
 - **Bounties leaderboard.** After claims by two warlocks, Leaderboard, then **Bounties**:
@@ -605,6 +605,21 @@ Two warlocks, A and B, on this build, same guild or group, each with an enemy pl
   most kills first, each with "killed you ×N"; A's log has `book backfill` with
   `added=` and, within a minute, one `book sent why="retry"`; B gets the rows with no
   chat line. `/reload`: no second `backfill` line and nothing new added.
+- **Nearby alert.** A has an open bounty on E (A's own, or a friend's), E an enemy
+  player, in the open world. Target E: one chat line "Black Book: E is near. ..." with
+  the right wording (Most Wanted "Killed 2 warlocks ×N.", own with kills "Killed you
+  ×N.", a friend's "Killed <friend> ×N." or "Wanted by <friend>.", an own plain bounty
+  "Your bounty.") and one short sound. Untarget and target E again, hover E, and let
+  E's nameplate appear again within 5 minutes: nothing more. After 5 minutes, one more
+  line. A battleground or dungeon: stand near a listed enemy there, nothing. A friendly
+  player on the list (a faction-mate, or a duel partner): nothing. Untick "Black Book
+  alert when a listed player is near" (the label wraps onto two lines): nothing, and the
+  log has `book near result=off`. With "New-soul sound" off the line still prints and
+  no sound plays. The log has `book near` with `result=alert`, then `gap`.
+- **Filling in.** A posts a bounty on E by typing the name, with E never read (no class,
+  level, race, guild on the row). A then targets E: the row now shows "Lv N Race Class"
+  and the guild in the detail pane, and B (a friend) sees the same after a moment; the
+  log has `book filled`. Targeting E again within 5 minutes does not send again.
 - **Log.** After the above, `SoulDex.lua` has `book` lines for `post`, `row sent`,
   `row heard`, `gone heard`, `hash sent`, `hash heard`, `book whispered`, `merge`,
   `claim`, `claim sent`, `claim heard` and, for the offline-poster check, `gossip`.

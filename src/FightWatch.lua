@@ -6,6 +6,7 @@ ns.FightWatch = FightWatch
 ns.onLoaded = ns.onLoaded or {}
 ns.onCatch = ns.onCatch or {}
 ns.onKilled = ns.onKilled or {}
+ns.onSeen = ns.onSeen or {}
 
 local EVENTS = {
 	"PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_TARGET_CHANGED", "PLAYER_DEAD", "PLAYER_LOGOUT",
@@ -241,6 +242,10 @@ local function hookFailed(err)
 	log("error", { event = "onKilled", err = err })
 end
 
+local function seenHookFailed(err)
+	log("error", { event = "onSeen", err = err })
+end
+
 local function killedBy(killer, now, how, open)
 	local where, n = ns.Foes.died(ns.db, killer.key, killer.name, killer.class, now)
 	log("killed by", { who = killer.key, kept = where or "nothing", deaths = n, how = how, openWorld = open })
@@ -286,6 +291,7 @@ function FightWatch.see(unit, now)
 	if #unnamed > 0 then
 		settle(now)
 	end
+	C().runHooks(ns.onSeen, seenHookFailed, row, unit)
 	return row
 end
 

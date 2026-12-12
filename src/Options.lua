@@ -11,6 +11,7 @@ Options.ITEMS = {
 	{ key = "unitTooltip", label = "\"Soul collected\" on tooltips" },
 	{ key = "bookChat", label = "Black Book messages in chat" },
 	{ key = "bookAuto", label = "Add players who kill me to the Black Book" },
+	{ key = "bookNear", label = "Black Book alert when a listed player is near" },
 	{
 		key = "minimap", label = "Minimap button",
 		get = function()

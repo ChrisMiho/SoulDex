@@ -11,6 +11,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - Players who kill you in the open world go into your Black Book by themselves, with how many times they killed you; a new one says "Black Book: <name> killed you. Added." Players SoulDex already remembered as your killers are added once after updating. A new switch in Options, "Add players who kill me to the Black Book", turns it off.
 - The Black Book lists each player once, however many warlocks want them; select one to see every warlock's reason. A player who has killed two or more of you is marked Most Wanted at the top of the list and on their tooltip.
 - A × closes the selected bounty, and with nothing selected the Black Book shows its open, Most Wanted and claimed counts and the latest claims.
+- A chat line and a short sound tell you when a player in your Black Book is near (as your target, under your mouse or as a nameplate), at most once every 5 minutes per player and never inside an instance. A new switch in Options, "Black Book alert when a listed player is near", turns it off. Your own bounties also fill in the class, level, race and guild they were missing when you see that player.
 - Friends tab: a new Bounties button ranks who has claimed the most bounties, with the souls each one took.
 
 ## [1.11.1] - 2026-12-11

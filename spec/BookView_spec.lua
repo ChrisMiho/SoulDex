@@ -30,6 +30,51 @@ describe("BookView", function()
 			assert.equal("Your Black Book is full: 15 open bounties. Withdraw one first.", V.refused("limit"))
 		end)
 
+		describe("the nearby line", function()
+			local function group(name)
+				for _, g in ipairs(V.targets(book, "Fel", {})) do
+					if g.target == name then
+						return g
+					end
+				end
+			end
+
+			it("a Most Wanted name says how many warlocks it killed", function()
+				B.post(book, "Bob", "Stabby", T).kills = 3
+				B.post(book, "Zed", "Stabby", T + 1).kills = 4
+				assert.equal("Black Book: Stabby is near. Killed 2 warlocks \195\1517.", V.nearLine(group("Stabby"), "Fel"))
+			end)
+
+			it("your own row with kills says it killed you", function()
+				B.post(book, "Fel", "Stabby", T).kills = 2
+				assert.equal("Black Book: Stabby is near. Killed you \195\1512.", V.nearLine(group("Stabby"), "Fel"))
+			end)
+
+			it("your own kills come before a friend's", function()
+				B.post(book, "Fel", "Stabby", T).kills = 2
+				B.post(book, "Bob", "Stabby", T + 5)
+				assert.equal("Black Book: Stabby is near. Killed you \195\1512.", V.nearLine(group("Stabby"), "Fel"))
+			end)
+
+			it("a friend's row with kills says whom it killed, even under a newer plain row", function()
+				B.post(book, "Bob", "Stabby", T).kills = 5
+				B.post(book, "Zed", "Stabby", T + 5)
+				assert.equal("Black Book: Stabby is near. Killed Bob \195\1515.", V.nearLine(group("Stabby"), "Fel"))
+			end)
+
+			it("a plain bounty says who wants it", function()
+				B.post(book, "Bob", "Stabby", T)
+				assert.equal("Black Book: Stabby is near. Wanted by Bob.", V.nearLine(group("Stabby"), "Fel"))
+			end)
+
+			it("your own plain bounty never says you", function()
+				B.post(book, "Fel", "Stabby", T)
+				assert.equal("Black Book: Stabby is near. Your bounty.", V.nearLine(group("Stabby"), "Fel"))
+				B.post(book, "Bob", "Stabby", T + 5)
+				assert.equal("Black Book: Stabby is near. Wanted by Bob.", V.nearLine(group("Stabby"), "Fel"))
+			end)
+		end)
+
 		it("a killer added by itself", function()
 			local b = B.killed(book, "Fel", "Stabby", T, {})
 			assert.equal("Black Book: Stabby killed you. Added.", V.autoAdded(b))
@@ -348,7 +393,7 @@ describe("BookView", function()
 			assert.same({ text = "Lv 38 Orc Rogue", color = C.TEXT, right = "<Knives>", rightColor = C.MUTED }, lines[3])
 			assert.same({ text = "you \194\183 " .. fmt("%d %b %y", T + 86400):gsub("^0", ""), color = C.TEXT }, lines[4])
 			assert.same({ text = "Bob \194\183 " .. fmt("%d %b %y", T):gsub("^0", ""), color = C.TEXT,
-				right = "\195\1512", rightColor = C.MUTED }, lines[5])
+				right = "killed \195\1512", rightColor = C.MUTED }, lines[5])
 			assert.same({ text = "camped the boat", color = C.FLAVOUR, wrap = true }, lines[6])
 			assert.same({ text = "In your dex", color = C.MUTED, right = "\195\1513", rightColor = C.GOOD }, lines[7])
 			assert.equal(7, #lines)

@@ -68,7 +68,7 @@ this page in the same change when the "why" changes.
 | `ToastDraw` | The popup's effect textures: builds them once, places them where `ToastFx` says, hides them |
 | `Toast` | The new-soul and rank-up popups (its text builders are pure and tested) |
 | `Capture` | Secret-value guards, spell events, bag scans, recording, popups and sounds after a claim, guild announcements, the soul-name whisper wiring |
-| `FightWatch` | Fight detection: combat, target and death events feeding `Fights`; `PARTY_KILL` killing blows; reading the death recap and its retries; noting players seen; hands pending fights and remembered deaths to a claimed player (an `onCatch` hook); runs `ns.onKilled` for a death pinned on a player |
+| `FightWatch` | Fight detection: combat, target and death events feeding `Fights`; `PARTY_KILL` killing blows; reading the death recap and its retries; noting players seen; hands pending fights and remembered deaths to a claimed player (an `onCatch` hook); runs `ns.onKilled` for a death pinned on a player and `ns.onSeen` for each player read |
 | `Tooltip` | Shard tooltips and the unit tooltip line |
 | `UIList` | The pooled scrolling list and the painting helpers (theme-aware) |
 | `UI` | The window: title bar, toolbar, tabs, lists, Me tab, browsing |
@@ -107,6 +107,12 @@ Several game files also expose pure helpers for tests (e.g. `Capture.npcID`,
   whether `Capture.openWorld()` was true when `PLAYER_DEAD` was handled (for a killer
   named later, the value saved with the held GUID, never the value at naming time).
   `BookNet` listens: see "Automatic entries" under Black Book.
+- `ns.onSeen`: functions called with `(row, unit)` by `FightWatch.see` after it has noted
+  a player it read from `target`, `mouseover` or a nameplate, protected
+  with `Capture.runHooks` (a failure is logged as `pvp error` with `event=onSeen`).
+  `row` is the `Foes.seen` row; its `name` is the full name the addon read, so a
+  listener cleans it with `BlackBook.cleanName`. `BookNet` listens: see "Nearby alert"
+  under Black Book.
 - `Net.hooks` (`announce(why)`, `unlocked()`, `tick()`, `answered(name, target)`) and
   `Net.handle(kind, fn)` let another game file ride on Friends' sending rules without
   editing `Net`, and `Net.expect(name, seconds)` lets it take a whispered `B` from someone
@@ -152,7 +158,7 @@ At `PLAYER_LOGIN` the one-time rescore line prints if `takeRescoreNotice` says t
 | `announceQueue` | guild messages held during a chat lockdown |
 | `friends[key]` | `{ summary, seen, added, version, dex, dexAt, dexSummary }` |
 | `blackBook` | `{ list = { ["<poster>:<id>"] = { id, target, poster, posted, reason?, class?, level?, race?, guild?, kills?, last?, auto?, claimedBy?, claimedAt?, told? } }, backfilled? }`: `backfilled` is true once the first-load backfill of remembered killers has run (see Automatic entries); `list` holds every bounty this client knows, open and claimed. Names are `Friends.normalise`d; times are Unix seconds; the detail fields (`class`, `level` 1..255, `race` 32 bytes, `guild` 48 bytes, `kills` >= 1, `last` time, `auto` true) are cleaned by `BlackBook.cleanDetails`, set when posting, and replaced with the poster's row when their later book arrives (`mergeBook` counts `updated`); a claim learned from someone else keeps none; `told` marks a claim already announced here |
-| `settings` | `Settings.DEFAULTS`: `popup`, `sound`, `announce`, `greeting`, `unitTooltip`, `bookChat`, `bookAuto`, `popupScale`, `theme`, `noCastMacros`, `arrival`, `motes` |
+| `settings` | `Settings.DEFAULTS`: `popup`, `sound`, `announce`, `greeting`, `unitTooltip`, `bookChat`, `bookAuto`, `bookNear`, `popupScale`, `theme`, `noCastMacros`, `arrival`, `motes` |
 | `window` | position, `scale`, last tab, `split`, sort choices, `meView`, `friendsMode` (`"book"` while the Friends tab shows the Black Book, otherwise absent), `friendsView` (the Friends leaderboard's view: `all`, `mobs`, `pvp` or `bounties`; anything else reads as `all`; `meView` never holds `bounties`), `folds` (`{ [continent] = true }` for folded Mobs headers) |
 | `scoring` | the scoring version the dex was last scored under (`Points.SCORING`), written by `takeRescoreNotice` |
 | `minimap` | LibDBIcon's own table: `hide`, `minimapPos` |
@@ -791,6 +797,23 @@ Every `send` and `sent` log line carries `locked`; a held broadcast logs
   receiver at its automatic limit has room for the new row. `"added"` prints
   "Black Book: <name> killed you. Added." whatever "Black Book messages in chat" says,
   like your own post; a bump prints nothing; `"full"` sends nothing.
+- **Nearby alert.** `BookNet.onSeen` listens on `ns.onSeen`. Both parts need
+  `UnitCanAttack("player", unit)` to read true (through `Capture.call` and
+  `Capture.readable`); a hidden or false answer takes the safe side and does nothing.
+  First, when your own open row for the name lacks `class`, `level`, `race` or `guild`
+  and the row has not been tried in 300 s (memory only, per row), `Capture.readUnit(unit)`
+  is read, the name must match the row's, `BlackBook.fill` sets only the missing fields
+  and, if it changed any, the row goes out as a `U` through `changedRow`. This runs with
+  `bookNear` off. Then `BookNet.near(name, unit)` alerts when the name has an open row,
+  `settings.bookNear` is not false, `Capture.openWorld()` is true, the unit is hostile
+  and 300 s have passed since the last alert for that name (memory only, per name; the
+  gap starts only when an alert is shown, not when one is held back). The alert prints
+  `BookView.nearLine` of the name's `BookView.targets` group (not through "Black Book
+  messages in chat", which it ignores) and, with `settings.sound` on, plays
+  `SOUNDKIT.RAID_WARNING` (fallback id 8959) with `pcall(PlaySound, ...)`, the way the
+  bounty horn is played. `BookNet`'s tick forgets both gap tables after 300 s. Log:
+  `book` `near` with `name`, `unit` and `result` (`alert`, `gap`, `off`, `instance`,
+  `friendly`), only for names with an open row; `filled` with the target and row id.
 - **Backfill at load.** When `db.blackBook.backfilled` is not true and the player's name
   is readable, `BookNet`'s start runs `backfill` once, sets the flag, and marks the book
   dirty when anything was added or updated, so it goes out once as a whole `B` (no `U`

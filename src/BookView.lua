@@ -426,7 +426,7 @@ function V.groupLines(g, me, entry, fmt, classColors, classNames)
 	for _, b in ipairs(g.rows) do
 		local line = { text = F.join({ who(b.poster, me), F.dateText(b.posted, fmt) }, DOT, 2), color = C.TEXT }
 		if b.kills then
-			line.right, line.rightColor = TIMES .. b.kills, C.MUTED
+			line.right, line.rightColor = "killed " .. TIMES .. b.kills, C.MUTED
 		end
 		lines[#lines + 1] = line
 		if b.reason then
@@ -435,6 +435,29 @@ function V.groupLines(g, me, entry, fmt, classColors, classNames)
 	end
 	lines[#lines + 1] = dexLine(entry)
 	return lines
+end
+
+function V.nearLine(g, me)
+	local head = "Black Book: " .. g.target .. " is near. "
+	if g.wanted then
+		return head .. "Killed " .. g.killers .. " warlocks " .. TIMES .. g.kills .. "."
+	end
+	if g.mine and g.mine.kills then
+		return head .. "Killed you " .. TIMES .. g.mine.kills .. "."
+	end
+	local other
+	for _, b in ipairs(g.rows) do
+		if b.kills and b.poster ~= me then
+			return head .. "Killed " .. b.poster .. " " .. TIMES .. b.kills .. "."
+		end
+		if not other and b.poster ~= me then
+			other = b.poster
+		end
+	end
+	if other then
+		return head .. "Wanted by " .. other .. "."
+	end
+	return head .. "Your bounty."
 end
 
 function V.suggestion(rows, name)

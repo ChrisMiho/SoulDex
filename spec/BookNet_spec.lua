@@ -5,7 +5,7 @@ describe("BookNet", function()
 		"GetNumGroupMembers", "GetNumGuildMembers", "GetGuildRosterInfo", "issecretvalue", "date", "UnitClass",
 		"GetGuildInfo", "C_ChatInfo", "IsEncounterInProgress", "GetServerTime", "UnitIsPlayer", "UnitCanAttack",
 		"UnitGUID", "UnitLevel", "UnitClassification", "UnitCreatureType", "UnitCreatureFamily", "UnitRace",
-		"GetRealmName", "geterrorhandler", "PlaySound",
+		"GetRealmName", "geterrorhandler", "PlaySound", "IsInInstance", "SOUNDKIT", "UnitRace",
 	}
 	local T = 1800000000
 	local saved, ns, sent, printed, clock, wall, timers, onEvent, tick, refuseSends, chatLock, bounties, errors
@@ -59,6 +59,8 @@ describe("BookNet", function()
 			return "Warlock", "WARLOCK"
 		end
 		_G.UnitIsPlayer = function() return true end
+		_G.IsInInstance = function() return false, "none" end
+		_G.SOUNDKIT = nil
 		_G.UnitCanAttack = function() return true end
 		_G.UnitGUID = function() return "Player-1-0000ABCD" end
 		_G.GetRealmName = function() return "Realm" end
@@ -1045,6 +1047,239 @@ describe("BookNet", function()
 				{ id = 6, target = "Gank", posted = T - 30 },
 			}))
 			assert.same({ "Bob wants the soul of Gank. It's in the Black Book." }, printed)
+		end)
+	end)
+
+	describe("the nearby alert", function()
+		local sounds, savedPlay
+
+		before_each(function()
+			sounds = {}
+			savedPlay = _G.PlaySound
+			_G.PlaySound = function(kit) sounds[#sounds + 1] = kit end
+		end)
+
+		after_each(function()
+			_G.PlaySound = savedPlay
+		end)
+
+		local function see(name, unit)
+			for _, fn in ipairs(ns.onSeen) do
+				fn({ name = name }, unit or "target")
+			end
+		end
+
+		local LINE = "Black Book: Stabby is near. Wanted by Bob."
+
+		local function listed(settings)
+			local db = start({ settings = settings, blackBook = { backfilled = true } })
+			B.post(db.blackBook, "Bob", "Stabby", T)
+			return db
+		end
+
+		it("says so once with one sound, then stays quiet for 300 seconds", function()
+			listed()
+			assert.is_true(ns.BookNet.near("Stabby", "target"))
+			assert.same({ LINE }, printed)
+			assert.same({ 8959 }, sounds)
+			clock = clock + 299
+			assert.is_false(ns.BookNet.near("Stabby", "target"))
+			assert.same({ LINE }, printed)
+			assert.same({ 8959 }, sounds)
+			clock = clock + 1
+			assert.is_true(ns.BookNet.near("Stabby", "target"))
+			assert.same({ LINE, LINE }, printed)
+			assert.same({ 8959, 8959 }, sounds)
+		end)
+
+		it("is run by a sighting, and takes the name as the game gave it", function()
+			listed()
+			see("Stabby-Realm", "mouseover")
+			assert.same({ LINE }, printed)
+		end)
+
+		it("plays the sound kit the game names", function()
+			listed()
+			_G.SOUNDKIT = { RAID_WARNING = 1234 }
+			see("Stabby")
+			assert.same({ 1234 }, sounds)
+		end)
+
+		it("prints with the sound switch off but plays nothing", function()
+			listed({ sound = false })
+			see("Stabby")
+			assert.same({ LINE }, printed)
+			assert.same({}, sounds)
+		end)
+
+		it("prints with Black Book messages off, as its own switch decides", function()
+			listed({ bookChat = false })
+			see("Stabby")
+			assert.same({ LINE }, printed)
+		end)
+
+		it("is silent with the switch off", function()
+			listed({ bookNear = false })
+			assert.is_false(ns.BookNet.near("Stabby", "target"))
+			assert.same({}, printed)
+			assert.same({}, sounds)
+		end)
+
+		it("is silent in an instance, and an unread answer counts as one", function()
+			listed()
+			_G.IsInInstance = function() return true, "pvp" end
+			assert.is_false(ns.BookNet.near("Stabby", "target"))
+			_G.IsInInstance = nil
+			assert.is_false(ns.BookNet.near("Stabby", "target"))
+			assert.same({}, printed)
+			assert.same({}, sounds)
+		end)
+
+		it("is silent for a unit you cannot attack, or one that cannot be read", function()
+			listed()
+			_G.UnitCanAttack = function() return false end
+			assert.is_false(ns.BookNet.near("Stabby", "target"))
+			_G.UnitCanAttack = function() return nil end
+			assert.is_false(ns.BookNet.near("Stabby", "target"))
+			local secret = {}
+			_G.issecretvalue = function(v) return rawequal(v, secret) end
+			_G.UnitCanAttack = function() return secret end
+			assert.is_false(ns.BookNet.near("Stabby", "target"))
+			_G.issecretvalue = nil
+			assert.same({}, printed)
+			assert.same({}, sounds)
+		end)
+
+		it("is silent for a name that is not listed, or a claimed one", function()
+			local db = listed()
+			assert.is_false(ns.BookNet.near("Gank", "target"))
+			assert.is_false(ns.BookNet.near(nil, "target"))
+			B.claim(db.blackBook, "Stabby", "Fel", T + 5)
+			assert.is_false(ns.BookNet.near("Stabby", "target"))
+			assert.same({}, printed)
+		end)
+
+		it("starts the wait when it alerts, not when it holds back", function()
+			listed()
+			_G.IsInInstance = function() return true, "pvp" end
+			see("Stabby")
+			_G.IsInInstance = function() return false, "none" end
+			assert.is_true(ns.BookNet.near("Stabby", "target"))
+		end)
+
+		it("keeps a separate wait for each name", function()
+			local db = listed()
+			B.post(db.blackBook, "Bob", "Gank", T)
+			assert.is_true(ns.BookNet.near("Stabby", "target"))
+			assert.is_true(ns.BookNet.near("Gank", "target"))
+			assert.equal(2, #printed)
+		end)
+
+		it("logs what it did", function()
+			local logs = {}
+			ns.log = function(cat, msg, fields)
+				if msg == "near" then
+					logs[#logs + 1] = { cat = cat, msg = msg, fields = fields }
+				end
+			end
+			listed()
+			ns.BookNet.near("Stabby", "target")
+			ns.BookNet.near("Stabby", "mouseover")
+			_G.IsInInstance = function() return true, "pvp" end
+			clock = clock + 400
+			ns.BookNet.near("Stabby", "nameplate1")
+			assert.same({ cat = "book", msg = "near", fields = { name = "Stabby", unit = "target", result = "alert" } }, logs[1])
+			assert.equal("gap", logs[2].fields.result)
+			assert.equal("mouseover", logs[2].fields.unit)
+			assert.equal("instance", logs[3].fields.result)
+		end)
+
+		describe("filling in your own bounty", function()
+			local function own(db, details)
+				return B.post(db.blackBook, "Fel", "Stabby", T, nil, details)
+			end
+
+			before_each(function()
+				_G.UnitLevel = function() return 40 end
+				_G.UnitRace = function() return "Orc", "Orc" end
+			end)
+
+			it("fills the missing details of your own row and sends it as an update", function()
+				local db = start({ blackBook = { backfilled = true } })
+				local row = own(db)
+				see("Stabby")
+				assert.equal("ROGUE", row.class)
+				assert.equal(40, row.level)
+				assert.equal("Orc", row.race)
+				assert.equal("Coven", row.guild)
+				local u = kinds("U", "GUILD")
+				assert.equal(1, #u)
+				assert.equal("Coven", select(2, Comm.decode(u[1].text)).guild)
+				see("Stabby")
+				assert.equal(1, #kinds("U", "GUILD"))
+			end)
+
+			it("keeps what the row already has", function()
+				local db = start({ blackBook = { backfilled = true } })
+				local row = own(db, { class = "MAGE", level = 12 })
+				see("Stabby")
+				assert.equal("MAGE", row.class)
+				assert.equal(12, row.level)
+				assert.equal("Orc", row.race)
+			end)
+
+			it("sends nothing for a complete row, and does not even read the unit", function()
+				local db = start({ blackBook = { backfilled = true } })
+				own(db, { class = "ROGUE", level = 40, race = "Orc", guild = "Coven" })
+				local reads = 0
+				_G.UnitRace = function()
+					reads = reads + 1
+					return "Orc", "Orc"
+				end
+				see("Stabby")
+				assert.equal(0, #kinds("U"))
+				assert.equal(0, reads)
+			end)
+
+			it("tries a row at most once in 300 seconds", function()
+				_G.GetGuildInfo = function() return nil end
+				local db = start({ blackBook = { backfilled = true } })
+				local row = own(db)
+				see("Stabby")
+				assert.equal(1, #kinds("U"))
+				_G.GetGuildInfo = function() return "Coven", "Member", 1 end
+				clock = clock + 299
+				see("Stabby")
+				assert.is_nil(row.guild)
+				assert.equal(1, #kinds("U"))
+				clock = clock + 1
+				see("Stabby")
+				assert.equal("Coven", row.guild)
+				assert.equal(2, #kinds("U"))
+			end)
+
+			it("runs with the alert switch off", function()
+				local db = start({ settings = { bookNear = false }, blackBook = { backfilled = true } })
+				local row = own(db)
+				see("Stabby")
+				assert.equal("ROGUE", row.class)
+				assert.same({}, printed)
+			end)
+
+			it("leaves a friend's row, a friendly unit and a different unit alone", function()
+				local db = start({ blackBook = { backfilled = true } })
+				local theirs = B.post(db.blackBook, "Bob", "Stabby", T)
+				local mine = B.post(db.blackBook, "Fel", "Gank", T)
+				see("Stabby")
+				assert.is_nil(theirs.class)
+				_G.UnitCanAttack = function() return false end
+				see("Gank")
+				assert.is_nil(mine.class)
+				_G.UnitCanAttack = function() return true end
+				see("Gank")
+				assert.is_nil(mine.class)
+				assert.equal(0, #kinds("U"))
+			end)
 		end)
 	end)
 

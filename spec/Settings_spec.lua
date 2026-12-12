@@ -104,6 +104,12 @@ describe("Settings", function()
 			assert.is_false(Settings.normalise({ bookAuto = false }).bookAuto)
 		end)
 
+		it("defaults the nearby alert on", function()
+			assert.is_true(Settings.normalise({}).bookNear)
+			assert.is_true(Settings.normalise({ bookNear = 1 }).bookNear)
+			assert.is_false(Settings.normalise({ bookNear = false }).bookNear)
+		end)
+
 		it("defaults the greeting on, and drops the switches that were removed", function()
 			assert.is_true(Settings.normalise({}).greeting)
 			assert.is_false(Settings.normalise({ greeting = false }).greeting)
