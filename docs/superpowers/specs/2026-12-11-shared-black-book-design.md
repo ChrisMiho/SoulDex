@@ -170,7 +170,24 @@ knows it.
   26", "killed ×2", and that poster's reason); "In your dex". **Withdraw** and
   **Reason** act on your own row for that target.
 - Selection is by target name, no longer by one poster's row.
-- CLAIMED, BOUNTY HUNTERS and SUGGESTIONS are unchanged.
+- **Close.** A selected bounty or trophy shows a small "×" at the top right of the
+  detail side. It deselects, as a second click on the row still does. (Asked for by the
+  user: nothing on screen said how to go back.)
+- **Nothing selected.** The right side shows a summary in place of BOUNTY HUNTERS:
+  "Open bounties" with the number of listed players, "Most Wanted" with its number,
+  "Bounties claimed" with the number of trophies, then LATEST CLAIMS: the five newest
+  trophies as the target with the claimer ("you" for yours) and date. With no trophies:
+  the two lines BOUNTY HUNTERS shows today when empty.
+- **Bounties on the leaderboard.** The Friends leaderboard gets a fourth view button,
+  **Bounties**, beside All, Mobs and PvP (Friends tab only; the Me tab keeps three). It
+  ranks every warlock who has claimed a bounty in your book, most bounties first (the
+  latest claim first on a tie), as today's BOUNTY HUNTERS list does, your own row marked
+  as on the other views. Selecting a warlock lists the souls they claimed, newest first,
+  each with its date. Empty: "No bounty claimed yet. The first name crossed out could be
+  yours." It counts the trophies this copy holds (the 100 newest), so it is a recent
+  ranking and can differ slightly between two warlocks. (Asked for by the user: the
+  claimed count had no obvious home.)
+- CLAIMED and SUGGESTIONS are unchanged.
 
 ### Sending
 
