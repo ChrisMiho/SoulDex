@@ -801,7 +801,7 @@ news (see Hooks). Several claims that are news in one book print one line togeth
 (`BookView.friendsClaimed`), as several fresh posts do; the hook still runs for each
 (a book comes only from its poster and your own messages are dropped, so these are
 always `"witness"`). `Capture` turns the hook into the bounty popup and its sound (see
-"The bounty popup" under Popup effects). Log category `book`: `start`, `post`, `post target`, `withdraw`, `book
+"The bounty popup" under Popup effects). Log category `book`: `start`, `post`, `post target`, `withdraw`, `reason`, `book
 sent`, `book held`, `book refused`, `book whispered`, `merge` (with what changed),
 `claim`, `claim sent`, `claim owed`, `claim heard` (with `via` claim or gossip and a
 `result`), `gossip`, `bounty hook`, `tidy`. `Net` logs the `send`, `sent` and `recv`

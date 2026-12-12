@@ -82,18 +82,18 @@ local function posted(bounty)
 end
 
 local function postTyped()
-	state.editing = nil
 	local text = boxText(parts.name)
 	if not text:match("%S") then
+		endEdit()
 		parts.name:ClearFocus()
 		return false
 	end
+	state.editing = nil
 	posted(ns.BookNet.post(text, reason()))
 	return true
 end
 
 local function postTarget()
-	state.editing = nil
 	local info = ns.BookNet.targetInfo()
 	if info and state.target ~= info.name then
 		unfocus()
@@ -197,6 +197,15 @@ local function build(parent)
 			redraw()
 		end
 	end)
+	parts.name:SetScript("OnEditFocusGained", function(self)
+		self:showHint()
+		endEdit()
+	end)
+	parts.name:SetScript("OnEscapePressed", function(self)
+		self:SetText("")
+		self:ClearFocus()
+		endEdit()
+	end)
 	parts.post = UI.button(left, "Post", POST_W, BUTTON_H, post)
 	parts.post:SetPoint("BOTTOMRIGHT", 0, BOX_H + GAP)
 
@@ -224,7 +233,6 @@ function UIBook.reset()
 	if parts.reason then
 		endEdit()
 	end
-	state.editing = nil
 end
 
 function UIBook.selected()

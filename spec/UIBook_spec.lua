@@ -295,6 +295,41 @@ describe("UIBook", function()
 		assert.equal(1, #calls)
 	end)
 
+	it("Post with an empty Name ends the edit and empties the reason box", function()
+		local B = ns.BlackBook
+		B.post(db.blackBook, "Fel", "Stabby", T - 50, "camped the boat")
+		openBook()
+		local parts = ns.UIBook.parts
+		local stabby = row("Stabby")
+		stabby.scripts.OnClick(stabby)
+		local edit = button("Reason")
+		edit.scripts.OnClick(edit)
+		local post = button("Post")
+		post.scripts.OnClick(post)
+		assert.equal("", parts.reason.text)
+		post.scripts.OnClick(post)
+		assert.same({ "target", nil }, calls[1])
+	end)
+
+	it("focusing or escaping the Name box ends the edit and empties the reason box", function()
+		local B = ns.BlackBook
+		B.post(db.blackBook, "Fel", "Stabby", T - 50, "camped the boat")
+		openBook()
+		local parts = ns.UIBook.parts
+		local stabby = row("Stabby")
+		stabby.scripts.OnClick(stabby)
+		local edit = button("Reason")
+		edit.scripts.OnClick(edit)
+		parts.name.scripts.OnEditFocusGained(parts.name)
+		assert.equal("", parts.reason.text)
+		edit.scripts.OnClick(edit)
+		parts.name.scripts.OnEscapePressed(parts.name)
+		assert.equal("", parts.reason.text)
+		parts.reason:SetText("x")
+		parts.reason.scripts.OnEnterPressed(parts.reason)
+		assert.equal(0, #calls)
+	end)
+
 	it("Post sends the typed name and reason, then clears the boxes and selects the bounty", function()
 		openBook()
 		local parts = ns.UIBook.parts
