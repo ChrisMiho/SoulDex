@@ -12,7 +12,8 @@ local B, V, Comm, Friends, Capture, Net = ns.BlackBook, ns.BookView, ns.Comm, ns
 
 local DIRTY_GAP = 300
 local ASK_GAP = 60
-local ASK_WINDOW = 120
+local ASK_WINDOW = 600
+local CLAIM_WINDOW = 120
 local ANSWER_GAP = 30
 local GOSSIP_GAP = 300
 local GOSSIP_SPREAD = 5
@@ -423,7 +424,7 @@ local function onAsk(name, target)
 		return
 	end
 	state.answered[name] = clock
-	Net.expectClaim(name, ASK_WINDOW)
+	Net.expectClaim(name, CLAIM_WINDOW)
 	local rows = B.ownRows(store, mine, now())
 	log("book whispered", { to = name, rows = #rows })
 	Net.sendTo(Comm.encodeBook(rows), "WHISPER", target, function(_, sent, size, result)

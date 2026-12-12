@@ -407,7 +407,8 @@ never under a friend's name or behind a card.
   or arena), your Black Book is updated:
   - if you already have an open bounty on that player, posted by you or added by itself,
     its kill count goes up by one;
-  - otherwise the player is added as an automatic bounty with a kill count of 1, and chat
+  - otherwise the player is added as an automatic bounty with the kill count SoulDex
+    holds for them (at least 1, this death included), and chat
     says "Black Book: <name> killed you. Added." Friends see it like any of your
     bounties, with no chat line.
 

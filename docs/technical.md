@@ -677,9 +677,9 @@ Every `send` and `sent` log line carries `locked`; a held broadcast logs
   an unreadable class is kept.
 - Accepted: guild and group channels, and whispers from added friends or from someone
   whose dex was asked for. `B`, `C`, `U`, `X` and `H` follow the rule for `S`. Two
-  windows of 120 s widen it, each for one kind only: a whispered `B` is also taken from
+  windows widen it, each for one kind only: for 600 s a whispered `B` is also taken from
   anyone this copy whispered an `A` to (`Net.expect(name, seconds)`, `Net.accepts`' fifth
-  argument `asked`), and a whispered `C` from anyone whose `A` this copy answered, if
+  argument `asked`), and for 120 s a whispered `C` from anyone whose `A` this copy answered, if
   that sender is in `db.friends` when the `C` arrives (`Net.expectClaim(name, seconds)`,
   the sixth argument `answered`). See Trust. A `D` is accepted only from the person currently asked. Anyone may whisper
   `R` and get a dex (accepted by the user), and `Q` and `A` like `R`.
@@ -759,13 +759,17 @@ Every `send` and `sent` log line carries `locked`; a held broadcast logs
 - `BlackBook.killed(book, me, target, now, details) -> bounty, how, dropped`: your own open
   row on the target (hand-posted or automatic; a hand-posted one stays hand-posted and
   keeps its reason) gets `kills + 1` and `last = now` (`"bumped"`); otherwise a new row
-  with `auto = true`, `kills = 1`, `last = now` and the cleaned `details` (`"added"`).
+  with `auto = true`, `kills` the larger of 1 and `details.kills`, `last = now` and the
+  cleaned `details` (`"added"`). `BookNet.details` fills `details.kills` from `killsOn`,
+  which already counts this death (`Foes.died` runs before `ns.onKilled`), so a player
+  added again after a withdrawal keeps the count your copy holds.
   When `autoCount` is at `MAX_AUTO`, the row dropped is your automatic open row whose
   target is not Most Wanted, with the fewest `kills`, then the oldest `last` (or
   `posted`), then the lowest id; with none to drop nothing changes (`"full"`). A bad
   name or yourself is `"name"`.
-- `BlackBook.backfill(book, me, db, now) -> added, updated`: sets `kills` and `last`
-  from `killsOn` on your open rows that have deaths at that player's hands, then adds an
+- `BlackBook.backfill(book, me, db, now) -> added, updated`: on your open rows that have
+  deaths at that player's hands, `kills` becomes the larger of the row's and `killsOn`'s
+  and `last` the later of the two (it never lowers a count), then it adds an
   automatic row for every name in `db.players` and `db.killers` with `killsOn >= 1` and
   no open row of yours, most kills first (latest `last` first on a tie), until
   `MAX_AUTO`. The details come from the dex entry (`class`, `lastLevel`, `race`,
@@ -788,10 +792,14 @@ Every `send` and `sent` log line carries `locked`; a held broadcast logs
 - `BookView.reasonText(b, me)` is the reason, else "killed you ×N" / "killed <poster> ×N"
   for a row with kills; the detail view shows it in the reason's place and then the
   "Killed <poster> ×N" line only under a real reason.
-- **Size.** A full book of 15 hand-posted rows (40-byte reasons) and 180 automatic rows,
-  every detail present with 12-letter names and 24-letter guilds, encodes to 19,128 bytes
-  (a test holds it under 20,000, about 30 s at `Net.transferTime`'s rate). 200 automatic
-  rows measured 21,028 bytes, so `MAX_AUTO` is 180.
+- **Size.** A full book of 15 hand-posted rows (40-byte reasons) and 180 automatic rows
+  encodes to about 19,100 bytes with likely values (12-letter names, 24-letter guilds,
+  8-digit ids and times, two-digit kills), about 30 s at `Net.transferTime`'s rate; 200
+  automatic rows measured 21,028 bytes, so `MAX_AUTO` is 180. With the largest value in
+  every field (9-digit ids, times and kills, level 255, 48-byte names and guilds) it is
+  33,753 bytes; a test holds that worst case under 34,000. The window for a whispered
+  `B` after an `A` is 600 s, not 120 s, because such a book shares the send throttle and
+  can take longer than two minutes to arrive.
 
 ### Wire
 
@@ -898,8 +906,8 @@ accepted, but only when the asker is in `db.friends` (a guild or group warlock h
 before, or an added friend) at the moment the `C` arrives: that is the gossip of a
 guildmate who saw your book list a bounty they know was claimed while you were offline.
 A stranger who asked is refused, so an `A` can't be used to put a claimer on your
-bounty. Asking (`A` sent) opens a separate window for a whispered `B` from that poster
-only; it never admits a `C`. A `C` is taken from any accepted sender, whether they name
+bounty. Asking (`A` sent) opens a separate 600 s window for a whispered `B` from that
+poster only; it never admits a `C`. A `C` is taken from any accepted sender, whether they name
 themselves as the claimer (a claim) or someone else (gossip), when the bounty is known
 here, or its poster is the sender or someone in `db.friends`. A claim on a bounty of
 your own that you don't hold (withdrawn, or lost with the saved data) is ignored. So is

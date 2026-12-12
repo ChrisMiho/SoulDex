@@ -921,6 +921,23 @@ describe("BookNet", function()
 			assert.equal(2, select(2, Comm.decode(kinds("U", "GUILD")[2].text)).kills)
 		end)
 
+		it("a killer added again after a withdrawal keeps the count your copy holds", function()
+			local db = start({
+				blackBook = { backfilled = true },
+				killers = { ["Stabby-Realm"] = { name = "Stabby", count = 6, last = T - 100 } },
+			})
+			killedBy("Stabby")
+			local b = ownRows(db)[1]
+			b.kills = 6
+			ns.BookNet.withdraw(B.key("Fel", b.id))
+			db.killers["Stabby-Realm"].count = 7
+			killedBy("Stabby")
+			local again = ownRows(db)[1]
+			assert.is_true(again.auto)
+			assert.equal(7, again.kills)
+			assert.equal("Black Book: Stabby killed you. Added.", printed[#printed])
+		end)
+
 		it("uses the time of the death for a killer named late", function()
 			local db = start({ blackBook = { backfilled = true } })
 			wall = T + 100
@@ -1172,18 +1189,39 @@ describe("BookNet", function()
 			assert.equal(2, #kinds("A"))
 		end)
 
-		it("takes the whispered book it asked for, within 120 s", function()
+		it("takes the whispered book it asked for, within 600 s", function()
 			local db = start()
 			hear(hashOf({ stabby }))
 			hear(bookOf({ stabby }), "WHISPER")
 			assert.is_truthy(db.blackBook.list["Bob:5"])
 			clock = clock + 60
 			hear(hashOf({ stabby, gank }))
-			clock = clock + 121
+			clock = clock + 601
 			hear(bookOf({ stabby, gank }), "WHISPER")
 			assert.is_nil(db.blackBook.list["Bob:6"])
 			hear(bookOf({ stabby, gank }), "WHISPER", "Zed-Realm")
 			assert.is_nil(db.blackBook.list["Zed:6"])
+		end)
+
+		it("takes a slow answer that arrives 300 s after the ask", function()
+			local db = start()
+			hear(hashOf({ stabby, gank }))
+			assert.equal(1, #kinds("A"))
+			clock = clock + 300
+			hear(bookOf({ stabby, gank }), "WHISPER")
+			assert.is_truthy(db.blackBook.list["Bob:5"])
+			assert.is_truthy(db.blackBook.list["Bob:6"])
+		end)
+
+		it("refuses an answer that arrives more than 600 s after the ask", function()
+			local db = start()
+			hear(hashOf({ stabby, gank }))
+			clock = clock + 600
+			hear(bookOf({ stabby }), "WHISPER")
+			assert.is_truthy(db.blackBook.list["Bob:5"])
+			clock = clock + 1
+			hear(bookOf({ stabby, gank }), "WHISPER")
+			assert.is_nil(db.blackBook.list["Bob:6"])
 		end)
 
 		it("after a B that still differs, the same H asks nobody again", function()

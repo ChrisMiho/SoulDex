@@ -560,11 +560,13 @@ Two warlocks, A and B, on this build, same guild or group, each with an enemy pl
 - **Killed in the open world.** A (log on) dies to an enemy player E outside any
   instance, with E read before (targeted or a nameplate): about a second later chat says
   "Black Book: E killed you. Added.", the Black Book lists E as yours, and selecting it
-  shows "killed you ×1" in the reason's place. A's log has `pvp killed by` with
+  shows "killed you ×1" in the reason's place (use an E that has never killed A before).
+  A's log has `pvp killed by` with
   `openWorld=true` and `book killed result="added"`; B gets the row within a second and
   no chat line. E kills A again: no chat line, the detail reads "killed you ×2", B's
-  copy shows "killed A ×2". A gives it a reason with **Reason**: the reason shows and
-  "Killed you ×2" sits under it.
+  copy shows "killed A ×2". A withdraws E's bounty and E kills A once more: "Added."
+  again, and the new bounty reads "killed you ×3", not ×1. E kills A again and A gives
+  it a reason with **Reason**: the reason shows and "Killed you ×4" sits under it.
 - **Killer read late.** A dies to E without having read E (no target, nameplates off),
   then targets E after rezzing within ten minutes: the same "Added." line appears then.
 - **Instance deaths.** A dies to an enemy player in a battleground (and, if possible, in

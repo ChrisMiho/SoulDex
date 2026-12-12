@@ -324,25 +324,26 @@ describe("Comm", function()
 			assert.same({ row }, Comm.decodeBook(Comm.encodeBook({ row })))
 		end)
 
-		it("a full book with every detail on every row stays under 20,000 bytes", function()
+		it("a full book with the largest value in every field stays under 34,000 bytes", function()
 			local book = {}
 			LoadAddonFile("src/Friends.lua", book)
 			LoadAddonFile("src/BlackBook.lua", book)
 			local B = book.BlackBook
 			local hand, total = B.MAX_OPEN, B.MAX_OPEN + B.MAX_AUTO
 			local rows = {}
+			local latest = Comm.EPOCH + 999999000
 			for i = 1, total do
 				rows[i] = {
-					id = T - Comm.EPOCH + i, target = "Abcdefghij" .. string.char(96 + math.floor((i - 1) / 26) + 1)
+					id = 999999000 + i, target = string.rep("a", B.NAME_MAX - 2) .. string.char(96 + math.floor((i - 1) / 26) + 1)
 						.. string.char(96 + (i - 1) % 26 + 1),
-					posted = T + i, class = "WARRIOR", level = 60, race = "Night Elf",
-					guild = "Abcdefghijklmnopqrstuvwx", kills = 99, last = T + i, auto = i > hand or nil,
+					posted = latest + i, class = "DEATHKNIGHT", level = 255, race = "Night Elf",
+					guild = string.rep("g", B.NAME_MAX), kills = 999999999, last = latest + i, auto = i > hand or nil,
 					reason = i <= hand and string.rep("r", B.REASON_MAX) or nil,
 				}
 			end
 			local wire = Comm.encodeBook(rows)
 			assert.equal(total, #Comm.decodeBook(wire))
-			assert.is_true(#wire < 20000, #wire .. " bytes for " .. total .. " rows")
+			assert.is_true(#wire < 34000, #wire .. " bytes for " .. total .. " rows")
 		end)
 
 		it("a row without details decodes with no empty fields", function()

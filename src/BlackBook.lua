@@ -368,7 +368,7 @@ function BlackBook.killed(book, me, target, now, details)
 		book.list[BlackBook.key(me, dropped.id)] = nil
 	end
 	local d = BlackBook.cleanDetails(details)
-	d.auto, d.kills, d.last = true, 1, now
+	d.auto, d.kills, d.last = true, math.max(1, d.kills or 0), now
 	return newRow(book, me, target, id, now, nil, d), "added", dropped
 end
 
@@ -406,9 +406,13 @@ function BlackBook.backfill(book, me, db, now)
 	local updated = 0
 	for _, b in ipairs(BlackBook.openRows(book, me)) do
 		local n, last = BlackBook.killsOn(db, b.target)
-		if n >= 1 and (b.kills ~= n or b.last ~= last) then
-			b.kills, b.last = n, last
-			updated = updated + 1
+		if n >= 1 then
+			local kills = math.max(b.kills or 0, n)
+			local latest = (b.last and last) and math.max(b.last, last) or b.last or last
+			if kills ~= b.kills or latest ~= b.last then
+				b.kills, b.last = kills, latest
+				updated = updated + 1
+			end
 		end
 	end
 	local todo = {}
