@@ -212,7 +212,21 @@ syncing work. What only the game can settle is still open; each item has its che
   labels and the Reason edit fit their places.
 - The new-soul popup default (Capture with drifting motes) and the one-time move of a
   character that saved Plain have not been seen on a real saved character.
-
+- A change held by the chat lock or refused by the game is remembered in memory only
+  (`state.dirty`). After a `/reload` or logout before it went out, the next login's
+  fingerprint makes every listener whisper for the book. Saving the flag in
+  `db.blackBook` would send the book first instead.
+- A whole book broadcast while a whispered answer to an ask is still arriving clears the
+  ask (`state.askedFor`), so the late whispered book settles on the newest fingerprint
+  heard and can leave that copy one change behind until the poster's next change.
+  Clearing the ask only for a whispered book fixes it.
+- A book answer whose send runs past its ceiling (`Net.sendCeiling`) and is asked for
+  again opens no claim window when it finally lands, so an offline poster's claim can be
+  refused then. Many friends asking one poster at once is what would stretch a send that
+  far.
+- Players remembered as killers from before this version are suggestions only, because
+  their deaths carry no place. If deaths are ever saved with a place, they could be
+  listed.
 - The bounty popup has never been seen in the game: its look, its timing and both of
   its sounds are unverified (see the bounty checks under
   [Popups](in-game-checks.md#popups)). The sound kits (8459, the battleground-queue

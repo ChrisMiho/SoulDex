@@ -428,11 +428,11 @@ never under a friend's name or behind a card.
   this version, your own open bounties get the kill counts SoulDex already holds for
   those players (deaths the death recap named, not fights you lost); this prints nothing
   and adds nobody. Players SoulDex remembers as your killers from before stay
-  suggestions, because it cannot tell where those deaths happened. A player of your own
-  faction who kills you while hostile to you (in a free-for-all area, or under mind
-  control) is listed like any other killer, and never triggers the nearby alert. The
-  switch **Add players who kill me to the Black Book** (on by default) turns it off:
-  deaths then only make suggestions.
+  suggestions, because it cannot tell where those deaths happened. The switch **Add
+  players who kill me to the Black Book** (on by default) turns automatic bounties off:
+  deaths then only make suggestions. A player of your own faction who kills you while
+  hostile to you (in a free-for-all area, or under mind control) is listed like any
+  other killer, and never triggers the nearby alert.
 - **Most Wanted.** A player is Most Wanted when open bounties from two or more warlocks
   each count at least one kill by that player. Every copy works it out from the bounties
   it holds. A Most Wanted player is marked "Most Wanted" in the list, on the right side

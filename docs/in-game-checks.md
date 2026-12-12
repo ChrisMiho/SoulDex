@@ -581,9 +581,10 @@ Two warlocks, A and B, on this build, same guild or group, each with an enemy pl
   Two guildmates who are not on A's Friends list and log in together are answered one
   after the other (`ask heard result="busy"` for the second until the first is done).
 - **Dirty book first.** A enters `/console addonChatRestrictionsForced 1`, posts a
-  bounty, enters `/console addonChatRestrictionsForced 0` and `/reload`s within a
-  minute: at A's first summary A's log has `book sent` before `hash sent`, and no guild
-  warlock whispers A an `A` for it (A's log has no `ask heard` then).
+  bounty, then enters `/console addonChatRestrictionsForced 0` and stays logged in: within
+  a minute A's log has `book sent`, the next `hash sent` comes after it, and no guild
+  warlock whispers A an `A` for it (A's log has no `ask heard` then). Do not reload in
+  between: a held change is kept in memory only.
 - **Login sync.** B has several old bounties. A third warlock logs in: the bounties
   appear, with no chat lines for the old ones.
 - **Quiet guild.** With bounties posted and nothing changing, leave both logged in for

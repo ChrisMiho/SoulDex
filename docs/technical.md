@@ -952,8 +952,9 @@ for whispers.
   `db.friends` share one more limit, the way `Net.maySendDex` limits dex transfers: one
   answer in flight (`state.strangerFlight`) and 10 s between the starts of answers to
   different people (`state.lastStranger`). A refused `A` logs `ask heard` with `result`
-  `in flight`, `answered lately` or `busy`. A claim
-  held or refused is kept (up to 50) and sent the same way. Owed claims live in memory:
+  `in flight`, `answered lately` or `busy`.
+- A claim held or refused is kept (up to 50) and sent on the unlock events and the tick,
+  as a dirty book is. Owed claims live in memory:
   after a reload a claim of someone else's bounty reaches the poster through gossip
   instead.
 - A claim never re-sends the book, whether you claimed your own bounty or heard a friend
