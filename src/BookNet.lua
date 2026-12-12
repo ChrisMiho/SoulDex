@@ -417,7 +417,7 @@ local function onAsk(name, target)
 		return
 	end
 	state.answered[name] = clock
-	Net.expect(name, ASK_WINDOW)
+	Net.expectClaim(name, ASK_WINDOW)
 	local rows = B.ownRows(store, mine, now())
 	log("book whispered", { to = name, rows = #rows })
 	Net.sendTo(Comm.encodeBook(rows), "WHISPER", target, function(_, sent, size, result)

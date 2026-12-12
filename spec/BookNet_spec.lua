@@ -1115,19 +1115,69 @@ describe("BookNet", function()
 			assert.equal(3, #kinds("B"))
 		end)
 
-		it("the poster takes the claim whispered back by someone it answered", function()
-			local db = start({ blackBook = { list = {
-				["Fel:5"] = { id = 5, target = "Stabby", poster = "Fel", posted = T - 5000 },
-			} } })
+		describe("after answering an A", function()
+			local function ownBounty(friends)
+				return start({ friends = friends, blackBook = { list = {
+					["Fel:5"] = { id = 5, target = "Stabby", poster = "Fel", posted = T - 5000 },
+				} } })
+			end
 			local gossipText = Comm.encodeClaim({
 				id = 5, poster = "Fel", target = "Stabby", posted = T - 5000, claimedBy = "Zed", claimedAt = T - 10,
 			})
-			hear(gossipText, "WHISPER", "Abe-Realm")
-			assert.is_nil(db.blackBook.list["Fel:5"].claimedBy)
-			hear(Comm.encodeRequest("A"), "WHISPER", "Abe-Realm")
-			clock = clock + 3
-			hear(gossipText, "WHISPER", "Abe-Realm")
-			assert.equal("Zed", db.blackBook.list["Fel:5"].claimedBy)
+
+			it("takes the claim whispered back by a listed friend it answered", function()
+				local db = ownBounty({ Abe = { seen = T - 60 } })
+				hear(gossipText, "WHISPER", "Abe-Realm")
+				assert.is_nil(db.blackBook.list["Fel:5"].claimedBy)
+				hear(Comm.encodeRequest("A"), "WHISPER", "Abe-Realm")
+				clock = clock + 3
+				hear(gossipText, "WHISPER", "Abe-Realm")
+				assert.equal("Zed", db.blackBook.list["Fel:5"].claimedBy)
+			end)
+
+			it("refuses a stranger's claim and book after answering them", function()
+				local db = ownBounty()
+				hear(Comm.encodeRequest("A"), "WHISPER", "Abe-Realm")
+				assert.equal(1, #kinds("B", "WHISPER"))
+				clock = clock + 3
+				hear(gossipText, "WHISPER", "Abe-Realm")
+				hear(bookOf({ { id = 7, target = "Gank", posted = T - 30 } }), "WHISPER", "Abe-Realm")
+				assert.is_nil(db.blackBook.list["Fel:5"].claimedBy)
+				assert.is_nil(db.blackBook.list["Abe:7"])
+				assert.same({}, printed)
+				assert.same({}, bounties)
+			end)
+
+			it("refuses a whispered claim from someone it only asked", function()
+				local db = ownBounty({ Bob = { seen = T - 60 } })
+				hear(Comm.encodeHash(1, 12345), "GUILD", "Bob-Realm")
+				assert.equal(1, #kinds("A", "WHISPER"))
+				clock = clock + 3
+				hear(gossipText, "WHISPER", "Bob-Realm")
+				assert.is_nil(db.blackBook.list["Fel:5"].claimedBy)
+				assert.same({}, bounties)
+			end)
+		end)
+
+		it("a friend holding the row the poster sent agrees with the poster's H", function()
+			local db = start({ players = { ["Stabby-R"] = {
+				name = "Stabby", class = "ROGUE", lastLevel = 38, race = "Night Elf", guild = "Bad Guild", deaths = 3,
+				died = T - 60,
+			} } })
+			local b = ns.BookNet.post("Stabby", "camped the boat")
+			assert.equal(3, b.kills)
+			assert.equal("Night Elf", b.race)
+			clock = clock + 300
+			tick()
+			local rows, hashes = kinds("U", "GUILD"), kinds("H", "GUILD")
+			assert.equal(1, #rows)
+			local hash = hashes[#hashes].text
+			assert.equal(1, select(2, Comm.decode(hash)).count)
+			sent = {}
+			hear(rows[1].text, "GUILD", "Bob-Realm")
+			assert.equal("Bad Guild", db.blackBook.list[B.key("Bob", b.id)].guild)
+			hear(hash, "GUILD", "Bob-Realm")
+			assert.equal(0, #kinds("A"))
 		end)
 
 		it("an A is answered with an empty book too, and not during a chat lock", function()

@@ -47,8 +47,10 @@ end
 
 local LIKE_SUMMARY = { S = true, B = true, C = true, H = true, U = true, X = true, V = true }
 
-function Net.accepts(kind, distribution, added, requested, asked)
-	if (kind == "B" or kind == "C") and distribution == "WHISPER" and asked == true then
+function Net.accepts(kind, distribution, added, requested, asked, answered)
+	if kind == "B" and distribution == "WHISPER" and asked == true then
+		return true
+	elseif kind == "C" and distribution == "WHISPER" and answered == true then
 		return true
 	elseif LIKE_SUMMARY[kind] then
 		return GROUP_CHANNELS[distribution] == true or (distribution == "WHISPER" and added == true)
@@ -309,6 +311,7 @@ local state = {
 	selected = nil,
 	classes = {},
 	expected = {},
+	expectedClaims = {},
 }
 
 local function log(msg, fields)
@@ -455,15 +458,23 @@ function Net.myName()
 	return myName()
 end
 
-function Net.expect(name, seconds)
+local function openWindow(windows, name, seconds)
 	if type(name) == "string" and type(seconds) == "number" then
-		state.expected[name] = GetTime() + seconds
+		windows[name] = GetTime() + seconds
 	end
 end
 
-local function expecting(name)
-	local deadline = state.expected[name]
+local function isOpen(windows, name)
+	local deadline = windows[name]
 	return deadline ~= nil and GetTime() <= deadline
+end
+
+function Net.expect(name, seconds)
+	openWindow(state.expected, name, seconds)
+end
+
+function Net.expectClaim(name, seconds)
+	openWindow(state.expectedClaims, name, seconds)
 end
 
 function Net.sendTo(msg, distribution, target, callback)
@@ -580,6 +591,7 @@ local function tick()
 	Net.forgetOlder(state.dexReplies, now, DEX_REPLY_GAP)
 	Net.forgetOlder(state.whispered, now, NOT_FOUND_WINDOW)
 	Net.forgetOlder(state.expected, now, 0)
+	Net.forgetOlder(state.expectedClaims, now, 0)
 	askForSummaries()
 	payOwed()
 	if state.enabled and Net.announceDue(state.lastBroadcast, GetTime(), state.refused) then
@@ -778,9 +790,10 @@ function Net.OnCommReceived(_, prefix, message, distribution, sender)
 	local req = requestTo(name)
 	local requested = req ~= nil and GetTime() <= req.deadline
 	local added = entry ~= nil and entry.added == true
-	local asked = expecting(name)
-	if not handlers[kind] or not Net.accepts(kind, distribution, added, requested, asked) then
-		heard.added, heard.requested, heard.asked = added, requested, asked
+	local asked = isOpen(state.expected, name)
+	local answered = entry ~= nil and isOpen(state.expectedClaims, name)
+	if not handlers[kind] or not Net.accepts(kind, distribution, added, requested, asked, answered) then
+		heard.added, heard.requested, heard.asked, heard.answered = added, requested, asked, answered
 		return heardResult("not accepted")
 	end
 	local decoded, payload = Comm.decode(message)

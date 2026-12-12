@@ -476,12 +476,16 @@ never under a friend's name or behind a card.
     what friends posted and claimed. Your own post, withdrawal and claim always print.
 - **Who sees what.** Only warlocks send and are listed. Your guild and group see a
   bounty, a new reason or a withdrawal the moment you make it; a claim goes out at once
-  too. A friend who was offline, or who added you from outside your guild and group,
-  catches up within about a minute of being online together: their copy notices it is
-  behind and asks yours for the whole book once. During a boss fight (chat locked)
-  nothing is sent; your changes go out together when the fight ends. Open bounties of someone who is no longer on your Friends list are dropped
-  within a minute; trophies stay.
+  too. A friend who was offline catches up soon after you are both online: their copy
+  notices it is behind and asks yours for the whole book once. That takes a few seconds
+  after a guildmate logs in from more than about 6 minutes away, up to 5 minutes after a
+  shorter absence, and about a minute for a friend who added you from outside your guild
+  and group. During a boss fight (chat locked) nothing is sent; your changes go out
+  together when the fight ends. Open bounties of someone who is no longer on your
+  Friends list are dropped within a minute; trophies stay.
 - Friends on an older SoulDex see nothing of the Black Book and are not disturbed by it.
+  A copy from before bounties were sent one change at a time no longer receives
+  bounties from updated copies: what it shows stays as it last saw it until it updates.
 
 ## Points
 

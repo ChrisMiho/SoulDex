@@ -660,12 +660,12 @@ Every `send` and `sent` log line carries `locked`; a held broadcast logs
   the guild roster (`GetGuildRosterInfo`'s 11th value) or group says is another class;
   an unreadable class is kept.
 - Accepted: guild and group channels, and whispers from added friends or from someone
-  whose dex was asked for. `B`, `C`, `U`, `X` and `H` follow the rule for `S`; a whispered
-  `B` or `C` is also taken from anyone this copy whispered an `A` to, or answered an `A`
-  from, in the last 120 s (`Net.expect(name, seconds)` opens that window, `Net.accepts`'
-  fifth argument `asked` reads it). The `C` half is for gossip: a poster who was offline
-  for a claim learns of it from the people its whispered book reached, who answer by
-  whisper and need not be on its Friends list. A `D` is accepted only from the person currently asked. Anyone may whisper
+  whose dex was asked for. `B`, `C`, `U`, `X` and `H` follow the rule for `S`. Two
+  windows of 120 s widen it, each for one kind only: a whispered `B` is also taken from
+  anyone this copy whispered an `A` to (`Net.expect(name, seconds)`, `Net.accepts`' fifth
+  argument `asked`), and a whispered `C` from anyone whose `A` this copy answered, if
+  that sender is in `db.friends` when the `C` arrives (`Net.expectClaim(name, seconds)`,
+  the sixth argument `answered`). See Trust. A `D` is accepted only from the person currently asked. Anyone may whisper
   `R` and get a dex (accepted by the user), and `Q` and `A` like `R`.
 - Saved copies: every dex received is kept with the time it arrived and the sender's
   summary then; it is "up to date" while their latest summary has the same numbers.
@@ -827,7 +827,16 @@ for whispers.
 
 These are friends, so the rule is simple. A `B`, `U`, `X` or `H` is about the sender's own
 book: the poster is the sender, never a field, so nobody can add, change or withdraw
-another poster's bounty. A `C` is taken from any accepted sender, whether they name
+another poster's bounty.
+
+Any warlock may whisper `A` and gets your whole book; that opens nothing for a `B` from
+them. Answering opens a 120 s window in which a whispered `C` from that asker is
+accepted, but only when the asker is in `db.friends` (a guild or group warlock heard
+before, or an added friend) at the moment the `C` arrives: that is the gossip of a
+guildmate who saw your book list a bounty they know was claimed while you were offline.
+A stranger who asked is refused, so an `A` can't be used to put a claimer on your
+bounty. Asking (`A` sent) opens a separate window for a whispered `B` from that poster
+only; it never admits a `C`. A `C` is taken from any accepted sender, whether they name
 themselves as the claimer (a claim) or someone else (gossip), when the bounty is known
 here, or its poster is the sender or someone in `db.friends`. A claim on a bounty of
 your own that you don't hold (withdrawn, or lost with the saved data) is ignored. So is
