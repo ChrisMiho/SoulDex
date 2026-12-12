@@ -308,11 +308,63 @@ describe("Comm", function()
 				{ id = 6, target = "Forgot Shards", posted = T + 1, claimedBy = "Fel", claimedAt = T + 90 },
 			}
 			local wire = Comm.encodeBook(rows)
-			assert.equal("B\t1\n5\tStabby\t" .. (T - Comm.EPOCH) .. "\tcamped the boat\t\t0\n6\tForgot Shards\t"
-				.. (T + 1 - Comm.EPOCH) .. "\t\tFel\t" .. (T + 90 - Comm.EPOCH), wire)
+			assert.equal("B\t1\n5\tStabby\t" .. (T - Comm.EPOCH) .. "\tcamped the boat\t\t0\t\t0\t\t\t0\t0\t0\n"
+					.. "6\tForgot Shards\t" .. (T + 1 - Comm.EPOCH) .. "\t\tFel\t" .. (T + 90 - Comm.EPOCH) .. "\t\t0\t\t\t0\t0\t0", wire)
 			local kind, book = Comm.decode(wire)
 			assert.equal("B", kind)
 			assert.same(rows, book)
+		end)
+
+		it("round-trips a row with details", function()
+			local row = {
+				id = 5, target = "Stabby", posted = T, reason = "camper", class = "ROGUE", level = 38,
+				race = "Night Elf", guild = "Bad", auto = true, kills = 3, last = T - 60,
+			}
+			assert.same({ row }, Comm.decodeBook(Comm.encodeBook({ row })))
+		end)
+
+		it("a row without details decodes with no empty fields", function()
+			local rows = Comm.decodeBook(Comm.encodeBook({ { id = 5, target = "Stabby", posted = T } }))
+			assert.same({ id = 5, target = "Stabby", posted = T }, rows[1])
+		end)
+
+		it("still reads a 6-field line", function()
+			assert.equal("Stabby", Comm.decodeBook("B\t1\n5\tStabby\t" .. (T - Comm.EPOCH) .. "\t\t\t0")[1].target)
+		end)
+
+		it("refuses a 7-field line", function()
+			assert.is_nil(Comm.decodeBook("B\t1\n5\tStabby\t9\t\t\t0\tROGUE"))
+		end)
+
+		it("sends damaged numbers as absent and caps kills", function()
+			local base = { id = 5, target = "Stabby", posted = T }
+			local function with(extra)
+				local row = {}
+				for k, v in pairs(base) do
+					row[k] = v
+				end
+				for k, v in pairs(extra) do
+					row[k] = v
+				end
+				return Comm.decodeBook(Comm.encodeBook({ row }))[1]
+			end
+			assert.equal(999999999, with({ kills = 5000000000 }).kills)
+			assert.is_nil(with({ kills = 2.5 }).kills)
+			assert.is_nil(with({ level = -3 }).level)
+			assert.is_nil(with({ level = "x" }).level)
+			assert.is_nil(with({ last = 5 }).last)
+			assert.is_nil(with({ last = 0 / 0 }).last)
+			assert.equal("Stabby", with({ kills = 0 / 0 }).target)
+		end)
+
+		it("refuses a detail field that is not a number or flag", function()
+			local at = tostring(T - Comm.EPOCH)
+			local head = "B\t1\n5\tStabby\t" .. at .. "\t\t\t0\t"
+			assert.is_truthy(Comm.decodeBook(head .. "ROGUE\t38\tHuman\tBad\t1\t3\t" .. at))
+			assert.is_nil(Comm.decodeBook(head .. "ROGUE\tx\tHuman\tBad\t1\t3\t" .. at))
+			assert.is_nil(Comm.decodeBook(head .. "ROGUE\t38\tHuman\tBad\t2\t3\t" .. at))
+			assert.is_nil(Comm.decodeBook(head .. "ROGUE\t38\tHuman\tBad\t1\t-3\t" .. at))
+			assert.is_nil(Comm.decodeBook(head .. "ROGUE\t38\tHuman\tBad\t1\t3\t-1"))
 		end)
 
 		it("an empty book is still a book", function()

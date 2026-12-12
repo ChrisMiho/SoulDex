@@ -297,6 +297,13 @@ local function name(v)
 	return type(v) == "string" and text(v) or nil
 end
 
+local function count(n)
+	if type(n) ~= "number" or n ~= n or n < 1 or n ~= math.floor(n) then
+		return "0"
+	end
+	return string.format("%d", math.min(n, MAX_INT))
+end
+
 local function bookLine(row)
 	if type(row) ~= "table" then
 		return nil
@@ -313,8 +320,14 @@ local function bookLine(row)
 		end
 	end
 	local reason = type(row.reason) == "string" and clean(row.reason) or ""
-	return table.concat({ id, target, posted, reason, claimer, claimedAt }, TAB)
+	return table.concat({
+		id, target, posted, reason, claimer, claimedAt,
+		name(row.class) or "", count(row.level), name(row.race) or "", name(row.guild) or "",
+		row.auto == true and "1" or "0", count(row.kills), wireTime(row.last) or "0",
+	}, TAB)
 end
+
+Comm.bookLine = bookLine
 
 function Comm.encodeBook(rows)
 	local lines = { "B" .. TAB .. int(Comm.VERSION) }
@@ -337,10 +350,21 @@ function Comm.decodeBook(str)
 	for i = 2, #lines do
 		local f = split(lines[i], TAB)
 		local id, target, posted = readId(f[1]), text(f[2]), readTime(f[3])
-		if #f ~= 6 or not (id and target and posted) then
+		if (#f ~= 6 and #f ~= 13) or not (id and target and posted) then
 			return nil
 		end
 		local row = { id = id, target = target, posted = posted, reason = text(f[4]) }
+		if #f == 13 then
+			local level, kills, last = parseInt(f[8]), parseInt(f[12]), parseInt(f[13])
+			if not (level and kills and last) or (f[11] ~= "0" and f[11] ~= "1") then
+				return nil
+			end
+			row.class, row.race, row.guild = text(f[7]), text(f[9]), text(f[10])
+			row.level = level > 0 and level or nil
+			row.kills = kills > 0 and kills or nil
+			row.last = last > 0 and last + Comm.EPOCH or nil
+			row.auto = f[11] == "1" or nil
+		end
 		if f[5] ~= "" or f[6] ~= "0" then
 			row.claimedBy, row.claimedAt = text(f[5]), readTime(f[6])
 			if not (row.claimedBy and row.claimedAt) then

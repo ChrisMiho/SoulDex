@@ -706,7 +706,14 @@ Every `send` and `sent` log line carries `locked`; a held broadcast logs
 
 `B` is a header line `B<tab>1` and one line per bounty, the sender being the poster:
 
-`<id> <tab> <target> <tab> <posted> <tab> <reason or empty> <tab> <claimer or empty> <tab> <claimed time or 0>`
+`<id> <tab> <target> <tab> <posted> <tab> <reason or empty> <tab> <claimer or empty> <tab> <claimed time or 0> <tab> <class or empty> <tab> <level or 0> <tab> <race or empty> <tab> <guild or empty> <tab> <auto 1 or 0> <tab> <kills or 0> <tab> <last time or 0>`
+
+A line has 13 fields. Absent text is empty and an absent number is `0`; a level, kills or
+last time that is not a whole number is sent as `0`, and kills above 999,999,999 are sent
+as 999,999,999. `Comm.bookLine(row)` builds one line, or nil when the row can't be
+encoded. The decoder reads 6 or 13 fields and reads any other count, a non-number in a
+number field, or an auto flag other than `0` or `1` as an unreadable book; empty text and
+`0` become absent fields. The details are checked again by `BlackBook` when a book is merged.
 
 It lists the poster's open bounties and their bounties claimed in the last 14 days. An
 empty book is the header alone, and means "I have none": that is how a withdrawal of the
