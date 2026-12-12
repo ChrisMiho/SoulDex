@@ -18,6 +18,10 @@ function V.withdrawn(b)
 	return "Bounty withdrawn: " .. b.target .. " walks free."
 end
 
+function V.reasonChanged(b)
+	return "Bounty reason changed: " .. b.target .. "."
+end
+
 function V.refused(why, target)
 	if why == "self" then
 		return "You can't put a bounty on yourself."

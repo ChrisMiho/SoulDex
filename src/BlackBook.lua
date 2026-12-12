@@ -274,6 +274,19 @@ function BlackBook.withdraw(book, me, key)
 	return b
 end
 
+function BlackBook.setReason(book, me, key, reason)
+	local b = book.list[key]
+	if not b or b.poster ~= me or b.claimedBy ~= nil then
+		return nil
+	end
+	reason = BlackBook.cleanReason(reason)
+	if reason == b.reason then
+		return nil
+	end
+	b.reason = reason
+	return b
+end
+
 function BlackBook.claim(book, target, claimer, now)
 	claimer = cleanName(claimer)
 	local out = {}

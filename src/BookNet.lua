@@ -504,6 +504,21 @@ function BookNet.withdraw(key)
 	return bounty
 end
 
+function BookNet.setReason(key, text)
+	if not ready() then
+		return nil
+	end
+	local bounty = B.setReason(book(), me(), key, text)
+	if not bounty then
+		log("reason", { result = "not yours, not open or unchanged" })
+		return nil
+	end
+	log("reason", { result = "ok", target = bounty.target, id = bounty.id, reason = bounty.reason ~= nil })
+	ns.Print(V.reasonChanged(bounty))
+	changed()
+	return bounty
+end
+
 function BookNet.suggestions()
 	if not (book() and me()) then
 		return {}

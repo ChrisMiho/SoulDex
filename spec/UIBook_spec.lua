@@ -14,6 +14,9 @@ describe("UIBook", function()
 		SetScript = function(self, name, fn) self.scripts[name] = fn end,
 		SetText = function(self, text) self.text = text end,
 		GetText = function(self) return self.text end,
+		SetFocus = function(self) self.focused = true end,
+		ClearFocus = function(self) self.focused = false end,
+		HasFocus = function(self) return self.focused == true end,
 		SetSize = function(self, w, h) self.w, self.h = w, h end,
 		SetWidth = function(self, w) self.w = w end,
 		SetHeight = function(self, h) self.h = h end,
@@ -107,6 +110,10 @@ describe("UIBook", function()
 			withdraw = function(key)
 				calls[#calls + 1] = { "withdraw", key }
 				return ns.BlackBook.withdraw(db.blackBook, "Fel", key)
+			end,
+			setReason = function(key, text)
+				calls[#calls + 1] = { "reason", key, text }
+				return ns.BlackBook.setReason(db.blackBook, "Fel", key, text)
 			end,
 			suggestions = function()
 				return ns.BlackBook.merge({
@@ -215,6 +222,77 @@ describe("UIBook", function()
 		assert.same({ { "withdraw", B.key("Fel", mine.id) } }, calls)
 		assert.is_nil(db.blackBook.list[B.key("Fel", mine.id)])
 		assert.is_falsy(row("Stabby"))
+	end)
+
+	it("Reason shows on your own open bounty only, and Enter in the box changes it without posting", function()
+		local B = ns.BlackBook
+		local mine = B.post(db.blackBook, "Fel", "Stabby", T - 50, "camped the boat")
+		B.post(db.blackBook, "Bob", "Camper", T - 10)
+		openBook()
+		local parts = ns.UIBook.parts
+		local edit = button("Reason")
+		assert.is_false(edit.shown)
+		local camper = row("Camper")
+		camper.scripts.OnClick(camper)
+		assert.is_false(edit.shown)
+		local stabby = row("Stabby")
+		stabby.scripts.OnClick(stabby)
+		assert.is_true(edit.shown)
+		edit.scripts.OnClick(edit)
+		assert.equal("camped the boat", parts.reason.text)
+		assert.is_true(parts.reason.focused)
+		parts.reason:SetText("ganked me")
+		parts.reason.scripts.OnEnterPressed(parts.reason)
+		assert.same({ { "reason", B.key("Fel", mine.id), "ganked me" } }, calls)
+		assert.equal("ganked me", mine.reason)
+		assert.equal("", parts.reason.text)
+		assert.is_falsy(parts.reason.focused)
+		parts.reason:SetText("later")
+		parts.reason.scripts.OnEnterPressed(parts.reason)
+		assert.equal(1, #calls)
+	end)
+
+	it("Escape or another click ends the edit and empties the box", function()
+		local B = ns.BlackBook
+		B.post(db.blackBook, "Fel", "Stabby", T - 50, "camped the boat")
+		B.post(db.blackBook, "Bob", "Camper", T - 10)
+		openBook()
+		local parts = ns.UIBook.parts
+		local stabby = row("Stabby")
+		stabby.scripts.OnClick(stabby)
+		local edit = button("Reason")
+		edit.scripts.OnClick(edit)
+		parts.reason.scripts.OnEscapePressed(parts.reason)
+		assert.equal("", parts.reason.text)
+		parts.reason.scripts.OnEnterPressed(parts.reason)
+		assert.equal(0, #calls)
+		edit.scripts.OnClick(edit)
+		local camper = row("Camper")
+		camper.scripts.OnClick(camper)
+		assert.equal("", parts.reason.text)
+		stabby = row("Stabby")
+		stabby.scripts.OnClick(stabby)
+		parts.reason:SetText("x")
+		parts.reason.scripts.OnEnterPressed(parts.reason)
+		assert.equal(0, #calls)
+	end)
+
+	it("Post while editing posts a new bounty with the box and ends the edit", function()
+		local B = ns.BlackBook
+		B.post(db.blackBook, "Fel", "Stabby", T - 50, "camped the boat")
+		openBook()
+		local parts = ns.UIBook.parts
+		local stabby = row("Stabby")
+		stabby.scripts.OnClick(stabby)
+		local edit = button("Reason")
+		edit.scripts.OnClick(edit)
+		parts.name:SetText("gank")
+		local post = button("Post")
+		post.scripts.OnClick(post)
+		assert.same({ { "post", "gank", "camped the boat" } }, calls)
+		parts.reason:SetText("x")
+		parts.reason.scripts.OnEnterPressed(parts.reason)
+		assert.equal(1, #calls)
 	end)
 
 	it("Post sends the typed name and reason, then clears the boxes and selects the bounty", function()

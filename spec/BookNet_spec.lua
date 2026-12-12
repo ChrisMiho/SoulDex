@@ -260,6 +260,28 @@ describe("BookNet", function()
 			assert.equal(0, #sent)
 		end)
 
+		it("changes the reason of your own bounty, says so, and sends the book once", function()
+			local db = start()
+			local b = ns.BookNet.post("Stabby", "camped the boat")
+			clock = clock + 60
+			assert.equal(b, ns.BookNet.setReason(B.key("Fel", b.id), "ganked me"))
+			assert.equal("Bounty reason changed: Stabby.", printed[2])
+			assert.equal("ganked me", db.blackBook.list[B.key("Fel", b.id)].reason)
+			local books = kinds("B", "GUILD")
+			assert.equal(2, #books)
+			assert.equal("ganked me", Comm.decodeBook(books[2].text)[1].reason)
+		end)
+
+		it("prints and sends nothing when the reason does not change or the row is not yours", function()
+			start()
+			local b = ns.BookNet.post("Stabby", "camped the boat")
+			local before = #sent
+			assert.is_nil(ns.BookNet.setReason(B.key("Fel", b.id), "camped the boat"))
+			assert.is_nil(ns.BookNet.setReason("Bob:5", "x"))
+			assert.equal(1, #printed)
+			assert.equal(before, #sent)
+		end)
+
 		it("withdraws your own bounty and sends the book without it", function()
 			local db = start()
 			local b = ns.BookNet.post("Stabby")

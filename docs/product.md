@@ -424,6 +424,12 @@ never under a friend's name or behind a card.
   isn't a character name."). Two warlocks may each have a bounty on the same name.
 - **Withdrawing.** Only the poster can: select your own open bounty and press
   **Withdraw**. It disappears for everyone.
+- **Changing the reason.** Only the poster, and only while the bounty is open: select it
+  and press **Reason**. The reason goes into the Reason box with the keyboard on it;
+  type a new one (empty removes it) and press Enter. Friends see the new reason with
+  the next book. Escape, or a click on a bounty, Withdraw or a suggestion, drops the
+  edit and empties the box; **Post** posts a new bounty with whatever the box holds and
+  ends the edit.
 - **Claiming.** A bounty is claimed when a warlock's dex records a claim of that player
   (a Soul Shard from them), at a time after the bounty was posted. Any friend can claim
   it, the poster too. One soul claims every open bounty on that name, whoever posted
@@ -451,11 +457,11 @@ never under a friend's name or behind a card.
   bounty lacks); "Posted by <name> · <date>" ("you" for your own); the reason; "Killed
   <poster>" ("Killed you" on your own) with "×2" when the poster's dex or death recap
   holds deaths at that player's hands; for a trophy "Claimed by <name> · <date>"; "In your
-  dex ×3", or "not yet". Under it **Withdraw** (your own open bounty only), then the
+  dex ×3", or "not yet". Under it **Withdraw** and **Reason** (your own open bounty only), then the
   SUGGESTIONS list ("Nobody has killed you lately. As if mortals could." when empty).
 - **Chat lines** (your own chat frame, one per event):
-  - "Bounty posted: the soul of <name>." and "Bounty withdrawn: <name> walks free." for
-    your own.
+  - "Bounty posted: the soul of <name>." and "Bounty withdrawn: <name> walks free." and
+    "Bounty reason changed: <name>." for your own.
   - "<Poster> wants the soul of <name>. It's in the Black Book." when a friend posts a
     bounty you had not seen that is under 10 minutes old (several at once: "<Poster>
     added N names to the Black Book."). Older bounties arriving at login print nothing.

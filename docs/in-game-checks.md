@@ -505,6 +505,14 @@ Two warlocks, A and B, on this build, same guild or group, each with an enemy pl
 - **Again.** A posts E again: a new open bounty next to the trophy.
 - **Withdraw.** A selects an open bounty of their own, presses Withdraw: "Bounty
   withdrawn: <name> walks free."; within about 30 s it is gone on B too.
+- **Change the reason.** A selects an open bounty of their own: **Reason** shows beside
+  **Withdraw**, and not on a friend's bounty or a claimed one. Press it: the reason
+  box holds the bounty's reason with the cursor in it, the hint reads "Reason
+  (optional)..." when empty. Type another, press Enter: "Bounty reason changed:
+  <name>." and the card shows it; within about 30 s B sees it too. Press Reason and
+  Escape: nothing changes and the box is empty. Press Reason, then click another bounty:
+  the box empties. Press Reason, type a name in Name..., press Post: a new bounty with
+  the box's text, no edit.
 - **Offline poster.** A posts E and logs out. B claims E. A logs in: within about a
   minute A sees the line "..., as you asked." once and the bounty under CLAIMED. A
   `/reload`s: no second line.

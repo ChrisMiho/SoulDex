@@ -122,7 +122,7 @@ row once the Me tab carries a browsed friend's name. It uses the Friends tab's s
   `DIM`; a rule; "Lv 38 Orc Rogue" with "<Guild>" muted on the right; "Posted by" with
   "<name> · <date>"; the reason in `FLAVOUR`, wrapped; "Claimed by" with "<name> ·
   <date>" in `ACCENT`; "In your dex" with "×3" in `GOOD` or "not yet" in `DIM`. Then
-  **Withdraw** (64 px) on your own open bounty, then the list "SUGGESTIONS" (16 px
+  **Withdraw** (64 px) and **Reason** (48 px, 3 px to its right) on your own open bounty, then the list "SUGGESTIONS" (16 px
   rows, scrolls, at most 50): the name in class colour with the reason muted on the
   right, cut to 22 characters with "…" when longer. A clicked
   suggestion turns into "Post a bounty on <name>?" with "click again", both in `ACCENT`
@@ -134,7 +134,7 @@ row once the Me tab carries a browsed friend's name. It uses the Friends tab's s
   own killers, then Spy's killers, then the lists; newest first within each.
 - **Words:** bounties are **posted**, **withdrawn** and **claimed**; a claimed bounty is
   a trophy. Chat lines, exactly: "Bounty posted: the soul of <name>.", "Bounty
-  withdrawn: <name> walks free.", "<Poster> wants the soul of <name>. It's in the Black
+  withdrawn: <name> walks free.", "Bounty reason changed: <name>.", "<Poster> wants the soul of <name>. It's in the Black
   Book.", "<Poster> added N names to the Black Book.", "Bounty claimed: you took the soul
   of <name>, wanted by <poster>." (or "wanted by A and B.", "wanted by N warlocks.",
   "your own bounty."), "Bounty claimed: <claimer> took the soul of <name>.", "Bounty

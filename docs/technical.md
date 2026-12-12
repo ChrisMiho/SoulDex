@@ -680,7 +680,10 @@ Every `send` and `sent` log line carries `locked`; a held broadcast logs
   one second differ and a reinstalled poster (whose counter would restart) can't reuse
   the id of an old trophy still held by friends.
 - `BlackBook.post` refuses a bad name, yourself, a second open bounty of yours on the
-  name and a 16th open bounty. `withdraw` removes your own open bounty. `claim(book,
+  name and a 16th open bounty. `withdraw` removes your own open bounty. `setReason(book, me, key, reason)` replaces
+  (or, when blank, removes) the reason of your own open bounty and returns nil when
+  nothing changed; `BookNet.setReason` prints the line and calls `changed()`, so the
+  whole book goes out and receivers' `mergeBook` takes the new reason. `claim(book,
   name, claimer, now)` marks every open bounty on that name whose `posted` is earlier
   than `now`.
 - `mergeBook(book, poster, rows, now)` applies a poster's whole book: an open bounty of
@@ -853,6 +856,12 @@ clears what `UI.selectTab` and the "« Friends" button clear: the search (a sear
 result's card is otherwise kept while its search lasts, and would sit over the book),
 the open card, the armed suggestion, the Show and Group choices and the browse state
 (`state.dex`, `owner`, `compare`, `savedAt`).
+
+Pressing **Reason** sets `state.editing` to the selected key and loads the reason into
+the Reason box; Enter there calls `BookNet.setReason`, and Escape, a list row,
+**Withdraw**, a suggestion, **Post** or a tab change ends the edit (all but Post and
+the post paths also empty the box). `draw` ends it when the selection is no longer your
+own open bounty.
 
 The Name and Reason boxes never take focus by themselves, and a click on a bounty row,
 **Withdraw** or a suggestion clears it from both: a list row is not an edit box, so the
