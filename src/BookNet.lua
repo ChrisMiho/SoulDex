@@ -9,31 +9,14 @@ ns.onBounty = ns.onBounty or {}
 
 local B, V, Comm, Friends, Capture, Net = ns.BlackBook, ns.BookView, ns.Comm, ns.Friends, ns.Capture, ns.Net
 
-local BOOK_GAP = 30
-local BOOK_HEARTBEAT = 900
-local GROUP_GAP = 300
-local WHISPER_GAP = 900
+local DIRTY_GAP = 300
+local ASK_GAP = 60
+local ASK_WINDOW = 120
+local ANSWER_GAP = 30
 local GOSSIP_GAP = 300
 local GOSSIP_SPREAD = 5
 local HEARD_GAP = GOSSIP_SPREAD + 1
-local NEWCOMER_SPREAD = 10
 local OWED_MAX = 50
-
-local ALWAYS = { login = true, newcomer = true, change = true }
-
-function BookNet.bookDue(why, dirty, last, now)
-	if dirty or ALWAYS[why] or last == nil then
-		return true
-	end
-	return now - last >= (why == "group" and GROUP_GAP or BOOK_HEARTBEAT)
-end
-
-function BookNet.whisperDue(sent, rev, now)
-	if not sent then
-		return true
-	end
-	return sent.rev ~= rev or now - sent.at >= WHISPER_GAP
-end
 
 local function nameSum(name)
 	local sum = 0
@@ -45,10 +28,6 @@ end
 
 function BookNet.gossipDelay(name)
 	return 1 + nameSum(name) % GOSSIP_SPREAD
-end
-
-function BookNet.newcomerDelay(name)
-	return nameSum(name) % (NEWCOMER_SPREAD + 1)
 end
 
 function BookNet.trusts(claim, sender, me, friends, known)
@@ -64,12 +43,12 @@ end
 local state = {
 	dirty = false,
 	lastBook = nil,
-	queued = false,
-	answering = false,
-	rev = 0,
-	whispered = {},
 	gossiped = {},
 	owed = {},
+	heard = {},
+	settled = {},
+	asked = {},
+	answered = {},
 }
 
 local function log(msg, fields)
@@ -123,14 +102,12 @@ local function fire(bounty, role)
 	Capture.runHooks(ns.onBounty, hookFailed, bounty, role)
 end
 
-local function sendBook(why)
+local function sendDirty(why)
 	local mine = me()
-	if not (Net.enabled() and book() and mine) then
+	if not (state.dirty and Net.enabled() and book() and mine) or Net.locked() then
 		return
 	end
-	if Net.locked() then
-		state.dirty = true
-		log("book held", { why = why })
+	if not Net.allowed(state.lastBook, GetTime(), DIRTY_GAP) then
 		return
 	end
 	local rows = B.ownRows(book(), mine, now())
@@ -146,27 +123,32 @@ local function sendBook(why)
 	log("book sent", { why = why, rows = #rows, bytes = #msg, channels = channels })
 end
 
-local function requestBook(why)
-	if not Net.enabled() or state.queued then
+local function sendChange(msg, what, bounty)
+	refresh()
+	if not (msg and Net.enabled()) then
 		return
 	end
-	local wait = Net.wait(state.lastBook, GetTime(), BOOK_GAP)
-	if wait <= 0 then
-		sendBook(why)
-	else
-		state.queued = true
-		C_Timer.After(wait, function()
-			state.queued = false
-			sendBook(why)
-		end)
+	local fields = { what = what, target = bounty.target, id = bounty.id }
+	if Net.locked() then
+		state.dirty = true
+		log("row held", fields)
+		return
 	end
+	fields.channels = Net.broadcast(msg, function(_, sent, total, result)
+		if Net.sendOutcome(sent, total, result) == "failed" then
+			state.dirty = true
+			log("row refused", { what = what, target = bounty.target, code = result })
+		end
+	end)
+	log("row sent", fields)
 end
 
-local function changed(why)
-	state.rev = state.rev + 1
-	state.dirty = true
-	requestBook(why or "change")
-	refresh()
+local function changedRow(bounty, what)
+	sendChange(Comm.encodeRow(bounty), what, bounty)
+end
+
+local function hashMessage(mine)
+	return Comm.encodeHash(Comm.bookHash(B.openRows(book(), mine)))
 end
 
 local function oweClaim(bounty)
@@ -283,6 +265,9 @@ local function onBook(name, target, rows, distribution)
 		log("merge", { from = name, result = "refused" })
 		return
 	end
+	if state.heard[name] then
+		state.settled[name] = state.heard[name]
+	end
 	log("merge", {
 		from = name, via = distribution, rows = #rows, added = #result.added, claimed = #result.claimed,
 		withdrawn = result.withdrawn, stale = #result.stale, ignored = result.ignored, replaced = result.replaced,
@@ -361,12 +346,85 @@ local function onClaim(name, _, claim, distribution)
 		B.retain(store, mine)
 	end
 	if how ~= "known" then
-		if bounty.poster == mine then
-			state.rev = state.rev + 1
-			state.dirty = true
-		end
 		refresh()
 	end
+end
+
+local function onRow(name, target, row, distribution)
+	local store = book()
+	if not store then
+		return
+	end
+	local how, bounty = B.mergeRow(store, name, row, now())
+	log("row heard", { from = name, via = distribution, id = row.id, target = row.target, result = how or "refused" })
+	if how == "added" and not bounty.auto and math.abs(now() - bounty.posted) <= B.FRESH and chatOn() then
+		ns.Print(V.friendPosted({ bounty }))
+	elseif how == "stale" then
+		gossip(bounty, distribution, target)
+	end
+	if how and how ~= "same" then
+		refresh()
+	end
+end
+
+local function onGone(name, _, id, distribution)
+	local store = book()
+	if not store then
+		return
+	end
+	local bounty = B.removeRow(store, name, id)
+	log("gone heard", { from = name, via = distribution, id = id, result = bounty and "removed" or "not held" })
+	if bounty then
+		refresh()
+	end
+end
+
+local function onHash(name, target, hash, distribution)
+	local store = book()
+	if not store then
+		return
+	end
+	local value = hash.count .. ":" .. hash.sum
+	state.heard[name] = value
+	local count, sum = Comm.bookHash(B.openRows(store, name))
+	local result
+	if count == hash.count and sum == hash.sum then
+		result = "same"
+	elseif state.settled[name] == value then
+		result = "settled"
+	elseif not Net.allowed(state.asked[name], GetTime(), ASK_GAP) then
+		result = "asked lately"
+	elseif Net.locked() then
+		result = "locked"
+	else
+		result = "ask"
+		state.asked[name] = GetTime()
+		Net.expect(name, ASK_WINDOW)
+		Net.sendTo(Comm.encodeRequest("A"), "WHISPER", target)
+	end
+	log("hash heard", { from = name, via = distribution, count = hash.count, held = count, result = result })
+end
+
+local function onAsk(name, target)
+	local store, mine = book(), me()
+	if not (store and mine) or Net.locked() then
+		log("ask heard", { from = name, result = "held" })
+		return
+	end
+	local clock = GetTime()
+	if not Net.allowed(state.answered[name], clock, ANSWER_GAP) then
+		log("ask heard", { from = name, result = "answered lately" })
+		return
+	end
+	state.answered[name] = clock
+	Net.expect(name, ASK_WINDOW)
+	local rows = B.ownRows(store, mine, now())
+	log("book whispered", { to = name, rows = #rows })
+	Net.sendTo(Comm.encodeBook(rows), "WHISPER", target, function(_, sent, size, result)
+		if Net.sendOutcome(sent, size, result) == "failed" and state.answered[name] == clock then
+			state.answered[name] = nil
+		end
+	end)
 end
 
 local function onCatch(_, entry)
@@ -387,10 +445,8 @@ local function onCatch(_, entry)
 	if #bounties == 0 then
 		return
 	end
-	local ownBook = false
 	for _, bounty in ipairs(bounties) do
 		bounty.told = true
-		ownBook = ownBook or bounty.poster == mine
 		log("claim", { target = bounty.target, poster = bounty.poster, at = at })
 	end
 	B.retain(store, mine)
@@ -398,11 +454,7 @@ local function onCatch(_, entry)
 	for _, bounty in ipairs(bounties) do
 		sendClaim(bounty)
 	end
-	if ownBook then
-		changed("claim")
-	else
-		refresh()
-	end
+	refresh()
 	for _, bounty in ipairs(bounties) do
 		fire(bounty, "claimer")
 	end
@@ -455,7 +507,7 @@ local function postWith(text, reason, extra, info)
 	end
 	log("post", { result = "ok", target = bounty.target, id = bounty.id, reason = bounty.reason ~= nil })
 	ns.Print(V.posted(bounty))
-	changed()
+	changedRow(bounty, "post")
 	return bounty
 end
 
@@ -500,7 +552,7 @@ function BookNet.withdraw(key)
 	end
 	log("withdraw", { result = "ok", target = bounty.target, id = bounty.id })
 	ns.Print(V.withdrawn(bounty))
-	changed()
+	sendChange(Comm.encodeGone(bounty.id), "withdraw", bounty)
 	return bounty
 end
 
@@ -515,7 +567,7 @@ function BookNet.setReason(key, text)
 	end
 	log("reason", { result = "ok", target = bounty.target, id = bounty.id, reason = bounty.reason ~= nil })
 	ns.Print(V.reasonChanged(bounty))
-	changed()
+	changedRow(bounty, "reason")
 	return bounty
 end
 
@@ -545,8 +597,8 @@ end
 
 local function start(db)
 	db.blackBook = B.normalise(db.blackBook)
-	state.dirty, state.lastBook, state.queued, state.answering, state.rev = false, nil, false, false, 0
-	state.whispered, state.gossiped, state.owed = {}, {}, {}
+	state.dirty, state.lastBook = false, nil
+	state.gossiped, state.owed, state.heard, state.settled, state.asked, state.answered = {}, {}, {}, {}, {}, {}
 	tidy(db)
 	local open, total = 0, 0
 	for _, bounty in pairs(db.blackBook.list) do
@@ -557,52 +609,39 @@ local function start(db)
 
 	Net.handle("B", onBook)
 	Net.handle("C", onClaim)
+	Net.handle("U", onRow)
+	Net.handle("X", onGone)
+	Net.handle("H", onHash)
+	Net.handle("A", onAsk)
 	table.insert(Net.hooks.announce, function(why)
-		if why == "newcomer" then
-			local mine = me()
-			if state.answering or not mine or #B.ownRows(db.blackBook, mine, now()) == 0 then
-				return
-			end
-			state.answering = true
-			C_Timer.After(BookNet.newcomerDelay(mine), function()
-				state.answering = false
-				requestBook(why)
-			end)
-		elseif BookNet.bookDue(why, state.dirty, state.lastBook, GetTime()) then
-			requestBook(why)
+		local mine = me()
+		if not (mine and book()) then
+			return
 		end
+		local msg = hashMessage(mine)
+		local channels = Net.broadcast(msg)
+		log("hash sent", { why = why, hash = msg, channels = channels })
 	end)
 	table.insert(Net.hooks.unlocked, function()
 		payOwed()
-		if state.dirty then
-			requestBook("retry")
-		end
+		sendDirty("retry")
 	end)
 	table.insert(Net.hooks.tick, function()
-		Net.forgetOlder(state.gossiped, GetTime(), GOSSIP_GAP)
+		local clock = GetTime()
+		Net.forgetOlder(state.gossiped, clock, GOSSIP_GAP)
+		Net.forgetOlder(state.asked, clock, ASK_GAP)
+		Net.forgetOlder(state.answered, clock, ANSWER_GAP)
 		tidy(db)
 		payOwed()
-		if state.dirty then
-			requestBook("retry")
-		end
+		sendDirty("retry")
 	end)
 	table.insert(Net.hooks.answered, function(name, target)
 		local mine = me()
-		if not mine then
+		if not (mine and book()) then
 			return
 		end
-		local rows = B.ownRows(db.blackBook, mine, now())
-		local clock = GetTime()
-		if not BookNet.whisperDue(state.whispered[name], state.rev, clock) then
-			return
-		end
-		state.whispered[name] = { rev = state.rev, at = clock }
-		log("book whispered", { to = name, rows = #rows })
-		Net.sendTo(Comm.encodeBook(rows), "WHISPER", target, function(_, sent, size, result)
-			if Net.sendOutcome(sent, size, result) == "failed" then
-				state.whispered[name] = nil
-			end
-		end)
+		log("hash whispered", { to = name })
+		Net.sendTo(hashMessage(mine), "WHISPER", target)
 	end)
 	table.insert(ns.onCatch, onCatch)
 end

@@ -450,7 +450,8 @@ Two warlocks, A and B, on this build, same guild or group, each with an enemy pl
   name.".
 - **Sharing.** Within a few seconds B sees A's bounty under OPEN with A's name beside
   it, and one chat line "<A> wants the soul of <name>. It's in the Black Book.". B's
-  **Withdraw** is hidden on it. B unticks "Black Book messages in chat", A posts
+  **Withdraw** is hidden on it. A's log has `row sent what=post`, B's `row heard
+  result=added`; neither has `book sent`. B unticks "Black Book messages in chat", A posts
   another: B gets no line, the bounty still appears.
 - **Posting your target.** With Name... empty, A targets E out in the world and presses
   Post: nothing is posted, the box reads "Post <E>? Click again" in the accent colour
@@ -504,29 +505,39 @@ Two warlocks, A and B, on this build, same guild or group, each with an enemy pl
   `book enemy list read addon=spy rows=<n> ok=true`.
 - **Again.** A posts E again: a new open bounty next to the trophy.
 - **Withdraw.** A selects an open bounty of their own, presses Withdraw: "Bounty
-  withdrawn: <name> walks free."; within about 30 s it is gone on B too.
+  withdrawn: <name> walks free."; within a few seconds it is gone on B too (A's log
+  `row sent what=withdraw`, B's `gone heard result=removed`).
 - **Change the reason.** A selects an open bounty of their own: **Reason** shows beside
   **Withdraw**, and not on a friend's bounty or a claimed one. Press it: the reason
   box holds the bounty's reason with the cursor in it, the hint reads "Reason
   (optional)..." when empty. Type another, press Enter: "Bounty reason changed:
-  <name>." and the card shows it; within about 30 s B sees it too. Press Reason and
+  <name>." and the card shows it; within a few seconds B sees it too. Press Reason and
   Escape: nothing changes and the box is empty. Press Reason, then click another bounty:
   the box empties. Press Reason, type a name in Name..., press Post: a new bounty with
   the box's text, no edit.
 - **Offline poster.** A posts E and logs out. B claims E. A logs in: within about a
   minute A sees the line "..., as you asked." once and the bounty under CLAIMED. A
-  `/reload`s: no second line.
+  `/reload`s: no second line. Do it once with A and B in the same guild and neither on
+  the other's Friends list with `/souldex add`: B's log has `book` `gossip` with
+  `to=WHISPER`, and A's `claim heard`.
 - **Quick return.** A posts E and logs out. B claims E; A logs back in within a minute
   or two: A still gets the "..., as you asked." line (B's log has `gossip`).
 - **Withdrawn before a relog.** C is an added friend outside the guild and group. A
   posts E, C sees it, C logs out, A withdraws E and `/reload`s. C logs in: within about
-  a minute E's bounty is gone from C's board (A's log has `book whispered` with
-  `rows=0`).
-- **Newcomer.** With bounties posted, a guild warlock logs in: A's log shows one
-  `book sent why="newcomer"` up to 10 seconds after their `recv`. With an empty Black
-  Book it shows none.
+  a minute E's bounty is gone from C's board (A's log has `hash whispered` and then
+  `book whispered` with `rows=0`; C's has `hash heard ... result="ask"`).
+- **A friend who logs in later.** B logs out for more than 6 minutes. A posts two names,
+  withdraws one and changes the other's reason. B logs in: within a few seconds B's
+  board shows the one
+  open bounty with the new reason and nothing of the withdrawn one, with no chat line
+  for it if it is older than 10 minutes. B's log has one `hash heard ... result="ask"`
+  for A and one `merge` from A; at A's next summary (up to 5 minutes) B's log has
+  `hash heard ... result="same"` and no second ask. A's log has one `book whispered`.
 - **Login sync.** B has several old bounties. A third warlock logs in: the bounties
   appear, with no chat lines for the old ones.
+- **Quiet guild.** With bounties posted and nothing changing, leave both logged in for
+  15 minutes: neither log has `book sent` or `book whispered`; each has a `hash sent`
+  every 5 minutes and the other a `hash heard ... result="same"`.
 - **Limit.** Post 15 names: "15 / 15"; a 16th says "Your Black Book is full: 15 open
   bounties. Withdraw one first.".
 - **Added friends.** C is in neither guild nor group; A and C add each other with
@@ -537,16 +548,16 @@ Two warlocks, A and B, on this build, same guild or group, each with an enemy pl
 - **Old version.** A guild member on SoulDex 1.10.1 or older, warlock, with Lua errors
   on, while A posts, withdraws and B claims: they see no error and no new chat line,
   their Friends tab works as before, and their log (if on) shows `recv` lines for kinds
-  `B` and `C` with `result="not accepted"`.
+  `B`, `C`, `U`, `X` and `H` with `result="not accepted"`.
 - **Chat lock.** A enters `/console addonChatRestrictionsForced 1` (or is in a boss
-  fight) and posts a bounty: A's log shows `book held` and B sees nothing. A enters
+  fight) and posts a bounty: A's log shows `row held` and B sees nothing. A enters
   `/console addonChatRestrictionsForced 0` (or the boss ends): within a minute B has
-  the bounty. No red "Interface action failed" for A at any point.
+  the bounty, and A's log has one `book sent why="retry"`. No red "Interface action failed" for A at any point.
 - **No strange whispers.** With an added friend offline, post and claim: no "No player
   named ..." line appears.
-- **Log.** After the above, `SoulDex.lua` has `book` lines for `post`, `book sent`,
-  `merge`, `claim`, `claim sent`, `claim heard` and, for the offline-poster check,
-  `gossip`.
+- **Log.** After the above, `SoulDex.lua` has `book` lines for `post`, `row sent`,
+  `row heard`, `gone heard`, `hash sent`, `hash heard`, `book whispered`, `merge`,
+  `claim`, `claim sent`, `claim heard` and, for the offline-poster check, `gossip`.
 
 ## PvP fights
 

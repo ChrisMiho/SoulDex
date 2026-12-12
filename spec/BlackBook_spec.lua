@@ -792,4 +792,82 @@ describe("BlackBook", function()
 			assert.same({ 5, T }, { B.killsOn(db, "Stabby") })
 		end)
 	end)
+
+	describe("single rows", function()
+		local function row(id, target, posted, extra)
+			local r = { id = id, target = target, posted = posted }
+			for k, v in pairs(extra or {}) do
+				r[k] = v
+			end
+			return r
+		end
+
+		it("lists a poster's open rows only", function()
+			B.mergeBook(book, "Bob", {
+				row(6, "Gank", T), row(5, "Stabby", T), row(7, "Rat", T, { claimedBy = "Zed", claimedAt = T + 5 }),
+			}, T + 10)
+			B.mergeBook(book, "Abe", { row(8, "Lurk", T) }, T + 10)
+			local open = B.openRows(book, "Bob")
+			assert.equal(2, #open)
+			assert.equal(5, open[1].id)
+			assert.equal(6, open[2].id)
+			assert.same({}, B.openRows(book, "Nobody"))
+		end)
+
+		it("adds a new row, then reports the same row as same and a change as updated", function()
+			local result, b = B.mergeRow(book, "bob-Realm", row(5, "Stabby", T, { reason = "ganker", class = "ROGUE" }), T)
+			assert.equal("added", result)
+			assert.equal(b, book.list[B.key("Bob", 5)])
+			assert.same({ id = 5, target = "Stabby", poster = "Bob", posted = T, reason = "ganker", class = "ROGUE" }, b)
+			assert.equal("same", B.mergeRow(book, "Bob", row(5, "Stabby", T, { reason = "ganker", class = "ROGUE" }), T))
+			assert.equal("updated", B.mergeRow(book, "Bob", row(5, "Stabby", T, { reason = "camper", level = 30 }), T))
+			assert.same({ id = 5, target = "Stabby", poster = "Bob", posted = T, reason = "camper", level = 30 },
+				book.list[B.key("Bob", 5)])
+		end)
+
+		it("the poster's row replaces one that disagrees on target or posted", function()
+			B.applyClaim(book, { id = 5, poster = "Bob", target = "Wrong", posted = T, claimedBy = "Zed", claimedAt = T + 5 },
+				true)
+			assert.equal("added", B.mergeRow(book, "Bob", row(5, "Stabby", T), T))
+			assert.equal("Stabby", book.list[B.key("Bob", 5)].target)
+			assert.is_nil(book.list[B.key("Bob", 5)].claimedBy)
+		end)
+
+		it("a row held here as claimed stays claimed and is reported stale", function()
+			B.mergeBook(book, "Bob", { row(5, "Stabby", T, { claimedBy = "Zed", claimedAt = T + 5 }) }, T + 10)
+			local result, b = B.mergeRow(book, "Bob", row(5, "Stabby", T, { reason = "new" }), T + 10)
+			assert.equal("stale", result)
+			assert.equal("Zed", b.claimedBy)
+			assert.is_nil(b.reason)
+		end)
+
+		it("refuses a damaged row, a claimed row, a row from the future and a 16th open row", function()
+			assert.is_nil(B.mergeRow(book, "Bob", row(0, "Stabby", T), T))
+			assert.is_nil(B.mergeRow(book, "B0b", row(5, "Stabby", T), T))
+			assert.is_nil(B.mergeRow(book, "Bob", row(5, "Stabby", T, { claimedBy = "Zed", claimedAt = T + 5 }), T + 10))
+			assert.is_nil(B.mergeRow(book, "Bob", row(5, "Stabby", T + 5000), T))
+			assert.is_nil(B.mergeRow(book, "Bob", "junk", T))
+			for i = 1, B.MAX_OPEN do
+				assert.equal("added", B.mergeRow(book, "Bob", row(i, "Target", T), T))
+			end
+			assert.is_nil(B.mergeRow(book, "Bob", row(99, "Late", T), T))
+			assert.equal("added", B.mergeRow(book, "Abe", row(99, "Late", T), T))
+			assert.equal(B.MAX_OPEN + 1, count(book.list))
+		end)
+
+		it("removes an open row of the poster's only", function()
+			B.mergeBook(book, "Bob", {
+				row(5, "Stabby", T), row(7, "Rat", T, { claimedBy = "Zed", claimedAt = T + 5 }),
+			}, T + 10)
+			B.mergeBook(book, "Abe", { row(5, "Stabby", T) }, T + 10)
+			assert.is_nil(B.removeRow(book, "Bob", 7))
+			assert.is_nil(B.removeRow(book, "Bob", 9))
+			assert.is_nil(B.removeRow(book, "B0b", 5))
+			local gone = B.removeRow(book, "bob", 5)
+			assert.equal("Stabby", gone.target)
+			assert.is_nil(book.list[B.key("Bob", 5)])
+			assert.is_truthy(book.list[B.key("Abe", 5)])
+			assert.is_truthy(book.list[B.key("Bob", 7)])
+		end)
+	end)
 end)

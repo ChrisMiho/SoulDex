@@ -458,6 +458,57 @@ function BlackBook.mergeBook(book, poster, rows, now)
 	return result
 end
 
+function BlackBook.openRows(book, poster)
+	return sorted(book, function(b)
+		return b.poster == poster and b.claimedBy == nil
+	end, function(a, b)
+		return a.id < b.id
+	end)
+end
+
+function BlackBook.mergeRow(book, poster, row, now)
+	poster = cleanName(poster)
+	local c = poster and cleanRow(row, poster)
+	if not c or c.claimedBy ~= nil or BlackBook.ahead(c, now) then
+		return nil
+	end
+	c.told = nil
+	local key = BlackBook.key(poster, c.id)
+	local b = book.list[key]
+	if b and b.target == c.target and b.posted == c.posted then
+		if b.claimedBy ~= nil then
+			return "stale", b
+		end
+		local changed = b.reason ~= c.reason
+		b.reason = c.reason
+		for _, field in ipairs(DETAILS) do
+			changed = changed or b[field] ~= c[field]
+			b[field] = c[field]
+		end
+		return changed and "updated" or "same", b
+	end
+	local open = BlackBook.openCount(book, poster)
+	if b and b.claimedBy == nil then
+		open = open - 1
+	end
+	if open >= BlackBook.MAX_OPEN then
+		return nil
+	end
+	book.list[key] = c
+	return "added", c
+end
+
+function BlackBook.removeRow(book, poster, id)
+	poster = cleanName(poster)
+	local key = poster and validId(id) and BlackBook.key(poster, id)
+	local b = key and book.list[key]
+	if not b or b.claimedBy ~= nil then
+		return nil
+	end
+	book.list[key] = nil
+	return b
+end
+
 function BlackBook.ownRows(book, me, now)
 	return sorted(book, function(b)
 		return b.poster == me and (b.claimedBy == nil or now - b.claimedAt <= BlackBook.SHARE_CLAIMED)

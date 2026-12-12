@@ -138,29 +138,6 @@ describe("BookNet", function()
 	end
 
 	describe("pure rules", function()
-		it("sends the book at login, to a newcomer and when it changed; otherwise at a slow heartbeat", function()
-			local N = ns.BookNet
-			assert.is_true(N.bookDue("login", false, 50, 60))
-			assert.is_true(N.bookDue("newcomer", false, 50, 60))
-			assert.is_true(N.bookDue("heartbeat", true, 50, 60))
-			assert.is_true(N.bookDue("heartbeat", false, nil, 60))
-			assert.is_false(N.bookDue("heartbeat", false, 50, 949))
-			assert.is_true(N.bookDue("heartbeat", false, 50, 950))
-			assert.is_false(N.bookDue("claim", false, 50, 60))
-			assert.is_false(N.bookDue("retry", false, 50, 60))
-			assert.is_false(N.bookDue("group", false, 50, 349))
-			assert.is_true(N.bookDue("group", false, 50, 350))
-		end)
-
-		it("whispers the book to an asker once a session even when empty, when it changed, or every 15 minutes", function()
-			local N = ns.BookNet
-			assert.is_true(N.whisperDue(nil, 0, 100, 0))
-			assert.is_true(N.whisperDue(nil, 0, 100, 2))
-			assert.is_false(N.whisperDue({ rev = 3, at = 100 }, 3, 500, 2))
-			assert.is_true(N.whisperDue({ rev = 3, at = 100 }, 4, 101, 0))
-			assert.is_true(N.whisperDue({ rev = 3, at = 100 }, 3, 1000, 2))
-		end)
-
 		it("the model and the wire count time from the same moment", function()
 			assert.equal(Comm.EPOCH, B.EPOCH)
 			assert.equal("2026-01-01 00:00:00", os.date("!%Y-%m-%d %H:%M:%S", Comm.EPOCH))
@@ -174,19 +151,6 @@ describe("BookNet", function()
 				assert.is_true(delay >= 1 and delay <= 5)
 			end
 			assert.equal(1, N.gossipDelay(nil))
-		end)
-
-		it("spreads the answers to a newcomer over ten seconds by name", function()
-			local N = ns.BookNet
-			assert.equal(N.newcomerDelay("Fel"), N.newcomerDelay("Fel"))
-			local seen = {}
-			for _, name in ipairs({ "Fel", "Bob", "Zed", "Abe", "Forgot Shards", "Vex", "Mal", "Kor" }) do
-				local delay = N.newcomerDelay(name)
-				assert.is_true(delay >= 0 and delay <= 10)
-				seen[delay] = true
-			end
-			assert.is_truthy(next(seen, next(seen)))
-			assert.equal(0, N.newcomerDelay(nil))
 		end)
 
 		it("trusts a claim on a bounty it knows, on the sender's own, or on a friend's; never a new one of yours", function()
@@ -224,32 +188,30 @@ describe("BookNet", function()
 	end)
 
 	describe("posting and withdrawing", function()
-		it("posts, says so, and sends the book to the guild at once", function()
+		it("a post sends one U and no B", function()
 			local db = start()
 			local b = ns.BookNet.post("stabby", "camped the boat")
 			assert.equal("Stabby", b.target)
 			assert.equal(b, db.blackBook.list[B.key("Fel", b.id)])
 			assert.same({ "Bounty posted: the soul of Stabby." }, printed)
-			local books = kinds("B", "GUILD")
-			assert.equal(1, #books)
-			assert.same({ { id = b.id, target = "Stabby", posted = T, reason = "camped the boat" } },
-				Comm.decodeBook(books[1].text))
+			local rows = kinds("U", "GUILD")
+			assert.equal(1, #rows)
+			assert.equal(1, #kinds("U"))
+			assert.equal(0, #kinds("B"))
+			local kind, row = Comm.decode(rows[1].text)
+			assert.equal("U", kind)
+			assert.same({ id = b.id, target = "Stabby", posted = T, reason = "camped the boat" }, row)
 		end)
 
-		it("a second change inside 30 s waits, then one book carries both", function()
+		it("every change goes out at once as its own row", function()
 			start()
 			ns.BookNet.post("Stabby")
-			clock = clock + 5
+			clock = clock + 1
 			ns.BookNet.post("Gank")
 			ns.BookNet.post("Camper")
-			assert.equal(1, #kinds("B"))
-			assert.equal(1, #timers)
-			assert.equal(25, timers[1].delay)
-			clock = clock + 25
-			runTimers()
-			local books = kinds("B")
-			assert.equal(2, #books)
-			assert.equal(3, #Comm.decodeBook(books[2].text))
+			assert.equal(3, #kinds("U"))
+			assert.equal(0, #timers)
+			assert.equal(0, #kinds("B"))
 		end)
 
 		it("says why a bounty was refused, and sends nothing", function()
@@ -260,16 +222,17 @@ describe("BookNet", function()
 			assert.equal(0, #sent)
 		end)
 
-		it("changes the reason of your own bounty, says so, and sends the book once", function()
+		it("changes the reason of your own bounty, says so, and sends the row once", function()
 			local db = start()
 			local b = ns.BookNet.post("Stabby", "camped the boat")
 			clock = clock + 60
 			assert.equal(b, ns.BookNet.setReason(B.key("Fel", b.id), "ganked me"))
 			assert.equal("Bounty reason changed: Stabby.", printed[2])
 			assert.equal("ganked me", db.blackBook.list[B.key("Fel", b.id)].reason)
-			local books = kinds("B", "GUILD")
-			assert.equal(2, #books)
-			assert.equal("ganked me", Comm.decodeBook(books[2].text)[1].reason)
+			local rows = kinds("U", "GUILD")
+			assert.equal(2, #rows)
+			assert.equal("ganked me", select(2, Comm.decode(rows[2].text)).reason)
+			assert.equal(0, #kinds("B"))
 		end)
 
 		it("prints and sends nothing when the reason does not change or the row is not yours", function()
@@ -282,42 +245,58 @@ describe("BookNet", function()
 			assert.equal(before, #sent)
 		end)
 
-		it("withdraws your own bounty and sends the book without it", function()
+		it("a withdrawal sends one X", function()
 			local db = start()
 			local b = ns.BookNet.post("Stabby")
 			clock = clock + 60
 			assert.equal(b, ns.BookNet.withdraw(B.key("Fel", b.id)))
 			assert.equal("Bounty withdrawn: Stabby walks free.", printed[2])
 			assert.same({}, db.blackBook.list)
-			local books = kinds("B")
-			assert.equal(2, #books)
-			assert.equal("B\t1", books[2].text)
+			local gone = kinds("X", "GUILD")
+			assert.equal(1, #gone)
+			assert.same({ "X", b.id }, { Comm.decode(gone[1].text) })
+			assert.equal(0, #kinds("B"))
 			assert.is_nil(ns.BookNet.withdraw("Bob:5"))
 			assert.equal(2, #printed)
+			assert.equal(1, #kinds("X"))
 		end)
 
-		it("holds the book during a chat lock and sends it when the lock lifts", function()
+		it("a U held under chat lock goes out later as one B", function()
 			start()
 			chatLock = true
 			ns.BookNet.post("Stabby")
+			ns.BookNet.post("Gank")
 			assert.equal(0, #sent)
 			onEvent(nil, "ENCOUNTER_END")
 			assert.equal(0, #sent)
 			chatLock = false
 			onEvent(nil, "ENCOUNTER_END")
-			assert.equal(1, #kinds("B", "GUILD"))
+			local books = kinds("B", "GUILD")
+			assert.equal(1, #books)
+			assert.equal(2, #Comm.decodeBook(books[1].text))
+			assert.equal(0, #kinds("U"))
+			onEvent(nil, "ENCOUNTER_END")
+			clock = clock + 60
+			tick()
+			assert.equal(1, #kinds("B"))
 		end)
 
-		it("sends a book the game refused again at the next tick", function()
+		it("a row the game refused goes out as one B, at most every 300 s", function()
 			start()
 			refuseSends = true
 			ns.BookNet.post("Stabby")
-			assert.equal(1, #kinds("B"))
-			refuseSends = false
+			assert.equal(1, #kinds("U"))
 			clock = clock + 60
 			tick()
-			assert.equal(2, #kinds("B"))
+			assert.equal(1, #kinds("B"))
 			clock = clock + 60
+			tick()
+			assert.equal(1, #kinds("B"))
+			refuseSends = false
+			clock = clock + 240
+			tick()
+			assert.equal(2, #kinds("B"))
+			clock = clock + 300
 			tick()
 			assert.equal(2, #kinds("B"))
 		end)
@@ -527,17 +506,31 @@ describe("BookNet", function()
 			assert.same({ { target = "Stabby", poster = "Bob", by = "Fel", role = "claimer" } }, bounties)
 		end)
 
-		it("your own bounty claimed by you goes out as a claim and in your book", function()
+		it("your own bounty claimed by you goes out as a claim only", function()
 			start()
 			ns.BookNet.post("Stabby")
 			wall, clock = T + 100, clock + 100
 			claimed("Stabby")
 			assert.equal("Bounty claimed: you took the soul of Stabby, your own bounty.", printed[2])
 			assert.equal(1, #kinds("C"))
-			local books = kinds("B")
-			assert.equal(2, #books)
-			assert.equal("Fel", Comm.decodeBook(books[2].text)[1].claimedBy)
+			assert.equal(0, #kinds("B"))
+			assert.equal(1, #kinds("U"))
 			assert.equal("claimer", bounties[1].role)
+			clock = clock + 400
+			tick()
+			assert.equal(0, #kinds("B"))
+		end)
+
+		it("a claim heard on your own bounty sends no book", function()
+			start({ blackBook = { list = {
+				["Fel:5"] = { id = 5, target = "Stabby", poster = "Fel", posted = T - 5000 },
+			} } })
+			hear(Comm.encodeClaim({
+				id = 5, poster = "Fel", target = "Stabby", posted = T - 5000, claimedBy = "Zed", claimedAt = T - 10,
+			}), "GUILD", "Zed-Realm")
+			clock = clock + 400
+			tick()
+			assert.equal(0, #kinds("B"))
 		end)
 
 		it("uses the time of the kill for a soul named late", function()
@@ -893,91 +886,258 @@ describe("BookNet", function()
 		end)
 	end)
 
-	describe("the book for an added friend", function()
-		it("follows the answer to their ask, once per change", function()
-			start()
-			ns.BookNet.post("Stabby")
-			sent = {}
-			hear(Comm.encodeRequest("Q"), "WHISPER", "Zed-Realm")
-			local books = kinds("B", "WHISPER")
-			assert.equal(1, #books)
-			assert.equal("Zed-Realm", books[1].target)
-			clock = clock + 60
-			hear(Comm.encodeRequest("Q"), "WHISPER", "Zed-Realm")
-			assert.equal(1, #kinds("B", "WHISPER"))
-			ns.BookNet.post("Gank")
-			clock = clock + 60
-			hear(Comm.encodeRequest("Q"), "WHISPER", "Zed-Realm")
-			assert.equal(2, #kinds("B", "WHISPER"))
+	describe("a friend's row", function()
+		local function rowText(id, target, posted, extra)
+			local r = { id = id, target = target, posted = posted }
+			for k, v in pairs(extra or {}) do
+				r[k] = v
+			end
+			return Comm.encodeRow(r)
+		end
+
+		it("adds a fresh row and says so once", function()
+			local db = start()
+			hear(rowText(5, "Stabby", T - 30, { reason = "ganker" }))
+			assert.same({ id = 5, target = "Stabby", poster = "Bob", posted = T - 30, reason = "ganker" },
+				db.blackBook.list["Bob:5"])
+			assert.same({ "Bob wants the soul of Stabby. It's in the Black Book." }, printed)
+			hear(rowText(5, "Stabby", T - 30, { reason = "camper" }))
+			assert.equal("camper", db.blackBook.list["Bob:5"].reason)
+			assert.equal(1, #printed)
 		end)
 
-		it("is whispered once even when empty, so a withdrawal made before a relog still arrives", function()
-			start()
-			hear(Comm.encodeRequest("Q"), "WHISPER", "Zed-Realm")
-			local books = kinds("B", "WHISPER")
-			assert.equal(1, #books)
-			assert.equal("B\t1", books[1].text)
-			clock = clock + 60
-			hear(Comm.encodeRequest("Q"), "WHISPER", "Zed-Realm")
-			assert.equal(1, #kinds("B", "WHISPER"))
+		it("says nothing for an old row, an automatic row, or with Black Book messages off", function()
+			local db = start()
+			hear(rowText(5, "Stabby", T - 5000))
+			hear(rowText(6, "Gank", T - 30, { auto = true }))
+			assert.is_truthy(db.blackBook.list["Bob:5"])
+			assert.is_truthy(db.blackBook.list["Bob:6"])
+			db.settings.bookChat = false
+			hear(rowText(7, "Rat", T - 30))
+			assert.is_truthy(db.blackBook.list["Bob:7"])
+			assert.same({}, printed)
 		end)
 
-		it("is not whispered during a chat lock", function()
-			start()
-			ns.BookNet.post("Stabby")
+		it("is ignored by whisper from someone not added", function()
+			local db = start()
+			hear(rowText(5, "Stabby", T - 30), "WHISPER", "Stranger-Realm")
+			hear(Comm.encodeGone(5), "WHISPER", "Stranger-Realm")
+			assert.same({}, db.blackBook.list)
+		end)
+
+		it("an X removes the sender's open row, and only theirs", function()
+			local db = start()
+			hear(rowText(5, "Stabby", T - 30))
+			hear(rowText(5, "Stabby", T - 30), "GUILD", "Zed-Realm")
+			hear(Comm.encodeGone(5))
+			assert.is_nil(db.blackBook.list["Bob:5"])
+			assert.is_truthy(db.blackBook.list["Zed:5"])
+		end)
+
+		it("a U for a row held as claimed is answered with gossip", function()
+			local db = start()
+			hear(bookOf({ { id = 5, target = "Stabby", posted = T - 5000 } }))
+			claimed("Stabby")
+			runTimers()
 			sent = {}
-			chatLock = true
-			clock = clock + 60
-			hear(Comm.encodeRequest("Q"), "WHISPER", "Zed-Realm")
+			clock = clock + 400
+			hear(rowText(5, "Stabby", T - 5000, { reason = "still" }))
+			assert.equal("Fel", db.blackBook.list["Bob:5"].claimedBy)
 			assert.equal(0, #sent)
+			runTimers()
+			local claims = kinds("C", "GUILD")
+			assert.equal(1, #claims)
+			assert.equal("Fel", Comm.decodeClaim(claims[1].text).claimedBy)
 		end)
 	end)
 
-	describe("with the summary broadcast", function()
-		it("goes out at login, and to a newcomer a few seconds later", function()
+	describe("the fingerprint", function()
+		local function hashOf(rows)
+			return Comm.encodeHash(Comm.bookHash(rows))
+		end
+
+		local stabby = { id = 5, target = "Stabby", posted = T - 5000 }
+		local gank = { id = 6, target = "Gank", posted = T - 4000 }
+
+		it("goes out with every summary broadcast, a count of 0 too", function()
 			start()
-			ns.BookNet.post("Stabby")
-			clock = clock + 100
 			onEvent(nil, "PLAYER_ENTERING_WORLD")
 			runTimers()
 			assert.equal(1, #kinds("S", "GUILD"))
-			assert.equal(2, #kinds("B", "GUILD"))
-			clock = clock + 100
-			hear(Comm.encodeSummary({ score = 1, mobs = 1, players = 0, raids = 0 }), "GUILD", "New-Realm")
-			assert.equal(2, #kinds("S", "GUILD"))
-			assert.equal(2, #kinds("B", "GUILD"))
-			assert.equal(1, #timers)
-			assert.equal(ns.BookNet.newcomerDelay("Fel"), timers[1].delay)
-			runTimers()
-			assert.equal(3, #kinds("B", "GUILD"))
-		end)
-
-		it("does not answer a newcomer with an empty book", function()
-			start()
-			onEvent(nil, "PLAYER_ENTERING_WORLD")
-			runTimers()
-			assert.equal(1, #kinds("B", "GUILD"))
-			assert.equal("B\t1", kinds("B")[1].text)
-			clock = clock + 100
-			hear(Comm.encodeSummary({ score = 1, mobs = 1, players = 0, raids = 0 }), "GUILD", "New-Realm")
-			runTimers()
-			assert.equal(2, #kinds("S", "GUILD"))
-			assert.equal(1, #kinds("B", "GUILD"))
-		end)
-
-		it("not with every heartbeat", function()
-			start()
-			onEvent(nil, "PLAYER_ENTERING_WORLD")
-			runTimers()
-			for _ = 1, 2 do
-				clock = clock + 300
-				tick()
-			end
-			assert.equal(3, #kinds("S", "GUILD"))
-			assert.equal(1, #kinds("B", "GUILD"))
+			local hashes = kinds("H", "GUILD")
+			assert.equal(1, #hashes)
+			assert.same({ "H", { count = 0, sum = 0 } }, { Comm.decode(hashes[1].text) })
+			assert.equal(0, #kinds("B"))
+			local b = ns.BookNet.post("Stabby")
 			clock = clock + 300
 			tick()
-			assert.equal(2, #kinds("B", "GUILD"))
+			hashes = kinds("H", "GUILD")
+			assert.equal(2, #hashes)
+			assert.equal(hashOf({ b }), hashes[2].text)
+			hear(Comm.encodeSummary({ score = 1, mobs = 1, players = 0, raids = 0 }), "GUILD", "New-Realm")
+			runTimers()
+			assert.equal(3, #kinds("H", "GUILD"))
+			assert.equal(0, #kinds("B"))
+		end)
+
+		it("leaves your claimed bounties out", function()
+			start()
+			local b = ns.BookNet.post("Stabby")
+			ns.BookNet.post("Gank")
+			wall, clock = T + 100, clock + 100
+			claimed("Stabby")
+			clock = clock + 300
+			tick()
+			local hashes = kinds("H", "GUILD")
+			assert.equal(1, select(2, Comm.decode(hashes[#hashes].text)).count)
+			assert.is_truthy(b.claimedBy)
+		end)
+
+		it("is whispered with the answer to a Q", function()
+			start()
+			ns.BookNet.post("Stabby")
+			sent = {}
+			hear(Comm.encodeRequest("Q"), "WHISPER", "Zed-Realm")
+			local hashes = kinds("H", "WHISPER")
+			assert.equal(1, #hashes)
+			assert.equal("Zed-Realm", hashes[1].target)
+			assert.equal(0, #kinds("B"))
+		end)
+
+		it("a matching H asks nobody", function()
+			start()
+			hear(bookOf({ stabby, gank }))
+			hear(hashOf({ gank, stabby }))
+			assert.equal(0, #kinds("A"))
+		end)
+
+		it("a different H whispers A once, and not again within 60 s", function()
+			start()
+			hear(bookOf({ stabby }))
+			hear(hashOf({ stabby, gank }))
+			local asks = kinds("A", "WHISPER")
+			assert.equal(1, #asks)
+			assert.equal("Bob-Realm", asks[1].target)
+			assert.equal("A\t1", asks[1].text)
+			clock = clock + 59
+			hear(hashOf({ stabby, gank }))
+			assert.equal(1, #kinds("A"))
+			clock = clock + 1
+			hear(hashOf({ stabby, gank }))
+			assert.equal(2, #kinds("A"))
+		end)
+
+		it("takes the whispered book it asked for, within 120 s", function()
+			local db = start()
+			hear(hashOf({ stabby }))
+			hear(bookOf({ stabby }), "WHISPER")
+			assert.is_truthy(db.blackBook.list["Bob:5"])
+			clock = clock + 60
+			hear(hashOf({ stabby, gank }))
+			clock = clock + 121
+			hear(bookOf({ stabby, gank }), "WHISPER")
+			assert.is_nil(db.blackBook.list["Bob:6"])
+			hear(bookOf({ stabby, gank }), "WHISPER", "Zed-Realm")
+			assert.is_nil(db.blackBook.list["Zed:6"])
+		end)
+
+		it("after a B that still differs, the same H asks nobody again", function()
+			start()
+			local ahead = { id = 7, target = "Rat", posted = T + 5000 }
+			hear(hashOf({ stabby, ahead }))
+			assert.equal(1, #kinds("A"))
+			hear(bookOf({ stabby, ahead }), "WHISPER")
+			for _ = 1, 3 do
+				clock = clock + 100
+				hear(hashOf({ stabby, ahead }))
+			end
+			assert.equal(1, #kinds("A"))
+		end)
+
+		it("a new H value after that asks again", function()
+			start()
+			local ahead = { id = 7, target = "Rat", posted = T + 5000 }
+			hear(hashOf({ stabby, ahead }))
+			hear(bookOf({ stabby, ahead }), "WHISPER")
+			clock = clock + 100
+			hear(hashOf({ stabby, gank, ahead }))
+			assert.equal(2, #kinds("A"))
+		end)
+
+		it("a broadcast book settles the H heard before it too", function()
+			start()
+			local ahead = { id = 7, target = "Rat", posted = T + 5000 }
+			hear(hashOf({ stabby, ahead }))
+			hear(bookOf({ stabby, ahead }))
+			clock = clock + 100
+			hear(hashOf({ stabby, ahead }))
+			assert.equal(1, #kinds("A"))
+		end)
+
+		it("H with count 0 removes nothing but a B answer with no rows removes the open bounty", function()
+			local db = start()
+			hear(bookOf({ stabby }))
+			hear(hashOf({}))
+			assert.is_truthy(db.blackBook.list["Bob:5"])
+			assert.equal(1, #kinds("A"))
+			hear("B\t1", "WHISPER")
+			assert.is_nil(db.blackBook.list["Bob:5"])
+		end)
+
+		it("asks nobody during a chat lock", function()
+			start()
+			chatLock = true
+			hear(hashOf({ stabby }))
+			assert.equal(0, #sent)
+			chatLock = false
+			hear(hashOf({ stabby }))
+			assert.equal(1, #kinds("A"))
+		end)
+
+		it("an A is answered with a whispered B, once per 30 s", function()
+			start()
+			local b = ns.BookNet.post("Stabby")
+			sent = {}
+			hear(Comm.encodeRequest("A"), "WHISPER", "Zed-Realm")
+			local books = kinds("B", "WHISPER")
+			assert.equal(1, #books)
+			assert.equal("Zed-Realm", books[1].target)
+			assert.equal(b.id, Comm.decodeBook(books[1].text)[1].id)
+			clock = clock + 29
+			hear(Comm.encodeRequest("A"), "WHISPER", "Zed-Realm")
+			assert.equal(1, #kinds("B"))
+			hear(Comm.encodeRequest("A"), "WHISPER", "Abe-Realm")
+			assert.equal(2, #kinds("B"))
+			clock = clock + 1
+			hear(Comm.encodeRequest("A"), "WHISPER", "Zed-Realm")
+			assert.equal(3, #kinds("B"))
+			hear(Comm.encodeRequest("A"), "GUILD", "Vex-Realm")
+			assert.equal(3, #kinds("B"))
+		end)
+
+		it("the poster takes the claim whispered back by someone it answered", function()
+			local db = start({ blackBook = { list = {
+				["Fel:5"] = { id = 5, target = "Stabby", poster = "Fel", posted = T - 5000 },
+			} } })
+			local gossipText = Comm.encodeClaim({
+				id = 5, poster = "Fel", target = "Stabby", posted = T - 5000, claimedBy = "Zed", claimedAt = T - 10,
+			})
+			hear(gossipText, "WHISPER", "Abe-Realm")
+			assert.is_nil(db.blackBook.list["Fel:5"].claimedBy)
+			hear(Comm.encodeRequest("A"), "WHISPER", "Abe-Realm")
+			clock = clock + 3
+			hear(gossipText, "WHISPER", "Abe-Realm")
+			assert.equal("Zed", db.blackBook.list["Fel:5"].claimedBy)
+		end)
+
+		it("an A is answered with an empty book too, and not during a chat lock", function()
+			start()
+			chatLock = true
+			hear(Comm.encodeRequest("A"), "WHISPER", "Zed-Realm")
+			assert.equal(0, #sent)
+			chatLock = false
+			hear(Comm.encodeRequest("A"), "WHISPER", "Zed-Realm")
+			assert.equal("B\t1", kinds("B", "WHISPER")[1].text)
 		end)
 	end)
 
@@ -1011,7 +1171,7 @@ describe("BookNet", function()
 			hear(Comm.encodeClaim({
 				id = 9, poster = "Bob", target = "Rat", posted = T - 5000, claimedBy = "Zed", claimedAt = T,
 			}), "GUILD", "Zed-Realm")
-			for _, msg in ipairs({ "start", "post", "book sent", "merge", "claim", "claim sent", "gossip", "claim heard",
+			for _, msg in ipairs({ "start", "post", "row sent", "merge", "claim", "claim sent", "gossip", "claim heard",
 				"bounty hook" }) do
 				assert.is_true(lines[msg], msg)
 			end

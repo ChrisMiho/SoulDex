@@ -454,4 +454,95 @@ describe("Comm", function()
 			end
 		end)
 	end)
+
+	describe("single rows and the fingerprint", function()
+		local T = 1800000000
+		local row = {
+			id = 5, target = "Stabby", posted = T, reason = "camper", class = "ROGUE", level = 38,
+			race = "Night Elf", guild = "Bad", auto = true, kills = 3, last = T - 60,
+		}
+
+		it("round-trips one row as U", function()
+			local wire = Comm.encodeRow(row)
+			assert.equal("U\t1\t" .. Comm.bookLine(row), wire)
+			local kind, got = Comm.decode(wire)
+			assert.equal("U", kind)
+			assert.same(row, got)
+			assert.same({ id = 6, target = "Gank", posted = T }, select(2, Comm.decode(Comm.encodeRow({
+				id = 6, target = "Gank", posted = T,
+			}))))
+		end)
+
+		it("encodes no U for a row it can't encode, and reads no damaged U", function()
+			assert.is_nil(Comm.encodeRow({ id = 0, target = "Gank", posted = T }))
+			assert.is_nil(Comm.encodeRow(nil))
+			local at = tostring(T - Comm.EPOCH)
+			for _, bad in ipairs({
+				"U",
+				"U\t1",
+				"U\t2\t5\tStabby\t" .. at .. "\t\t\t0\t\t0\t\t\t0\t0\t0",
+				"U\t1\t5\tStabby\t" .. at .. "\t\t\t0",
+				"U\t1\t5\tStabby\t" .. at .. "\t\t\t0\t\t0\t\t\t0\t0\t0\textra",
+				"U\t1\tx\tStabby\t" .. at .. "\t\t\t0\t\t0\t\t\t0\t0\t0",
+				"U\t1\t5\tStabby\t" .. at .. "\t\t\t0\t\t0\t\t\t2\t0\t0",
+				"U\t1\t5\tStabby\t" .. at .. "\t\t\t0\t\t0\t\t\t0\t0\t0\nmore",
+			}) do
+				assert.is_nil(Comm.decode(bad), bad)
+			end
+		end)
+
+		it("round-trips a gone id as X", function()
+			assert.equal("X\t1\t5", Comm.encodeGone(5))
+			assert.same({ "X", 5 }, { Comm.decode("X\t1\t5") })
+			assert.is_nil(Comm.encodeGone(0))
+			assert.is_nil(Comm.encodeGone(2.5))
+			for _, bad in ipairs({ "X", "X\t1", "X\t1\t0", "X\t1\tx", "X\t1\t5\t6", "X\t2\t5" }) do
+				assert.is_nil(Comm.decode(bad), bad)
+			end
+		end)
+
+		it("round-trips a fingerprint as H, a count of 0 too", function()
+			assert.equal("H\t1\t3\t12345", Comm.encodeHash(3, 12345))
+			assert.same({ "H", { count = 3, sum = 12345 } }, { Comm.decode(Comm.encodeHash(3, 12345)) })
+			assert.same({ "H", { count = 0, sum = 0 } }, { Comm.decode(Comm.encodeHash(0, 0)) })
+			for _, bad in ipairs({ "H", "H\t1\t3", "H\t1\t3\tx", "H\t1\t-3\t5", "H\t1\t3\t5\t6", "H\t2\t3\t5" }) do
+				assert.is_nil(Comm.decode(bad), bad)
+			end
+		end)
+
+		it("round-trips the ask as A", function()
+			assert.equal("A\t1", Comm.encodeRequest("A"))
+			local kind, payload = Comm.decode("A\t1")
+			assert.equal("A", kind)
+			assert.is_true(payload)
+			assert.is_nil(Comm.decode("A\t2"))
+			assert.is_nil(Comm.decode("A\t1\tx"))
+		end)
+
+		it("fingerprints the same rows the same in any order", function()
+			local a = { id = 5, target = "Stabby", posted = T }
+			local b = { id = 6, target = "Gank", posted = T + 1, reason = "camper" }
+			local count, sum = Comm.bookHash({ a, b })
+			assert.equal(2, count)
+			assert.is_true(sum > 0 and sum < 999999937)
+			assert.same({ count, sum }, { Comm.bookHash({ b, a }) })
+			assert.same({ 0, 0 }, { Comm.bookHash({}) })
+		end)
+
+		it("a different reason gives a different fingerprint", function()
+			local _, one = Comm.bookHash({ { id = 5, target = "Stabby", posted = T, reason = "camper" } })
+			local _, two = Comm.bookHash({ { id = 5, target = "Stabby", posted = T, reason = "campers" } })
+			assert.are_not.equal(one, two)
+		end)
+
+		it("leaves claimed and unencodable rows out of the fingerprint", function()
+			local open = { id = 5, target = "Stabby", posted = T }
+			local alone = { Comm.bookHash({ open }) }
+			assert.same(alone, { Comm.bookHash({
+				open,
+				{ id = 6, target = "Gank", posted = T, claimedBy = "Fel", claimedAt = T + 5 },
+				{ id = 0, target = "Gank", posted = T },
+			}) })
+		end)
+	end)
 end)

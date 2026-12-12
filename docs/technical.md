@@ -76,7 +76,7 @@ this page in the same change when the "why" changes.
 | `UIDetail` | The trophy card |
 | `Options` | The options panel and the game Settings page |
 | `Net` | Friends: AceComm, summaries, dex transfer, the Friends tab |
-| `BookNet` | The Black Book's game side: sending and receiving books and claims through `Net`, the claim hook, chat lines, posting the target |
+| `BookNet` | The Black Book's game side: sending and receiving rows, withdrawals, fingerprints, books and claims through `Net`, the claim hook, chat lines, posting the target |
 | `EnemyLists` | Black Book suggestion sources read from other addons' saved tables (Spy, Naughty or Nice, Kill on Sight); its table walkers are pure and tested |
 | `MinimapButton` | The LibDBIcon button |
 | `Init` | `ns.Print`, the version, the slash command, key binding and addon-list globals, start-up order |
@@ -103,7 +103,8 @@ Several game files also expose pure helpers for tests (e.g. `Capture.npcID`,
   popup: see "The bounty popup" under Popup effects.
 - `Net.hooks` (`announce(why)`, `unlocked()`, `tick()`, `answered(name, target)`) and
   `Net.handle(kind, fn)` let another game file ride on Friends' sending rules without
-  editing `Net`: `BookNet` is the only user. Each hook runs under `pcall`.
+  editing `Net`, and `Net.expect(name, seconds)` lets it take a whispered `B` from someone
+  it asked: `BookNet` is the only user. Each hook runs under `pcall`.
 - `BlackBook.addSource(fn)`: adds a suggestion source. `fn(ctx)` (`ctx.db` is
   `SoulDexDB`) returns rows `{ name, class?, reason, when?, source, weight? }`;
   `BlackBook.merge(rows, book, me)` cleans the names, drops yourself and names with an
@@ -593,7 +594,11 @@ before anything acts on them.
 | `R` | ask for the dex | whisper |
 | `W` | the dex is coming, with its size in bytes | whisper |
 | `D` | the dex: `M` mob, `P` player, `X` raid lines; each soul's full worth as points, no dates, coordinates or guilds | whisper |
-| `B` | one poster's whole Black Book (see Black Book) | guild and group; whispered after a `Q` answer |
+| `B` | one poster's whole Black Book (see Black Book) | whispered to a warlock who sent `A`; guild and group only when the book is dirty |
+| `U` | one open bounty of the sender's own book | guild and group, at once on a post or reason change |
+| `X` | the id of one withdrawn bounty of the sender's own book | guild and group, at once |
+| `H` | the fingerprint of the sender's open bounties: count and checksum | guild and group after every `S`; whispered with every `Q` answer |
+| `A` | "send me your book" | whisper |
 | `C` | one claimed bounty (see Black Book) | guild and group, and whispered to added friends who are online |
 
 `V` is never inside `S`: older copies read a summary only in its exact format and would
@@ -655,8 +660,13 @@ Every `send` and `sent` log line carries `locked`; a held broadcast logs
   the guild roster (`GetGuildRosterInfo`'s 11th value) or group says is another class;
   an unreadable class is kept.
 - Accepted: guild and group channels, and whispers from added friends or from someone
-  whose dex was asked for. `B` and `C` follow the rule for `S`. A `D` is accepted only from the person currently asked.
-  Anyone may whisper `R` and get a dex (accepted by the user).
+  whose dex was asked for. `B`, `C`, `U`, `X` and `H` follow the rule for `S`; a whispered
+  `B` or `C` is also taken from anyone this copy whispered an `A` to, or answered an `A`
+  from, in the last 120 s (`Net.expect(name, seconds)` opens that window, `Net.accepts`'
+  fifth argument `asked` reads it). The `C` half is for gossip: a poster who was offline
+  for a claim learns of it from the people its whispered book reached, who answer by
+  whisper and need not be on its Friends list. A `D` is accepted only from the person currently asked. Anyone may whisper
+  `R` and get a dex (accepted by the user), and `Q` and `A` like `R`.
 - Saved copies: every dex received is kept with the time it arrived and the sender's
   summary then; it is "up to date" while their latest summary has the same numbers.
 - People never added and unheard for 30 days are dropped at login. Clean up removes
@@ -682,8 +692,8 @@ Every `send` and `sent` log line carries `locked`; a held broadcast logs
 - `BlackBook.post` refuses a bad name, yourself, a second open bounty of yours on the
   name and a 16th open bounty. `withdraw` removes your own open bounty. `setReason(book, me, key, reason)` replaces
   (or, when blank, removes) the reason of your own open bounty and returns nil when
-  nothing changed; `BookNet.setReason` prints the line and calls `changed()`, so the
-  whole book goes out and receivers' `mergeBook` takes the new reason. `claim(book,
+  nothing changed; `BookNet.setReason` prints the line and sends the row as a `U`, so
+  receivers' `mergeRow` takes the new reason. `claim(book,
   name, claimer, now)` marks every open bounty on that name whose `posted` is earlier
   than `now`.
 - `mergeBook(book, poster, rows, now)` applies a poster's whole book: an open bounty of
@@ -692,6 +702,12 @@ Every `send` and `sent` log line carries `locked`; a held broadcast logs
   ends, so one book can never push more than a full trophy list); a claim in the book is
   applied; a bounty known here as claimed stays claimed whatever the book says (reported
   as `stale`, which starts gossip); their trophies the book no longer lists stay.
+- `mergeRow(book, poster, row, now)` applies one `U`: `"added"` (new here, or replacing
+  a row that disagrees on `target` or `posted`), `"updated"` (reason or details
+  changed), `"same"`, `"stale"` (held here as claimed; it stays claimed and starts
+  gossip) or nil (a damaged row, a claimed row, one ahead of the clock, or a 16th open
+  row of that poster). `removeRow(book, poster, id)` applies one `X` to an open row
+  only. `openRows(book, poster)` lists a poster's open rows, for the fingerprint.
 - The poster is the authority on their own bounty: when a row of their book disagrees
   with the row held here on `target` or `posted` (a row first learned from someone
   else's `C`), the book's row replaces it, claimed or open. Otherwise such a row would
@@ -728,8 +744,22 @@ number field, or an auto flag other than `0` or `1` as an unreadable book; empty
 `0` become absent fields. The details are checked again by `BlackBook` when a book is merged.
 
 It lists the poster's open bounties and their bounties claimed in the last 14 days. An
-empty book is the header alone, and means "I have none": that is how a withdrawal of the
-last bounty travels.
+empty book is the header alone, and means "I have none".
+
+`U` is `U<tab>1<tab>` and one book line (13 fields, all of them) on the same line:
+one open bounty of the sender's own. `X` is `X<tab>1<tab><id>`: the sender withdrew that
+bounty. `A` is `A<tab>1`. `H` is `H<tab>1<tab><count><tab><sum>`.
+
+**The fingerprint** (`Comm.bookHash(rows) -> count, sum`) is computed the same way by the
+poster over their own open rows and by a receiver over the poster's open rows it holds
+(`BlackBook.openRows`): every row with no `claimedBy` whose `Comm.bookLine` is not nil
+counts; for each such line `s` is the sum over its bytes of `byte(i) * ((i % 251) + 1)`
+mod 999,999,937, and `sum` is the total of those mod 999,999,937, so row order does not
+matter. Because it hashes the wire line, it covers exactly what travels (id, target,
+posted, reason, details, `auto`, `kills`, `last`) and a value the wire caps (kills) or
+drops (a fractional time) gives the same line on both ends. Claimed rows are left out:
+claims travel by `C` and gossip. A count of 0 is sent too: that is how the withdrawal of a
+last bounty reaches someone who was offline.
 
 `C` is one line:
 
@@ -758,30 +788,46 @@ for whispers.
 
 | What | When |
 |------|------|
-| Book to guild and group | at once on a post or withdrawal, at most every 30 s (a throttled one waits); with the summary at login; 0 to 10 s after a newcomer's summary (`BookNet.newcomerDelay`, by your own name, so a guild's answers spread out), and only when the book has rows; with a group change at most every 300 s; otherwise every 900 s |
-| Book by whisper | after a `Q` answer: the first time that asker asks this session, even when the book is empty; after that when the book changed since they last got it or 900 s passed |
+| `U` to guild and group | at once on a post or a reason change |
+| `X` to guild and group | at once on a withdrawal |
+| `H` to guild and group | after every summary broadcast (`Net.hooks.announce`, whatever its reason: login, newcomer, heartbeat, group, claim, retry) |
+| `H` by whisper | with every `Q` answer (`Net.hooks.answered`) |
+| `A` by whisper | to a poster whose `H` differs from the rows held here, unless that `H` is settled (below); at most once per poster per 60 s, not during a chat lock |
+| Book by whisper | to a warlock who sent `A`, at most once per asker per 30 s, not during a chat lock (the asker asks again at the next `H`) |
+| Book to guild and group | only when the book is dirty: on the unlock events and the one-minute tick, at most once per 300 s |
 | Claim | at once to guild and group, and by whisper to each added friend heard in the last 10 minutes |
-| Gossip | a `C` on the channel a stale book came in on, 1 to 5 s later (by the sender's name, so answers spread out), at most once per bounty per 300 s counted from this client's own gossip, and not within 6 s of a `C` for that bounty sent or heard here |
+| Gossip | a `C` on the channel a stale book or `U` came in on, 1 to 5 s later (by the sender's name, so answers spread out), at most once per bounty per 300 s counted from this client's own gossip, and not within 6 s of a `C` for that bounty sent or heard here |
 
-- `Capture.chatLocked` is checked before every send. A book held or refused stays
-  `dirty` and goes out on the unlock events and the tick; a claim held or refused is
-  kept (up to 50) and sent the same way. Owed claims live in memory: after a reload a
-  claim of someone else's bounty reaches the poster through gossip instead.
-- **Gossip** is how an offline poster learns of a claim: their next book lists the
+- `Capture.chatLocked` is checked before every send. A `U` or `X` held by the lock or
+  refused by the game marks the book **dirty**; a dirty book goes out once as a whole `B`
+  when sending is possible, which stops every guildmate asking by whisper at once. A claim
+  held or refused is kept (up to 50) and sent the same way. Owed claims live in memory:
+  after a reload a claim of someone else's bounty reaches the poster through gossip
+  instead.
+- A claim never re-sends the book, whether you claimed your own bounty or heard a friend
+  claim it: the `C` carries it, and both ends leave claimed rows out of the fingerprint.
+- **Catching up.** A friend who was offline, or missed a `U` or `X`, hears the poster's
+  next `H`, finds a different fingerprint, whispers `A` and is answered with the whole
+  book, which `mergeBook` applies as before (withdrawals included). A fresh `U` prints the
+  "wants the soul" line only when it is new here, not `auto`, and posted in the last 10
+  minutes.
+- **No endless asking.** The two ends can hold different rows for good (a row the
+  receiver refuses as ahead of its clock or over the limit; a claim the poster refuses).
+  After any `B` from a poster, whispered or broadcast, the receiver remembers the last `H`
+  heard from them (`state.settled[name]`, nothing when no `H` was heard yet); while that
+  poster keeps sending the same `H` it does not ask again, whatever its own rows give. A
+  new `H` value asks again.
+- **Gossip** is how an offline poster learns of a claim: their next book or `U` lists the
   bounty as open, and everyone who knows better answers with the claim. Only gossip
   this client sent itself starts the 300 s wait. A claim it sent or merely heard holds
   gossip back for 6 s (just over the 5 s spread, enough to let one answer stand for
   all): a poster who logs in a minute after the claim still gets an answer.
-- The first whispered book of a session goes out even when empty, because the asker may
-  still hold a bounty that was withdrawn before a relog, and an empty book is the only
-  thing that removes it. An empty book is not sent to a newcomer on the guild channel:
-  with every client answering every login that is most of the guild's Black Book
-  traffic, and the 900 s heartbeat carries the same news.
 
 ### Trust
 
-These are friends, so the rule is simple. A `B` is the sender's own book: the poster is
-the sender, never a field. A `C` is taken from any accepted sender, whether they name
+These are friends, so the rule is simple. A `B`, `U`, `X` or `H` is about the sender's own
+book: the poster is the sender, never a field, so nobody can add, change or withdraw
+another poster's bounty. A `C` is taken from any accepted sender, whether they name
 themselves as the claimer (a claim) or someone else (gossip), when the bounty is known
 here, or its poster is the sender or someone in `db.friends`. A claim on a bounty of
 your own that you don't hold (withdrawn, or lost with the saved data) is ignored. So is
@@ -802,10 +848,12 @@ news (see Hooks). Several claims that are news in one book print one line togeth
 (a book comes only from its poster and your own messages are dropped, so these are
 always `"witness"`). `Capture` turns the hook into the bounty popup and its sound (see
 "The bounty popup" under Popup effects). Log category `book`: `start`, `post`,
-`post target`, `withdraw`, `reason`, `book sent`, `book held`, `book refused`, `book
-whispered`, `merge` (with what changed), `claim`, `claim sent`, `claim owed`, `claim
+`post target`, `withdraw`, `reason`, `row sent` / `row held` / `row refused` (with
+`what` post, reason or withdraw), `book sent` (a dirty book), `book refused`, `hash sent`,
+`hash whispered`, `hash heard` (with a `result`: same, settled, asked lately, locked or
+ask), `ask heard`, `book whispered`, `row heard`, `gone heard`, `merge` (with what changed), `claim`, `claim sent`, `claim owed`, `claim
 heard` (with `via` claim or gossip and a `result`), `gossip`, `bounty hook`, `tidy`. `Net` logs the `send`, `sent` and `recv`
-lines for `B` and `C` like every other kind.
+lines for `B`, `C`, `U`, `X`, `H` and `A` like every other kind.
 
 ### Enemy lists (`EnemyLists`)
 

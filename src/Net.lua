@@ -45,15 +45,17 @@ function Net.allowed(last, now, gap)
 	return Net.wait(last, now, gap) <= 0
 end
 
-function Net.accepts(kind, distribution, added, requested)
-	if kind == "S" or kind == "B" or kind == "C" then
+local LIKE_SUMMARY = { S = true, B = true, C = true, H = true, U = true, X = true, V = true }
+
+function Net.accepts(kind, distribution, added, requested, asked)
+	if (kind == "B" or kind == "C") and distribution == "WHISPER" and asked == true then
+		return true
+	elseif LIKE_SUMMARY[kind] then
 		return GROUP_CHANNELS[distribution] == true or (distribution == "WHISPER" and added == true)
-	elseif kind == "Q" or kind == "R" then
+	elseif kind == "Q" or kind == "R" or kind == "A" then
 		return distribution == "WHISPER"
 	elseif kind == "D" or kind == "W" then
 		return distribution == "WHISPER" and requested == true
-	elseif kind == "V" then
-		return GROUP_CHANNELS[distribution] == true or (distribution == "WHISPER" and added == true)
 	end
 	return false
 end
@@ -306,6 +308,7 @@ local state = {
 	versionTold = false,
 	selected = nil,
 	classes = {},
+	expected = {},
 }
 
 local function log(msg, fields)
@@ -452,6 +455,17 @@ function Net.myName()
 	return myName()
 end
 
+function Net.expect(name, seconds)
+	if type(name) == "string" and type(seconds) == "number" then
+		state.expected[name] = GetTime() + seconds
+	end
+end
+
+local function expecting(name)
+	local deadline = state.expected[name]
+	return deadline ~= nil and GetTime() <= deadline
+end
+
 function Net.sendTo(msg, distribution, target, callback)
 	if distribution == "WHISPER" then
 		whisper(msg, target, nil, callback)
@@ -565,6 +579,7 @@ local function tick()
 	Net.forgetOlder(state.summaryReplies, now, SUMMARY_REPLY_GAP)
 	Net.forgetOlder(state.dexReplies, now, DEX_REPLY_GAP)
 	Net.forgetOlder(state.whispered, now, NOT_FOUND_WINDOW)
+	Net.forgetOlder(state.expected, now, 0)
 	askForSummaries()
 	payOwed()
 	if state.enabled and Net.announceDue(state.lastBroadcast, GetTime(), state.refused) then
@@ -763,8 +778,9 @@ function Net.OnCommReceived(_, prefix, message, distribution, sender)
 	local req = requestTo(name)
 	local requested = req ~= nil and GetTime() <= req.deadline
 	local added = entry ~= nil and entry.added == true
-	if not handlers[kind] or not Net.accepts(kind, distribution, added, requested) then
-		heard.added, heard.requested = added, requested
+	local asked = expecting(name)
+	if not handlers[kind] or not Net.accepts(kind, distribution, added, requested, asked) then
+		heard.added, heard.requested, heard.asked = added, requested, asked
 		return heardResult("not accepted")
 	end
 	local decoded, payload = Comm.decode(message)

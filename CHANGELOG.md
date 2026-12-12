@@ -7,6 +7,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 - You can change the reason of your own open bounty with the new Reason button.
 - Bounties carry the target's class, level, race and guild, and how many times they killed the poster, so friends see the class colour and details without having met the player.
+- A new bounty, a changed reason or a withdrawal reaches your guild and group the moment you make it, and a friend who was offline catches up soon after they log in, with much less addon traffic than before.
 
 ## [1.11.1] - 2026-12-11
 

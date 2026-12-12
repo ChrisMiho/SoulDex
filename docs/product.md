@@ -474,11 +474,12 @@ never under a friend's name or behind a card.
     "N of <Poster>'s bounties were claimed."
   - The switch **Black Book messages in chat** (on by default) silences the lines about
     what friends posted and claimed. Your own post, withdrawal and claim always print.
-- **Who sees what.** Only warlocks send and are listed. Your bounties go to your guild
-  and group, and to anyone who has added you, as you post them and from time to time; a
-  claim goes out at once. A friend who was offline catches up when they are next
-  online. During a boss fight (chat locked) nothing is sent; it goes out when the fight
-  ends. Open bounties of someone who is no longer on your Friends list are dropped
+- **Who sees what.** Only warlocks send and are listed. Your guild and group see a
+  bounty, a new reason or a withdrawal the moment you make it; a claim goes out at once
+  too. A friend who was offline, or who added you from outside your guild and group,
+  catches up within about a minute of being online together: their copy notices it is
+  behind and asks yours for the whole book once. During a boss fight (chat locked)
+  nothing is sent; your changes go out together when the fight ends. Open bounties of someone who is no longer on your Friends list are dropped
   within a minute; trophies stay.
 - Friends on an older SoulDex see nothing of the Black Book and are not disturbed by it.
 
