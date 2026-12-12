@@ -314,7 +314,34 @@ it("the second and third rows still count as wanted after the first is applied",
 - [ ] **Step 4:** `luacheck .` and `busted`. Docs: product "After a claim" and "Popups and sounds"; look-and-feel popup wording; in-game check; changelog.
 - [ ] **Step 5:** Commit `feat: everyone sees the popup when a Most Wanted soul is claimed`.
 
-### Task 10: Fold the design into the docs
+### Task 10: Popup defaults move away from Plain
+
+Asked for by the user on 2026-12-11; independent of the Black Book.
+
+**Files:**
+- Modify: `src/Settings.lua`, and the file that calls `Settings.normalise` on load (find it; `src/Init.lua` or `src/Options.lua`)
+- Test: `spec/Settings_spec.lua`
+
+**Interfaces:**
+- Changes: `Settings.DEFAULTS.arrival` is the Capture arrival's key (read the arrival list for its exact key) and `Settings.DEFAULTS.motes = true`.
+- Produces: `Settings.movePlain(t) -> changed`: once per character, for saved settings that exist. When `t.lookMoved` is not true: if `t.arrival` is the Plain key, set `arrival` to Capture and `motes = true`; any other arrival and its `motes` value are left alone; then set `t.lookMoved = true`. Returns true when it changed arrival. Run before `normalise` at load, and `normalise` must keep `lookMoved`.
+- After the move the player's own later choice of Plain, or of motes off, stays: the flag stops a second move.
+
+- [ ] **Step 1: Failing tests**
+
+```lua
+it("new settings default to Capture with motes", ...)
+it("moves a saved Plain to Capture and turns motes on, once", ...)   -- second call changes nothing after the player picks Plain again
+it("leaves another arrival and its motes choice alone", ...)          -- e.g. Vortex with motes off stays so
+it("keeps Plain with motes already on as Capture with motes on", ...)
+```
+
+- [ ] **Step 2:** Run, expect fail.
+- [ ] **Step 3:** Implement.
+- [ ] **Step 4:** `luacheck .` and `busted`. Docs: product "Popups and sounds" and the Look tab (defaults; Drifting motes "on by default"); technical saved data (`settings.lookMoved`); in-game checks (a character on Plain sees Capture and motes after updating; one on another arrival is unchanged; picking Plain again sticks after a reload); changelog line.
+- [ ] **Step 5:** Commit `feat: the new-soul popup arrives with Capture and drifting motes by default`.
+
+### Task 11: Fold the design into the docs
 
 **Files:**
 - Modify: `docs/backlog.md`, `docs/technical.md`, `docs/product.md`
