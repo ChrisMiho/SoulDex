@@ -145,9 +145,10 @@ These were the user's own calls. Change them only when the user asks:
 - **Who killed you:** when you die, SoulDex reads the game's own death recap. If its
   killing blow came from an enemy player SoulDex has read this session, that player
   killed you. For a claimed player the death is counted on their entry ("Killed you").
-  Anyone else is remembered by name (the 50 most recent, for 30 days) only so the Black
-  Book can suggest them; when their soul is claimed the count moves onto the new entry.
-  Nobody enters the dex from a death alone. A killer SoulDex had not read yet is still
+  Anyone else is remembered by name (the 50 most recent, for 30 days) for the Black
+  Book; when their soul is claimed the count moves onto the new entry. A killer named
+  for a death in the open world also goes into your Black Book by itself (see "Black
+  Book"). Nobody enters the dex from a death alone. A killer SoulDex had not read yet is still
   counted if it reads them within ten minutes of the death (you target or hover them, or
   their nameplate shows). A death to a creature, a fall, or anything the recap does not
   pin on a player names nobody, as does any doubt: a recap that could belong to an
@@ -401,6 +402,27 @@ never under a friend's name or behind a card.
     closing the window takes the question back.
   - The **Reason...** box under the name box adds a reason to whichever of the three you
     use. A suggestion posted with the box empty takes its own reason ("killed you ×3").
+- **Players who kill you go in by themselves.** When "Who killed you" names the player
+  who killed you, and you died in the open world (not in a dungeon, raid, battleground
+  or arena), your Black Book is updated:
+  - if you already have an open bounty on that player, posted by you or added by itself,
+    its kill count goes up by one;
+  - otherwise the player is added as an automatic bounty with a kill count of 1, and chat
+    says "Black Book: <name> killed you. Added." Friends see it like any of your
+    bounties, with no chat line.
+
+  A killer named only later (when SoulDex first reads their nameplate, mouse-over or
+  target after your death) counts by where you died: a battleground death named after
+  you leave adds nobody. An automatic bounty has no reason of its own: it reads "killed
+  you ×N" ("killed <poster> ×N" on a friend's). You can give it a reason with **Reason**,
+  or withdraw it; it comes back if that player kills you again. The first time you load
+  this version, players SoulDex already remembers as your killers (deaths the death
+  recap named, not fights you lost) are added once as automatic bounties, most kills
+  first, and your own open bounties get their kill counts; this prints nothing. The
+  switch **Add players who kill me to the Black Book** (on by default) turns it off:
+  deaths then only make suggestions.
+- **Most Wanted.** A player is Most Wanted when open bounties from two or more warlocks
+  each count at least one kill by that player.
 - **Suggestions** come first from SoulDex itself: players who killed you (see "Who
   killed you") or beat you in a fight SoulDex keeps, each with "killed you ×N", newest
   first. After them come names from other addons' enemy lists, when those addons are
@@ -417,9 +439,13 @@ never under a friend's name or behind a card.
   A name with an open bounty, by anyone, is not suggested, nor are you. At most 50 are
   listed; the list scrolls. A reason too long for its row ends in "…"; the bounty gets
   the whole reason.
-- **Limits.** At most 15 open bounties of your own, shown as "N / 15" on the OPEN header;
-  a 16th says "Your Black Book is full: 15 open bounties. Withdraw one first.". One open
-  bounty of yours per name ("You already have a bounty on <name>."); not yourself ("You
+- **Limits.** At most 15 open bounties you posted yourself, shown as "N / 15" on the
+  OPEN header; a 16th says "Your Black Book is full: 15 open bounties. Withdraw one
+  first.". Automatic bounties have their own limit of 180. When it is full, a new killer
+  takes the place of the automatic bounty with the fewest kills (the oldest last kill
+  among ties); a Most Wanted player's bounty is never the one dropped. If every
+  automatic bounty is Most Wanted, the new killer is not added and stays a suggestion.
+  One open bounty of yours per name ("You already have a bounty on <name>."); not yourself ("You
   can't put a bounty on yourself."); a name with digits or symbols is refused ("That
   isn't a character name."). Two warlocks may each have a bounty on the same name.
 - **Withdrawing.** Only the poster can: select your own open bounty and press
@@ -454,17 +480,21 @@ never under a friend's name or behind a card.
   hunters.
 - **Right side, a bounty selected:** in place of the hunters: the name and "open" or "claimed"; "Lv 38 Orc
   Rogue" and "<Guild>" from what the poster saw when posting (your own dex fills what the
-  bounty lacks); "Posted by <name> · <date>" ("you" for your own); the reason; "Killed
-  <poster>" ("Killed you" on your own) with "×2" when the poster's dex or death recap
-  holds deaths at that player's hands; for a trophy "Claimed by <name> · <date>"; "In your
+  bounty lacks); "Posted by <name> · <date>" ("you" for your own); the reason, then
+  "Killed <poster>" ("Killed you" on your own) with "×2" when the bounty counts deaths at
+  that player's hands; a bounty with kills and no reason shows "killed <poster> ×2"
+  ("killed you ×2") in the reason's place instead; for a trophy "Claimed by <name> · <date>"; "In your
   dex ×3", or "not yet". Under it **Withdraw** and **Reason** (your own open bounty only), then the
   SUGGESTIONS list ("Nobody has killed you lately. As if mortals could." when empty).
 - **Chat lines** (your own chat frame, one per event):
   - "Bounty posted: the soul of <name>." and "Bounty withdrawn: <name> walks free." and
-    "Bounty reason changed: <name>." for your own.
+    "Bounty reason changed: <name>." for your own, and "Black Book: <name> killed you.
+    Added." when a killer is added by itself (a kill counted on a bounty already open
+    prints nothing).
   - "<Poster> wants the soul of <name>. It's in the Black Book." when a friend posts a
     bounty you had not seen that is under 10 minutes old (several at once: "<Poster>
-    added N names to the Black Book."). Older bounties arriving at login print nothing.
+    added N names to the Black Book."). Older bounties arriving at login print nothing,
+    nor do a friend's automatic bounties.
   - "Bounty claimed: you took the soul of <name>, wanted by <poster>." when you claim
     one ("wanted by A and B", "wanted by N warlocks", or "your own bounty").
   - "Bounty claimed: <claimer> took the soul of <name>." when a friend does, and
@@ -473,7 +503,8 @@ never under a friend's name or behind a card.
     10 minutes old. Several such claims arriving in one friend's book print one line:
     "N of <Poster>'s bounties were claimed."
   - The switch **Black Book messages in chat** (on by default) silences the lines about
-    what friends posted and claimed. Your own post, withdrawal and claim always print.
+    what friends posted and claimed. Your own post, withdrawal, claim and automatic
+    bounty always print.
 - **Who sees what.** Only warlocks send and are listed. Your guild and group see a
   bounty, a new reason or a withdrawal the moment you make it; a claim goes out at once
   too. A friend who was offline catches up soon after you are both online: their copy
@@ -712,7 +743,8 @@ The Settings page has no tabs: it shows one column under two headings, GAME and 
 
 - **Game** tab, top to bottom: the switches New-soul popup, New-soul sound, Guild
   announcements, Login message in chat, "Soul collected" on tooltips (it also covers
-  the tooltip's Black Book line), Black Book messages in chat, Minimap button,
+  the tooltip's Black Book line), Black Book messages in chat, Add players who kill me
+  to the Black Book, Minimap button,
   "I don't use mouseover macros" (off by default; its (i) explains it and warns, in
   orange, to leave it off with mouseover or focus macros) and Diagnostic log, then
   **Reset window**.

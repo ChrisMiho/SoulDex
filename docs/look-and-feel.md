@@ -120,7 +120,10 @@ row once the Me tab carries a browsed friend's name. It uses the Friends tab's s
   bounty selected it is that bounty: the name
   large in class colour (white when unknown) with "open" in `ACCENT` or "claimed" in
   `DIM`; a rule; "Lv 38 Orc Rogue" with "<Guild>" muted on the right; "Posted by" with
-  "<name> · <date>"; the reason in `FLAVOUR`, wrapped; "Claimed by" with "<name> ·
+  "<name> · <date>"; the reason in `FLAVOUR`, wrapped, followed by "Killed <poster>"
+  ("Killed you") with "×2" when the bounty counts kills; a bounty with kills and no
+  reason shows "killed <poster> ×2" ("killed you ×2") in `FLAVOUR` in the reason's place
+  instead; "Claimed by" with "<name> ·
   <date>" in `ACCENT`; "In your dex" with "×3" in `GOOD` or "not yet" in `DIM`. Then
   **Withdraw** (64 px) and **Reason** (48 px, 3 px to its right) on your own open bounty, then the list "SUGGESTIONS" (16 px
   rows, scrolls, at most 50): the name in class colour with the reason muted on the
@@ -134,7 +137,8 @@ row once the Me tab carries a browsed friend's name. It uses the Friends tab's s
   own killers, then Spy's killers, then the lists; newest first within each.
 - **Words:** bounties are **posted**, **withdrawn** and **claimed**; a claimed bounty is
   a trophy. Chat lines, exactly: "Bounty posted: the soul of <name>.", "Bounty
-  withdrawn: <name> walks free.", "Bounty reason changed: <name>.", "<Poster> wants the soul of <name>. It's in the Black
+  withdrawn: <name> walks free.", "Bounty reason changed: <name>.", "Black Book: <name>
+  killed you. Added.", "<Poster> wants the soul of <name>. It's in the Black
   Book.", "<Poster> added N names to the Black Book.", "Bounty claimed: you took the soul
   of <name>, wanted by <poster>." (or "wanted by A and B.", "wanted by N warlocks.",
   "your own bounty."), "Bounty claimed: <claimer> took the soul of <name>.", "Bounty
@@ -298,7 +302,8 @@ them. Everything fits without scrolling.
 - A small panel, 200 px wide. Two tabs sit under the title, drawn like the window's
   tabs: the chosen one has white text and an accent underline. It opens on **Game**. The
   panel is as tall as the taller tab, so its edges stay put when the tab changes.
-- **Game:** the nine switches, then Reset window. **Look:** Theme, a POPUP group
+- **Game:** the ten switches, then Reset window. A switch label too long for the panel
+  wraps onto a second line inside its row. **Look:** Theme, a POPUP group
   (Arrival and Drifting motes), SIZE, then Test popup and Test bounty side by side, each
   half the row. Group headings (POPUP, SIZE) are small
   caps with a rule above.

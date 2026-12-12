@@ -869,5 +869,210 @@ describe("BlackBook", function()
 			assert.is_truthy(book.list[B.key("Abe", 5)])
 			assert.is_truthy(book.list[B.key("Bob", 7)])
 		end)
+
+		it("counts hand-posted and automatic rows apart when merging one", function()
+			for i = 1, B.MAX_OPEN do
+				assert.equal("added", B.mergeRow(book, "Bob", row(i, "Target", T), T))
+			end
+			assert.equal("added", B.mergeRow(book, "Bob", row(100, "Auto", T, { auto = true, kills = 1 }), T))
+			assert.equal(B.MAX_OPEN, B.openCount(book, "Bob"))
+			assert.equal(1, B.autoCount(book, "Bob"))
+			for i = 2, B.MAX_AUTO do
+				B.mergeRow(book, "Bob", row(100 + i, "Auto", T, { auto = true, kills = 1 }), T)
+			end
+			assert.equal(B.MAX_AUTO, B.autoCount(book, "Bob"))
+			assert.is_nil(B.mergeRow(book, "Bob", row(999, "Late", T, { auto = true, kills = 1 }), T))
+			assert.equal("updated", B.mergeRow(book, "Bob", row(100, "Auto", T, { auto = true, kills = 2 }), T))
+		end)
+	end)
+
+	describe("automatic entries", function()
+		local function own(target)
+			for _, b in pairs(book.list) do
+				if b.poster == "Fel" and b.target == target and b.claimedBy == nil then
+					return b
+				end
+			end
+			return nil
+		end
+
+		local function fill(n, kills, last)
+			for i = 1, n do
+				local b = B.killed(book, "Fel", "Auto" .. string.char(96 + math.floor((i - 1) / 26) + 1)
+					.. string.char(96 + (i - 1) % 26 + 1), T + i, {})
+				b.kills, b.last = kills and kills(i) or 1, last and last(i) or T + i
+			end
+		end
+
+		it("a first kill adds an automatic row", function()
+			local b, how, dropped = B.killed(book, "Fel", "stabby-Realm", T, { class = "ROGUE", level = 40, kills = 7 })
+			assert.equal("added", how)
+			assert.is_nil(dropped)
+			assert.equal(b, book.list[B.key("Fel", b.id)])
+			assert.is_true(b.auto)
+			assert.equal(1, b.kills)
+			assert.equal(T, b.last)
+			assert.equal(T, b.posted)
+			assert.equal("Stabby", b.target)
+			assert.equal("ROGUE", b.class)
+			assert.equal(40, b.level)
+			assert.is_nil(b.reason)
+			assert.equal(0, B.openCount(book, "Fel"))
+			assert.equal(1, B.autoCount(book, "Fel"))
+		end)
+
+		it("a second kill bumps the same row", function()
+			local b = B.killed(book, "Fel", "Stabby", T, {})
+			local again, how = B.killed(book, "Fel", "Stabby", T + 50, {})
+			assert.equal("bumped", how)
+			assert.equal(b, again)
+			assert.equal(2, b.kills)
+			assert.equal(T + 50, b.last)
+			assert.equal(1, count(book.list))
+		end)
+
+		it("a kill bumps a hand-posted row instead of adding", function()
+			local b = B.post(book, "Fel", "Stabby", T, "camper", { kills = 2, last = T - 100 })
+			local again, how = B.killed(book, "Fel", "Stabby", T + 50, {})
+			assert.equal("bumped", how)
+			assert.equal(b, again)
+			assert.equal(3, b.kills)
+			assert.equal(T + 50, b.last)
+			assert.is_nil(b.auto)
+			assert.equal("camper", b.reason)
+			assert.equal(1, count(book.list))
+			assert.equal(1, B.openCount(book, "Fel"))
+			assert.equal(0, B.autoCount(book, "Fel"))
+		end)
+
+		it("a kill on someone else's row adds your own, and names nobody for a bad name or yourself", function()
+			B.mergeRow(book, "Bob", { id = 5, target = "Stabby", posted = T }, T)
+			local _, how = B.killed(book, "Fel", "Stabby", T, {})
+			assert.equal("added", how)
+			assert.same({ nil, "name" }, { B.killed(book, "Fel", "B0b", T, {}) })
+			assert.same({ nil, "name" }, { B.killed(book, "Fel", "fel", T, {}) })
+			assert.same({ nil, "name" }, { B.killed(book, "Fel", "Stabby", nil, {}) })
+		end)
+
+		it("hand-posted and automatic limits are separate", function()
+			for i = 1, B.MAX_OPEN do
+				assert.is_truthy(B.post(book, "Fel", "Hand" .. string.char(96 + i), T))
+			end
+			assert.same({ nil, "limit" }, { B.post(book, "Fel", "Another", T) })
+			local b, how = B.killed(book, "Fel", "Stabby", T, {})
+			assert.equal("added", how)
+			assert.is_true(b.auto)
+			assert.equal(B.MAX_OPEN, B.openCount(book, "Fel"))
+			assert.equal(1, B.autoCount(book, "Fel"))
+			assert.equal(180, B.MAX_AUTO)
+		end)
+
+		it("a full list drops the fewest kills, oldest first", function()
+			fill(B.MAX_AUTO, function(i)
+				return i <= 3 and 1 or 2
+			end, function(i)
+				return ({ T + 30, T + 10, T + 20 })[i] or T
+			end)
+			assert.equal(B.MAX_AUTO, B.autoCount(book, "Fel"))
+			local b, how, dropped = B.killed(book, "Fel", "Stabby", T + 500, {})
+			assert.equal("added", how)
+			assert.equal("Autoab", dropped.target)
+			assert.is_nil(own("Autoab"))
+			assert.equal(b, own("Stabby"))
+			assert.equal(B.MAX_AUTO, B.autoCount(book, "Fel"))
+		end)
+
+		it("a Most Wanted row is never dropped", function()
+			fill(B.MAX_AUTO, function(i)
+				return i == 1 and 1 or 5
+			end)
+			B.mergeRow(book, "Bob", { id = 5, target = "Autoaa", posted = T, kills = 1 }, T)
+			assert.is_true(B.isWanted(book, "Autoaa"))
+			local _, how, dropped = B.killed(book, "Fel", "Stabby", T + 500, {})
+			assert.equal("added", how)
+			assert.equal("Autoab", dropped.target)
+			assert.is_truthy(own("Autoaa"))
+		end)
+
+		it("with every row protected nothing is added or dropped", function()
+			fill(B.MAX_AUTO)
+			for _, b in ipairs(B.openRows(book, "Fel")) do
+				B.mergeRow(book, "Bob", { id = b.id, target = b.target, posted = T, kills = 1, auto = true }, T)
+			end
+			local before = count(book.list)
+			assert.same({ nil, "full" }, { B.killed(book, "Fel", "Stabby", T + 500, {}) })
+			assert.equal(before, count(book.list))
+			assert.is_nil(own("Stabby"))
+			local hand = B.post(book, "Fel", "Camper", T)
+			local _, how = B.killed(book, "Fel", "Camper", T + 600, {})
+			assert.equal("bumped", how)
+			assert.equal(1, hand.kills)
+		end)
+
+		it("Most Wanted needs two posters with a kill, each counted once", function()
+			B.mergeRow(book, "Bob", { id = 5, target = "Stabby", posted = T, kills = 2 }, T)
+			B.mergeRow(book, "Bob", { id = 6, target = "Stabby", posted = T, kills = 3 }, T)
+			assert.is_false(B.isWanted(book, "Stabby"))
+			B.mergeRow(book, "Abe", { id = 5, target = "Stabby", posted = T }, T)
+			assert.is_false(B.isWanted(book, "Stabby"))
+			B.killed(book, "Fel", "Stabby", T, {})
+			assert.is_true(B.isWanted(book, "Stabby"))
+			local wanted = B.wanted(book)
+			assert.equal(2, wanted.Stabby.posters)
+			assert.equal(4, wanted.Stabby.kills)
+			B.claim(book, "Stabby", "Zed", T + 10)
+			assert.is_false(B.isWanted(book, "Stabby"))
+			assert.same({}, B.wanted(book))
+		end)
+
+		it("backfill adds recap deaths once and ignores fight losses", function()
+			local hand = B.post(book, "Fel", "Camper", T)
+			local db = {
+				players = {
+					["Stabby-R"] = { name = "Stabby", class = "ROGUE", lastLevel = 40, race = "Orc", guild = "Knives",
+						deaths = 2, died = T - 10 },
+					["Loser-R"] = { name = "Loser", losses = 4, fought = T - 5 },
+					["Camper-R"] = { name = "Camper", deaths = 1, died = T - 20 },
+				},
+				killers = {
+					["Gank-R"] = { name = "Gank", class = "MAGE", count = 5, last = T - 30 },
+					["Fel-R"] = { name = "Fel", count = 1, last = T },
+				},
+				pendingFights = { ["Lost-R"] = { name = "Lost", losses = 3, last = T } },
+			}
+			local added, updated = B.backfill(book, "Fel", db, T + 100)
+			assert.equal(2, added)
+			assert.equal(1, updated)
+			assert.equal(1, hand.kills)
+			assert.equal(T - 20, hand.last)
+			assert.is_nil(hand.auto)
+			local gank, stabby = own("Gank"), own("Stabby")
+			assert.is_true(gank.auto)
+			assert.equal(5, gank.kills)
+			assert.equal(T - 30, gank.last)
+			assert.equal("MAGE", gank.class)
+			assert.same({ class = "ROGUE", level = 40, race = "Orc", guild = "Knives", kills = 2, last = T - 10 }, {
+				class = stabby.class, level = stabby.level, race = stabby.race, guild = stabby.guild, kills = stabby.kills,
+				last = stabby.last,
+			})
+			assert.is_true(gank.id < stabby.id)
+			assert.is_nil(own("Loser"))
+			assert.is_nil(own("Lost"))
+			assert.is_nil(own("Fel"))
+			assert.same({ 0, 0 }, { B.backfill(book, "Fel", db, T + 200) })
+		end)
+
+		it("backfill stops at the automatic limit, most kills first", function()
+			local db = { killers = {} }
+			for i = 1, B.MAX_AUTO + 5 do
+				local name = "K" .. string.char(96 + math.floor((i - 1) / 26) + 1) .. string.char(96 + (i - 1) % 26 + 1)
+				db.killers[name .. "-R"] = { name = name, count = i, last = T }
+			end
+			local added = B.backfill(book, "Fel", db, T)
+			assert.equal(B.MAX_AUTO, added)
+			assert.equal(B.MAX_AUTO, B.autoCount(book, "Fel"))
+			assert.is_nil(own("Kaa"))
+			assert.is_truthy(own("Kgw"))
+		end)
 	end)
 end)

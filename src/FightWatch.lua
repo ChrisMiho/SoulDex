@@ -5,6 +5,7 @@ ns.FightWatch = FightWatch
 
 ns.onLoaded = ns.onLoaded or {}
 ns.onCatch = ns.onCatch or {}
+ns.onKilled = ns.onKilled or {}
 
 local EVENTS = {
 	"PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_TARGET_CHANGED", "PLAYER_DEAD", "PLAYER_LOGOUT",
@@ -236,9 +237,16 @@ local function baseline(why)
 	log("recap baseline", { why = why, id = prev.id, stamp = prev.stamp, unknown = prev.unknown })
 end
 
-local function killedBy(killer, now, how)
+local function hookFailed(err)
+	log("error", { event = "onKilled", err = err })
+end
+
+local function killedBy(killer, now, how, open)
 	local where, n = ns.Foes.died(ns.db, killer.key, killer.name, killer.class, now)
-	log("killed by", { who = killer.key, kept = where or "nothing", deaths = n, how = how })
+	log("killed by", { who = killer.key, kept = where or "nothing", deaths = n, how = how, openWorld = open })
+	if where then
+		C().runHooks(ns.onKilled, hookFailed, killer, now, open == true)
+	end
 	return where
 end
 
@@ -251,7 +259,8 @@ local function settle(now)
 			table.remove(unnamed, i)
 		elseif row then
 			table.remove(unnamed, i)
-			killedBy({ key = ns.Fights.key(row.name, row.realm), name = row.name, class = row.class }, u.at, "read later")
+			killedBy({ key = ns.Fights.key(row.name, row.realm), name = row.name, class = row.class }, u.at, "read later",
+				u.open)
 		end
 	end
 end
@@ -319,9 +328,9 @@ function FightWatch.recap(seq, try)
 		prev = { id = detail.id, stamp = detail.stamp }
 	end
 	if killer then
-		killedBy(killer, death.at, "recap")
+		killedBy(killer, death.at, "recap", death.open)
 	elseif reason == "killer never read" and detail.guid then
-		unnamed[#unnamed + 1] = { guid = detail.guid, at = death.at }
+		unnamed[#unnamed + 1] = { guid = detail.guid, at = death.at, open = death.open }
 		while #unnamed > UNNAMED_MAX do
 			table.remove(unnamed, 1)
 		end
@@ -353,7 +362,7 @@ function FightWatch.death(now)
 		return nil
 	end
 	deathSeq = deathSeq + 1
-	death = { seq = deathSeq, died = { clock(), time() }, at = now }
+	death = { seq = deathSeq, died = { clock(), time() }, at = now, open = C().openWorld() }
 	schedule(deathSeq, 1)
 	return deathSeq
 end

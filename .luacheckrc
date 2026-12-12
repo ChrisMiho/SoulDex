@@ -91,6 +91,7 @@ read_globals = {
 	"IsInGroup",
 	"IsEncounterInProgress",
 	"IsInGuild",
+	"IsInInstance",
 	"IsInRaid",
 	"LibStub",
 	"LOCALIZED_CLASS_NAMES_MALE",

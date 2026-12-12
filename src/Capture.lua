@@ -115,6 +115,11 @@ function Capture.npcIdFromGuid(guid)
 	return tonumber(parts[6])
 end
 
+function Capture.openWorld()
+	local inside, kind = call(IsInInstance)
+	return readable(inside) and not inside and plainString(kind) and kind == "none"
+end
+
 function Capture.isPlayerGuid(guid)
 	return type(guid) == "string" and guid:sub(1, 7) == "Player-"
 end

@@ -324,6 +324,27 @@ describe("Comm", function()
 			assert.same({ row }, Comm.decodeBook(Comm.encodeBook({ row })))
 		end)
 
+		it("a full book with every detail on every row stays under 20,000 bytes", function()
+			local book = {}
+			LoadAddonFile("src/Friends.lua", book)
+			LoadAddonFile("src/BlackBook.lua", book)
+			local B = book.BlackBook
+			local hand, total = B.MAX_OPEN, B.MAX_OPEN + B.MAX_AUTO
+			local rows = {}
+			for i = 1, total do
+				rows[i] = {
+					id = T - Comm.EPOCH + i, target = "Abcdefghij" .. string.char(96 + math.floor((i - 1) / 26) + 1)
+						.. string.char(96 + (i - 1) % 26 + 1),
+					posted = T + i, class = "WARRIOR", level = 60, race = "Night Elf",
+					guild = "Abcdefghijklmnopqrstuvwx", kills = 99, last = T + i, auto = i > hand or nil,
+					reason = i <= hand and string.rep("r", B.REASON_MAX) or nil,
+				}
+			end
+			local wire = Comm.encodeBook(rows)
+			assert.equal(total, #Comm.decodeBook(wire))
+			assert.is_true(#wire < 20000, #wire .. " bytes for " .. total .. " rows")
+		end)
+
 		it("a row without details decodes with no empty fields", function()
 			local rows = Comm.decodeBook(Comm.encodeBook({ { id = 5, target = "Stabby", posted = T } }))
 			assert.same({ id = 5, target = "Stabby", posted = T }, rows[1])

@@ -98,6 +98,12 @@ describe("Settings", function()
 			assert.is_false(Settings.normalise({ bookChat = false }).bookChat)
 		end)
 
+		it("defaults adding killers to the Black Book on", function()
+			assert.is_true(Settings.normalise({}).bookAuto)
+			assert.is_true(Settings.normalise({ bookAuto = 1 }).bookAuto)
+			assert.is_false(Settings.normalise({ bookAuto = false }).bookAuto)
+		end)
+
 		it("defaults the greeting on, and drops the switches that were removed", function()
 			assert.is_true(Settings.normalise({}).greeting)
 			assert.is_false(Settings.normalise({ greeting = false }).greeting)

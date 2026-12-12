@@ -22,6 +22,10 @@ function V.reasonChanged(b)
 	return "Bounty reason changed: " .. b.target .. "."
 end
 
+function V.autoAdded(b)
+	return "Black Book: " .. b.target .. " killed you. Added."
+end
+
 function V.refused(why, target)
 	if why == "self" then
 		return "You can't put a bounty on yourself."
@@ -103,6 +107,15 @@ end
 
 local function who(name, me)
 	return name == me and "you" or name
+end
+
+function V.reasonText(b, me)
+	if b.reason then
+		return b.reason
+	elseif b.kills then
+		return "killed " .. who(b.poster, me) .. " " .. TIMES .. b.kills
+	end
+	return nil
 end
 
 local function classOf(b, entry)
@@ -234,10 +247,11 @@ function V.detailLines(b, me, entry, fmt, classColors, classNames)
 		text = "Posted by", color = C.MUTED,
 		right = F.join({ who(b.poster, me), F.dateText(b.posted, fmt) }, DOT, 2), rightColor = C.TEXT,
 	}
-	if b.reason then
-		lines[#lines + 1] = { text = b.reason, color = C.FLAVOUR, wrap = true }
+	local reason = V.reasonText(b, me)
+	if reason then
+		lines[#lines + 1] = { text = reason, color = C.FLAVOUR, wrap = true }
 	end
-	if b.kills then
+	if b.reason and b.kills then
 		lines[#lines + 1] = {
 			text = "Killed " .. who(b.poster, me), color = C.MUTED, right = TIMES .. b.kills, rightColor = C.TEXT,
 		}

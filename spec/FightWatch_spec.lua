@@ -6,7 +6,7 @@ local STUBBED = {
 	"UnitCreatureType", "UnitCreatureFamily", "UnitClass", "UnitRace", "GetGuildInfo", "GetRealmName",
 	"UnitIsDeadOrGhost", "COMBATLOG_HONORGAIN", "UNKNOWN", "UNKNOWNOBJECT", "UnitSex", "UnitHonorLevel",
 	"UnitPVPName", "COMBATLOG_HONORGAIN_NO_RANK", "PVP_RANK_7_0", "PVP_RANK_7_0_FEMALE", "C_Timer", "GetServerTime",
-	"C_DeathRecap",
+	"C_DeathRecap", "IsInInstance",
 }
 
 describe("FightWatch", function()
@@ -52,6 +52,12 @@ describe("FightWatch", function()
 			end,
 		}
 		_G.GetServerTime = function() return world.server end
+		_G.IsInInstance = function()
+			if world.instance then
+				return true, world.instance
+			end
+			return false, "none"
+		end
 		_G.C_DeathRecap = {
 			GetRecapLink = function()
 				return world.recap and world.recap.link
@@ -624,6 +630,85 @@ describe("FightWatch", function()
 			assert.equal("read later", lastLog("killed by").how)
 			fire("UPDATE_MOUSEOVER_UNIT")
 			assert.equal(1, db.killers["Stab-Forever"].count)
+		end)
+
+		it("an unreadable IsInInstance is not open world", function()
+			local C = ns.Capture
+			assert.is_true(C.openWorld())
+			for _, answer in ipairs({
+				{ SECRET, "none" }, { false, SECRET }, { true, "pvp" }, { true, "none" }, { false, "arena" }, { false },
+			}) do
+				_G.IsInInstance = function() return answer[1], answer[2] end
+				assert.is_false(C.openWorld())
+			end
+			_G.IsInInstance = function() error("blocked") end
+			assert.is_false(C.openWorld())
+			_G.IsInInstance = nil
+			assert.is_false(C.openWorld())
+		end)
+
+		describe("the killed hook", function()
+			local killed
+
+			before_each(function()
+				killed = {}
+				table.insert(ns.onKilled, function(killer, at, open)
+					killed[#killed + 1] = { name = killer.name, key = killer.key, at = at, open = open }
+				end)
+			end)
+
+			it("runs with the killer, the time and an open-world death", function()
+				fire("PLAYER_TARGET_CHANGED")
+				die(5, { blow() })
+				tick()
+				assert.same({ { name = "Stab", key = "Stab-Forever", at = 5000, open = true } }, killed)
+			end)
+
+			it("says a death in an instance was not in the open world", function()
+				world.instance = "pvp"
+				fire("PLAYER_TARGET_CHANGED")
+				die(5, { blow() })
+				tick()
+				assert.same({ { name = "Stab", key = "Stab-Forever", at = 5000, open = false } }, killed)
+			end)
+
+			it("a battleground death named after leaving keeps the instance it happened in", function()
+				world.instance = "pvp"
+				world.target = nil
+				die(5, { blow() })
+				tick()
+				assert.same({}, killed)
+				revive()
+				world.instance = nil
+				world.target = enemy()
+				fire("NAME_PLATE_UNIT_ADDED", "nameplate3")
+				assert.same({ { name = "Stab", key = "Stab-Forever", at = 5000, open = false } }, killed)
+			end)
+
+			it("an open-world death named later stays open world", function()
+				world.target = nil
+				die(5, { blow() })
+				tick()
+				revive()
+				world.instance = "party"
+				world.target = enemy()
+				fire("UPDATE_MOUSEOVER_UNIT")
+				assert.same({ { name = "Stab", key = "Stab-Forever", at = 5000, open = true } }, killed)
+			end)
+
+			it("does not run when nobody is named, and a failing hook is logged", function()
+				fire("PLAYER_TARGET_CHANGED")
+				die(nil, {})
+				while tick() do
+				end
+				assert.same({}, killed)
+				table.insert(ns.onKilled, 1, function() error("boom") end)
+				revive()
+				die(6, { blow({ timestamp = world.server + 1 }) })
+				tick()
+				assert.equal(1, #killed)
+				assert.equal("onKilled", lastLog("error").event)
+			end)
 		end)
 
 		it("forgets an unread killer after ten minutes", function()

@@ -313,7 +313,9 @@ Fully restart the game first: `art/fx/seal.tga` is a new file.
 
 ## Options
 
-- `/souldex options` or the gear: the panel opens on the Game tab with nine switches,
+- `/souldex options` or the gear: the panel opens on the Game tab with ten switches
+  ("Add players who kill me to the Black Book" wraps onto two lines inside its row and
+  stays inside the panel, its box ticked on a new character),
   then "Reset window". The Look tab holds the Theme row, a POPUP group (Arrival and
   Drifting motes), SIZE with two rows, then "Test popup" and "Test bounty" side by side
   with both labels fitting their buttons. The panel is the same size on
@@ -555,6 +557,29 @@ Two warlocks, A and B, on this build, same guild or group, each with an enemy pl
   the bounty, and A's log has one `book sent why="retry"`. No red "Interface action failed" for A at any point.
 - **No strange whispers.** With an added friend offline, post and claim: no "No player
   named ..." line appears.
+- **Killed in the open world.** A (log on) dies to an enemy player E outside any
+  instance, with E read before (targeted or a nameplate): about a second later chat says
+  "Black Book: E killed you. Added.", the Black Book lists E as yours, and selecting it
+  shows "killed you ×1" in the reason's place. A's log has `pvp killed by` with
+  `openWorld=true` and `book killed result="added"`; B gets the row within a second and
+  no chat line. E kills A again: no chat line, the detail reads "killed you ×2", B's
+  copy shows "killed A ×2". A gives it a reason with **Reason**: the reason shows and
+  "Killed you ×2" sits under it.
+- **Killer read late.** A dies to E without having read E (no target, nameplates off),
+  then targets E after rezzing within ten minutes: the same "Added." line appears then.
+- **Instance deaths.** A dies to an enemy player in a battleground (and, if possible, in
+  a world-PvP dungeon or arena): no chat line and no new row; the log's `killed by` line
+  has `openWorld=false`. A dies in a battleground to a player whose name was hidden,
+  leaves, then reads that player in the open world within ten minutes: still no row.
+- **Switch off.** A unticks "Add players who kill me to the Black Book" and dies to E in
+  the open world: no chat line, no new row and no change to an existing row's count;
+  E still shows under SUGGESTIONS if not listed.
+- **First load.** A character whose dex already holds deaths at players' hands (a
+  player card's "Killed you", or a death-recap killer with no soul) logs in on this
+  build for the first time: no chat line; the Black Book lists those players as A's,
+  most kills first, each with "killed you ×N"; A's log has `book backfill` with
+  `added=` and, within a minute, one `book sent why="retry"`; B gets the rows with no
+  chat line. `/reload`: no second `backfill` line and nothing new added.
 - **Log.** After the above, `SoulDex.lua` has `book` lines for `post`, `row sent`,
   `row heard`, `gone heard`, `hash sent`, `hash heard`, `book whispered`, `merge`,
   `claim`, `claim sent`, `claim heard` and, for the offline-poster check, `gossip`.

@@ -6,6 +6,7 @@ ns.BookNet = BookNet
 ns.onLoaded = ns.onLoaded or {}
 ns.onCatch = ns.onCatch or {}
 ns.onBounty = ns.onBounty or {}
+ns.onKilled = ns.onKilled or {}
 
 local B, V, Comm, Friends, Capture, Net = ns.BlackBook, ns.BookView, ns.Comm, ns.Friends, ns.Capture, ns.Net
 
@@ -80,6 +81,11 @@ BookNet.me = me
 local function chatOn()
 	local settings = ns.db and ns.db.settings
 	return not (type(settings) == "table" and settings.bookChat == false)
+end
+
+local function autoOn()
+	local settings = ns.db and ns.db.settings
+	return not (type(settings) == "table" and settings.bookAuto == false)
 end
 
 local function refresh()
@@ -274,7 +280,7 @@ local function onBook(name, target, rows, distribution)
 	})
 	local at, fresh = now(), {}
 	for _, bounty in ipairs(result.added) do
-		if math.abs(at - bounty.posted) <= B.FRESH then
+		if not bounty.auto and math.abs(at - bounty.posted) <= B.FRESH then
 			fresh[#fresh + 1] = bounty
 		end
 	end
@@ -485,6 +491,37 @@ function BookNet.details(target, info)
 	return B.cleanDetails(out)
 end
 
+local function onKilled(killer, at, openWorld)
+	local store, mine = book(), me()
+	if not (openWorld == true and autoOn() and store and mine) or type(killer) ~= "table" then
+		return
+	end
+	local target = B.cleanName(killer.name)
+	if not target then
+		return
+	end
+	local when = now()
+	if type(at) == "number" then
+		when = when - math.max(0, time() - at)
+	end
+	local details = BookNet.details(target, nil)
+	details.class = details.class or killer.class
+	local bounty, how, dropped = B.killed(store, mine, target, when, details)
+	log("killed", { target = target, result = how, dropped = dropped and dropped.target or nil })
+	if dropped then
+		sendChange(Comm.encodeGone(dropped.id), "drop", dropped)
+	end
+	if not bounty then
+		return
+	end
+	if how == "added" then
+		ns.Print(V.autoAdded(bounty))
+	end
+	changedRow(bounty, how)
+end
+
+BookNet.onKilled = onKilled
+
 local function postWith(text, reason, extra, info)
 	if not ready() then
 		return nil
@@ -600,6 +637,13 @@ local function start(db)
 	state.dirty, state.lastBook = false, nil
 	state.gossiped, state.owed, state.heard, state.settled, state.asked, state.answered = {}, {}, {}, {}, {}, {}
 	tidy(db)
+	local poster = me()
+	if db.blackBook.backfilled ~= true and poster then
+		local added, updated = B.backfill(db.blackBook, poster, db, now())
+		db.blackBook.backfilled = true
+		state.dirty = added + updated > 0
+		log("backfill", { added = added, updated = updated })
+	end
 	local open, total = 0, 0
 	for _, bounty in pairs(db.blackBook.list) do
 		total = total + 1
@@ -644,6 +688,7 @@ local function start(db)
 		Net.sendTo(hashMessage(mine), "WHISPER", target)
 	end)
 	table.insert(ns.onCatch, onCatch)
+	table.insert(ns.onKilled, onKilled)
 end
 
 table.insert(ns.onLoaded, start)

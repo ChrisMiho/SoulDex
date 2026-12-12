@@ -10,6 +10,7 @@ Options.ITEMS = {
 	{ key = "greeting", label = "Login message in chat" },
 	{ key = "unitTooltip", label = "\"Soul collected\" on tooltips" },
 	{ key = "bookChat", label = "Black Book messages in chat" },
+	{ key = "bookAuto", label = "Add players who kill me to the Black Book" },
 	{
 		key = "minimap", label = "Minimap button",
 		get = function()
@@ -257,6 +258,13 @@ local function addSwitch(parent, left, y, width, item, track, onClick)
 	local label = check:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	label:SetPoint("LEFT", check, "RIGHT", 2, 0)
 	label:SetText(item.label)
+	local room = width - 34
+	local wide = label:GetStringWidth()
+	if type(wide) == "number" and wide > room then
+		label:SetWidth(room)
+		label:SetJustifyH("LEFT")
+		label:SetWordWrap(true)
+	end
 	ns.UI.textColor(label, "TEXT")
 	check.label = label
 	if item.tip then

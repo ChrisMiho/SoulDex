@@ -168,7 +168,7 @@ describe("BookNet", function()
 	describe("start-up", function()
 		it("normalises the saved book and drops damaged rows", function()
 			local db = start({ blackBook = { list = { junk = 4 } } })
-			assert.same({ list = {} }, db.blackBook)
+			assert.same({ list = {}, backfilled = true }, db.blackBook)
 			assert.same({}, printed)
 		end)
 
@@ -312,6 +312,7 @@ describe("BookNet", function()
 
 		it("a typed post takes details from the dex", function()
 			local db = start({
+				blackBook = { backfilled = true },
 				players = { ["Stabby-R"] = {
 					name = "Stabby", class = "ROGUE", lastLevel = 38, race = "Orc", guild = "Knives", deaths = 2, died = T - 60,
 				} },
@@ -327,7 +328,10 @@ describe("BookNet", function()
 		end)
 
 		it("a target post takes the target's own details and the kill count", function()
-			start({ players = { ["Stabby-R"] = { name = "Stabby", class = "MAGE", deaths = 1, died = T - 5 } } })
+			start({
+				blackBook = { backfilled = true },
+				players = { ["Stabby-R"] = { name = "Stabby", class = "MAGE", deaths = 1, died = T - 5 } },
+			})
 			_G.UnitLevel = function() return 41 end
 			_G.UnitRace = function() return "Undead", "Scourge" end
 			local b = ns.BookNet.postTarget()
@@ -886,6 +890,147 @@ describe("BookNet", function()
 		end)
 	end)
 
+	describe("automatic entries", function()
+		local function killedBy(name, open, at)
+			for _, fn in ipairs(ns.onKilled) do
+				fn({ key = name .. "-Realm", name = name, class = "ROGUE" }, at or wall, open ~= false)
+			end
+		end
+
+		local function ownRows(db)
+			return B.openRows(db.blackBook, "Fel")
+		end
+
+		it("a death in the open world adds the killer, says so once and sends the row", function()
+			local db = start({ blackBook = { backfilled = true } })
+			killedBy("Stabby")
+			local rows = ownRows(db)
+			assert.equal(1, #rows)
+			assert.equal("Stabby", rows[1].target)
+			assert.is_true(rows[1].auto)
+			assert.equal(1, rows[1].kills)
+			assert.equal("ROGUE", rows[1].class)
+			assert.same({ "Black Book: Stabby killed you. Added." }, printed)
+			local u = kinds("U", "GUILD")
+			assert.equal(1, #u)
+			assert.is_true(select(2, Comm.decode(u[1].text)).auto)
+			killedBy("Stabby")
+			assert.equal(2, ownRows(db)[1].kills)
+			assert.equal(1, #printed)
+			assert.equal(2, #kinds("U", "GUILD"))
+			assert.equal(2, select(2, Comm.decode(kinds("U", "GUILD")[2].text)).kills)
+		end)
+
+		it("uses the time of the death for a killer named late", function()
+			local db = start({ blackBook = { backfilled = true } })
+			wall = T + 100
+			killedBy("Stabby", true, T + 40)
+			assert.equal(T + 40, ownRows(db)[1].last)
+		end)
+
+		it("a full list sends X for the dropped row before the new one", function()
+			local db = start({ blackBook = { backfilled = true } })
+			for i = 1, B.MAX_AUTO do
+				B.killed(db.blackBook, "Fel",
+					"Auto" .. string.char(96 + math.floor((i - 1) / 26) + 1) .. string.char(96 + (i - 1) % 26 + 1), T - 1000 + i, {})
+			end
+			sent = {}
+			killedBy("Stabby")
+			assert.equal(2, #sent)
+			assert.equal("X", sent[1].kind)
+			assert.equal("U", sent[2].kind)
+			assert.is_nil(db.blackBook.list[B.key("Fel", select(2, Comm.decode(sent[1].text)))])
+			assert.equal(B.MAX_AUTO, B.autoCount(db.blackBook, "Fel"))
+		end)
+
+		it("a death in an instance adds nobody", function()
+			local db = start({ blackBook = { backfilled = true } })
+			killedBy("Stabby", false)
+			assert.same({}, db.blackBook.list)
+			assert.same({}, printed)
+			assert.equal(0, #sent)
+		end)
+
+		it("with bookAuto off a death adds nobody, and bumps nothing", function()
+			local db = start({ settings = { bookAuto = false }, blackBook = { backfilled = true } })
+			local b = ns.BookNet.post("Stabby")
+			sent, printed = {}, {}
+			killedBy("Stabby")
+			killedBy("Gank")
+			assert.is_nil(b.kills)
+			assert.equal(1, #ownRows(db))
+			assert.same({}, printed)
+			assert.equal(0, #sent)
+		end)
+
+		it("says so with Black Book messages off too, like your own post", function()
+			local db = start({ settings = { bookChat = false }, blackBook = { backfilled = true } })
+			killedBy("Stabby")
+			assert.equal(1, #ownRows(db))
+			assert.same({ "Black Book: Stabby killed you. Added." }, printed)
+			assert.equal(1, #kinds("U"))
+		end)
+
+		it("a row added under chat lock goes out later in the whole book", function()
+			start({ blackBook = { backfilled = true } })
+			chatLock = true
+			killedBy("Stabby")
+			assert.equal(0, #sent)
+			chatLock = false
+			onEvent(nil, "ENCOUNTER_END")
+			assert.equal(1, #kinds("B", "GUILD"))
+		end)
+
+		it("the first load adds remembered killers once, prints nothing and sends one B", function()
+			local db = start({
+				players = { ["Stabby-R"] = { name = "Stabby", class = "ROGUE", deaths = 2, died = T - 60, count = 1 } },
+				killers = { ["Gank-R"] = { name = "Gank", count = 1, last = T - 30 } },
+			})
+			assert.is_true(db.blackBook.backfilled)
+			local rows = ownRows(db)
+			assert.equal(2, #rows)
+			assert.equal("Stabby", rows[1].target)
+			assert.equal(2, rows[1].kills)
+			assert.same({}, printed)
+			assert.equal(0, #kinds("U"))
+			clock = clock + 60
+			tick()
+			assert.equal(1, #kinds("B", "GUILD"))
+			assert.equal(2, #Comm.decodeBook(kinds("B", "GUILD")[1].text))
+		end)
+
+		it("a load after the first adds nobody from memory", function()
+			local db = start({
+				blackBook = { backfilled = true },
+				killers = { ["Gank-R"] = { name = "Gank", count = 1, last = T - 30 } },
+			})
+			assert.same({}, db.blackBook.list)
+			clock = clock + 400
+			tick()
+			assert.equal(0, #kinds("B"))
+		end)
+
+		it("a first load with nothing to add marks nothing", function()
+			local db = start()
+			assert.is_true(db.blackBook.backfilled)
+			clock = clock + 400
+			tick()
+			assert.equal(0, #kinds("B"))
+		end)
+
+		it("a merged book with one fresh automatic row prints nothing", function()
+			local db = start()
+			hear(bookOf({ { id = 5, target = "Stabby", posted = T - 30, auto = true, kills = 1 } }))
+			assert.is_true(db.blackBook.list["Bob:5"].auto)
+			assert.same({}, printed)
+			hear(bookOf({
+				{ id = 5, target = "Stabby", posted = T - 30, auto = true, kills = 1 },
+				{ id = 6, target = "Gank", posted = T - 30 },
+			}))
+			assert.same({ "Bob wants the soul of Gank. It's in the Black Book." }, printed)
+		end)
+	end)
+
 	describe("a friend's row", function()
 		local function rowText(id, target, posted, extra)
 			local r = { id = id, target = target, posted = posted }
@@ -1160,7 +1305,7 @@ describe("BookNet", function()
 		end)
 
 		it("a friend holding the row the poster sent agrees with the poster's H", function()
-			local db = start({ players = { ["Stabby-R"] = {
+			local db = start({ blackBook = { backfilled = true }, players = { ["Stabby-R"] = {
 				name = "Stabby", class = "ROGUE", lastLevel = 38, race = "Night Elf", guild = "Bad Guild", deaths = 3,
 				died = T - 60,
 			} } })

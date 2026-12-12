@@ -51,7 +51,7 @@ this page in the same change when the "why" changes.
 | `Browse` | Sorting, filtering, grouping and comparing rows |
 | `Comm` | The Friends wire format: encode and decode |
 | `Friends` | The friends store, name normalising, the leaderboard |
-| `BlackBook` | The Black Book model on `db.blackBook`: posting, withdrawing, claiming, merging a poster's book, trophies, suggestions and their sources |
+| `BlackBook` | The Black Book model on `db.blackBook`: posting, withdrawing, claiming, merging a poster's book, trophies, automatic entries and their backfill, Most Wanted, suggestions and their sources |
 | `Catch` | The capture window (which kill a new shard belongs to) |
 | `Whisper` | The soul-name whisper: tokens, reply parsing, ask decisions, the pending queue, marker repair |
 | `Shards` | The item-GUID → soul map and its clean-up |
@@ -68,7 +68,7 @@ this page in the same change when the "why" changes.
 | `ToastDraw` | The popup's effect textures: builds them once, places them where `ToastFx` says, hides them |
 | `Toast` | The new-soul and rank-up popups (its text builders are pure and tested) |
 | `Capture` | Secret-value guards, spell events, bag scans, recording, popups and sounds after a claim, guild announcements, the soul-name whisper wiring |
-| `FightWatch` | Fight detection: combat, target and death events feeding `Fights`; `PARTY_KILL` killing blows; reading the death recap and its retries; noting players seen; hands pending fights and remembered deaths to a claimed player (an `onCatch` hook) |
+| `FightWatch` | Fight detection: combat, target and death events feeding `Fights`; `PARTY_KILL` killing blows; reading the death recap and its retries; noting players seen; hands pending fights and remembered deaths to a claimed player (an `onCatch` hook); runs `ns.onKilled` for a death pinned on a player |
 | `Tooltip` | Shard tooltips and the unit tooltip line |
 | `UIList` | The pooled scrolling list and the painting helpers (theme-aware) |
 | `UI` | The window: title bar, toolbar, tabs, lists, Me tab, browsing |
@@ -76,7 +76,7 @@ this page in the same change when the "why" changes.
 | `UIDetail` | The trophy card |
 | `Options` | The options panel and the game Settings page |
 | `Net` | Friends: AceComm, summaries, dex transfer, the Friends tab |
-| `BookNet` | The Black Book's game side: sending and receiving rows, withdrawals, fingerprints, books and claims through `Net`, the claim hook, chat lines, posting the target |
+| `BookNet` | The Black Book's game side: sending and receiving rows, withdrawals, fingerprints, books and claims through `Net`, the claim hook, automatic entries from `ns.onKilled` and the first-load backfill, chat lines, posting the target |
 | `EnemyLists` | Black Book suggestion sources read from other addons' saved tables (Spy, Naughty or Nice, Kill on Sight); its table walkers are pure and tested |
 | `MinimapButton` | The LibDBIcon button |
 | `Init` | `ns.Print`, the version, the slash command, key binding and addon-list globals, start-up order |
@@ -101,6 +101,12 @@ Several game files also expose pure helpers for tests (e.g. `Capture.npcID`,
   one claimed within 10 minutes of now. The "Black Book messages in chat" switch does not silence
   it. `Capture.onBounty` listens (added when `Capture.lua` loads) and shows the bounty
   popup: see "The bounty popup" under Popup effects.
+- `ns.onKilled`: functions called with `(killer, at, openWorld)` each time "Who killed
+  you" records a death at a player's hands (`Foes.died` kept it), protected like
+  `onCatch`. `killer` is `{ key, name, class }`, `at` the death's `time()`, `openWorld`
+  whether `Capture.openWorld()` was true when `PLAYER_DEAD` was handled (for a killer
+  named later, the value saved with the held GUID, never the value at naming time).
+  `BookNet` listens: see "Automatic entries" under Black Book.
 - `Net.hooks` (`announce(why)`, `unlocked()`, `tick()`, `answered(name, target)`) and
   `Net.handle(kind, fn)` let another game file ride on Friends' sending rules without
   editing `Net`, and `Net.expect(name, seconds)` lets it take a whispered `B` from someone
@@ -135,7 +141,7 @@ At `PLAYER_LOGIN` the one-time rescore line prints if `takeRescoreNotice` says t
 | `places[zone]` | `{ group }`: "Eastern Kingdoms", "Kalimdor", "Other", "Raids" or "Dungeons" |
 | `players["Name-Realm"]` | `{ name, class, race, guild, count, first, last, firstLevel, lastLevel, points, bonus, places = { ... }, fights, wins, losses, fought }` (the last four only once fought), and, each only once known: `sex` (2 male, 3 female), `raceToken` (the English race token), `faction` ("Alliance" / "Horde"), `guildRank`, `honorLevel`, `honorTitle`, `title` (the PvP title), `killRank` (the rank title an honorable-kill line gave), `blows` (your killing blows), `deaths` and `died` (deaths the recap pinned on them, and the last one's time) |
 | `pendingFights["Name-Realm"]` | `{ name, first, last, fights, wins, losses, blows }`: fights with, and killing blows on, players not yet claimed, kept 24 h after `last`; a row made by a killing blow alone has `fights = 0` |
-| `killers["Name-Realm"]` | `{ name, class?, count, last }`: players the death recap named who have no soul in the dex; the 50 newest, 30 days after `last`. Used only for Black Book suggestions |
+| `killers["Name-Realm"]` | `{ name, class?, count, last }`: players the death recap named who have no soul in the dex; the 50 newest, 30 days after `last`. Used for Black Book suggestions, kill counts and the first-load backfill |
 | `raids[npcID]` | `{ instanceID, name, count, first, last, myLevel, points, known, classification, ... }`; in a TBD raid the key can be `"<raidKey>:<name>"` (see Raid data) |
 | `unknown[zone]` | `{ count, first, last }` |
 | `milestones[id]` | the time it was earned |
@@ -145,8 +151,8 @@ At `PLAYER_LOGIN` the one-time rescore line prints if `takeRescoreNotice` says t
 | `shardSouls[itemGUID]` | `{ soul = <soul table> or false, seen, pending = { token, ctx }? }` |
 | `announceQueue` | guild messages held during a chat lockdown |
 | `friends[key]` | `{ summary, seen, added, version, dex, dexAt, dexSummary }` |
-| `blackBook` | `{ list = { ["<poster>:<id>"] = { id, target, poster, posted, reason?, class?, level?, race?, guild?, kills?, last?, auto?, claimedBy?, claimedAt?, told? } } }`: every bounty this client knows, open and claimed. Names are `Friends.normalise`d; times are Unix seconds; the detail fields (`class`, `level` 1..255, `race` 32 bytes, `guild` 48 bytes, `kills` >= 1, `last` time, `auto` true) are cleaned by `BlackBook.cleanDetails`, set when posting, and replaced with the poster's row when their later book arrives (`mergeBook` counts `updated`); a claim learned from someone else keeps none; `told` marks a claim already announced here |
-| `settings` | `Settings.DEFAULTS`: `popup`, `sound`, `announce`, `greeting`, `unitTooltip`, `bookChat`, `popupScale`, `theme`, `noCastMacros`, `arrival`, `motes` |
+| `blackBook` | `{ list = { ["<poster>:<id>"] = { id, target, poster, posted, reason?, class?, level?, race?, guild?, kills?, last?, auto?, claimedBy?, claimedAt?, told? } }, backfilled? }`: `backfilled` is true once the first-load backfill of remembered killers has run (see Automatic entries); `list` holds every bounty this client knows, open and claimed. Names are `Friends.normalise`d; times are Unix seconds; the detail fields (`class`, `level` 1..255, `race` 32 bytes, `guild` 48 bytes, `kills` >= 1, `last` time, `auto` true) are cleaned by `BlackBook.cleanDetails`, set when posting, and replaced with the poster's row when their later book arrives (`mergeBook` counts `updated`); a claim learned from someone else keeps none; `told` marks a claim already announced here |
+| `settings` | `Settings.DEFAULTS`: `popup`, `sound`, `announce`, `greeting`, `unitTooltip`, `bookChat`, `bookAuto`, `popupScale`, `theme`, `noCastMacros`, `arrival`, `motes` |
 | `window` | position, `scale`, last tab, `split`, sort choices, `meView`, `friendsMode` (`"book"` while the Friends tab shows the Black Book, otherwise absent), `friendsView` (the Friends leaderboard's view: `all`, `mobs` or `pvp`; anything else reads as `all`), `folds` (`{ [continent] = true }` for folded Mobs headers) |
 | `scoring` | the scoring version the dex was last scored under (`Points.SCORING`), written by `takeRescoreNotice` |
 | `minimap` | LibDBIcon's own table: `hide`, `minimapPos` |
@@ -546,12 +552,22 @@ old before the next death and can never be blamed on it. If that read is unreada
 
 **Late names.** After "killer never read" the GUID is held (up to five, ten minutes).
 When `FightWatch.see` later reads that GUID (the player rezzes and sees or targets the
-killer), the death is counted then, with the time of the death.
+killer), the death is counted then, with the time of the death. Each held GUID also
+keeps whether the death was in the open world (`Capture.openWorld()` read when
+`PLAYER_DEAD` was handled), so a battleground death named after leaving is still known
+as an instance death.
+
+**Open world.** `Capture.openWorld()` is true only when `IsInInstance()` reads plainly:
+the first value readable and not true, the second a plain `"none"`. A secret, an error,
+a missing API or any instance type is not open world, so a doubtful death adds nobody to
+the Black Book.
 
 **Where a death goes** (`Foes.died`): `deaths` + 1 and `died` on the dex entry; with no
 entry, a row in `db.killers`, which is trimmed to the 50 newest and to 30 days. The
 `onCatch` hook (`Foes.claimed`) and every load move a row onto its dex entry once that
-exists. Nobody enters the dex from a death.
+exists. Nobody enters the dex from a death. When `Foes.died` keeps a death, `FightWatch`
+runs `ns.onKilled` with the killer, the death's time and the open-world flag; `BookNet`
+turns it into an automatic Black Book entry (see Black Book).
 
 **`deaths` and `losses`** are separate on purpose. `losses` is a fight
 result ("you died while fighting only them", decided at `PLAYER_DEAD` without the
@@ -690,23 +706,27 @@ Every `send` and `sent` log line carries `locked`; a held broadcast logs
   one second differ and a reinstalled poster (whose counter would restart) can't reuse
   the id of an old trophy still held by friends.
 - `BlackBook.post` refuses a bad name, yourself, a second open bounty of yours on the
-  name and a 16th open bounty. `withdraw` removes your own open bounty. `setReason(book, me, key, reason)` replaces
+  name (hand-posted or automatic) and a 16th hand-posted open bounty; a hand-posted row
+  never carries `auto`. `openCount(book, poster)` counts hand-posted open rows only and
+  `autoCount(book, poster)` the automatic ones, so the two limits are separate:
+  `MAX_OPEN` (15) and `MAX_AUTO` (180). `withdraw` removes your own open bounty. `setReason(book, me, key, reason)` replaces
   (or, when blank, removes) the reason of your own open bounty and returns nil when
   nothing changed; `BookNet.setReason` prints the line and sends the row as a `U`, so
   receivers' `mergeRow` takes the new reason. `claim(book,
   name, claimer, now)` marks every open bounty on that name whose `posted` is earlier
   than `now`.
 - `mergeBook(book, poster, rows, now)` applies a poster's whole book: an open bounty of
-  theirs that the book no longer lists is removed (withdrawn); only the 15 oldest open
-  rows and the 100 most recently claimed rows are taken (the limits are enforced on both
+  theirs that the book no longer lists is removed (withdrawn); only the 15 oldest
+  hand-posted open rows, the `MAX_AUTO` oldest automatic open rows and the 100 most
+  recently claimed rows are taken (the limits are enforced on both
   ends, so one book can never push more than a full trophy list); a claim in the book is
   applied; a bounty known here as claimed stays claimed whatever the book says (reported
   as `stale`, which starts gossip); their trophies the book no longer lists stay.
 - `mergeRow(book, poster, row, now)` applies one `U`: `"added"` (new here, or replacing
   a row that disagrees on `target` or `posted`), `"updated"` (reason or details
   changed), `"same"`, `"stale"` (held here as claimed; it stays claimed and starts
-  gossip) or nil (a damaged row, a claimed row, one ahead of the clock, or a 16th open
-  row of that poster). `removeRow(book, poster, id)` applies one `X` to an open row
+  gossip) or nil (a damaged row, a claimed row, one ahead of the clock, or an open row
+  past that poster's limit for its kind: 15 hand-posted, `MAX_AUTO` automatic). `removeRow(book, poster, id)` applies one `X` to an open row
   only. `openRows(book, poster)` lists a poster's open rows, for the fingerprint.
 - The poster is the authority on their own bounty: when a row of their book disagrees
   with the row held here on `target` or `posted` (a row first learned from someone
@@ -729,6 +749,49 @@ Every `send` and `sent` log line carries `locked`; a held broadcast logs
   a positive `posted`, a claim only as claimer plus a time later than `posted`, and a
   reason with tabs and newlines turned into spaces, control bytes, `|`, `{` and `}`
   removed, trimmed, cut to 40 bytes on a letter boundary. A row that fails is dropped.
+
+### Automatic entries and Most Wanted
+
+- `BlackBook.wanted(book)` gives `{ [target] = { posters, kills } }` over open rows with
+  `kills` of 1 or more; a poster counts once per target (their largest `kills` when they
+  hold two rows on it, which only an old merged book can give). `isWanted(book, target)`
+  is `posters >= 2`. Every copy works it out from the rows it holds.
+- `BlackBook.killed(book, me, target, now, details) -> bounty, how, dropped`: your own open
+  row on the target (hand-posted or automatic; a hand-posted one stays hand-posted and
+  keeps its reason) gets `kills + 1` and `last = now` (`"bumped"`); otherwise a new row
+  with `auto = true`, `kills = 1`, `last = now` and the cleaned `details` (`"added"`).
+  When `autoCount` is at `MAX_AUTO`, the row dropped is your automatic open row whose
+  target is not Most Wanted, with the fewest `kills`, then the oldest `last` (or
+  `posted`), then the lowest id; with none to drop nothing changes (`"full"`). A bad
+  name or yourself is `"name"`.
+- `BlackBook.backfill(book, me, db, now) -> added, updated`: sets `kills` and `last`
+  from `killsOn` on your open rows that have deaths at that player's hands, then adds an
+  automatic row for every name in `db.players` and `db.killers` with `killsOn >= 1` and
+  no open row of yours, most kills first (latest `last` first on a tie), until
+  `MAX_AUTO`. The details come from the dex entry (`class`, `lastLevel`, `race`,
+  `guild`) or the killers row's `class`. Fight `losses` alone add nobody.
+- **`BookNet` on `ns.onKilled`.** With `openWorld` true and `settings.bookAuto` not
+  false it calls `killed` with `BookNet.details` for the name (the killer's class fills a
+  missing one), at the server time of the death (`now()` less the seconds since `at`).
+  With the switch off `killed` is not called at all: no row, no bump; the death still
+  feeds suggestions through `db.killers` and `deaths`. A dropped row goes out as an `X`
+  first, then the added or bumped row as a `U`, both on the same path as a post, so a
+  receiver at its automatic limit has room for the new row. `"added"` prints
+  "Black Book: <name> killed you. Added." whatever "Black Book messages in chat" says,
+  like your own post; a bump prints nothing; `"full"` sends nothing.
+- **Backfill at load.** When `db.blackBook.backfilled` is not true and the player's name
+  is readable, `BookNet`'s start runs `backfill` once, sets the flag, and marks the book
+  dirty when anything was added or updated, so it goes out once as a whole `B` (no `U`
+  per row, no chat line). With no readable name the flag stays unset and the next load
+  tries again.
+- `onBook` and `onRow` never print "wants the soul" for an automatic row.
+- `BookView.reasonText(b, me)` is the reason, else "killed you ×N" / "killed <poster> ×N"
+  for a row with kills; the detail view shows it in the reason's place and then the
+  "Killed <poster> ×N" line only under a real reason.
+- **Size.** A full book of 15 hand-posted rows (40-byte reasons) and 180 automatic rows,
+  every detail present with 12-letter names and 24-letter guilds, encodes to 19,128 bytes
+  (a test holds it under 20,000, about 30 s at `Net.transferTime`'s rate). 200 automatic
+  rows measured 21,028 bytes, so `MAX_AUTO` is 180.
 
 ### Wire
 
@@ -788,8 +851,8 @@ for whispers.
 
 | What | When |
 |------|------|
-| `U` to guild and group | at once on a post or a reason change |
-| `X` to guild and group | at once on a withdrawal |
+| `U` to guild and group | at once on a post, a reason change, an automatic entry or a kill counted on an open row |
+| `X` to guild and group | at once on a withdrawal, or an automatic row dropped for room |
 | `H` to guild and group | after every summary broadcast (`Net.hooks.announce`, whatever its reason: login, newcomer, heartbeat, group, claim, retry) |
 | `H` by whisper | with every `Q` answer (`Net.hooks.answered`) |
 | `A` by whisper | to a poster whose `H` differs from the rows held here, unless that `H` is settled (below); at most once per poster per 60 s, not during a chat lock |
