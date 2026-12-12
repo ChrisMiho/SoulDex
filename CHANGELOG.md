@@ -5,6 +5,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.11.1] - 2026-12-11
+
 - Guild announcements read better: the milestone's name, what you did, and a closing line that fits the news instead of a generic one.
 
 ## [1.11.0] - 2026-12-09
