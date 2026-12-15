@@ -86,6 +86,17 @@ what you're missing and what only you have.
 
 ![Four colour themes](docs/curseforge/images/feature-6-themes.png)
 
+### ◆ The Black Book: hunt your killers
+
+A bounty board you share with your fellow warlocks, on the **Friends** tab. Post an
+enemy player by name or from your target; players who kill you in the open world are
+added by themselves. Whoever takes that soul with a Soul Shard claims the bounty, with a
+blood-red popup, and everyone sees who took it. A player who has killed two or more of
+you is marked **Most Wanted**, and a chat line and a sound tell you when a listed player
+is near.
+
+![The Black Book and a bounty popup](docs/curseforge/images/feature-7-black-book.png)
+
 <sub>The images are illustrations of the in-game window.</sub>
 
 ## Usage
@@ -98,6 +109,7 @@ what you're missing and what only you have.
 | `/souldex options` or `/dex options` | Open the settings: the switches, and the size of the window and popups (also the gear on the window) |
 | `/souldex add <name>` or `/dex add <name>` | Add a friend by name |
 | `/souldex remove <name>` or `/dex remove <name>` | Remove a friend |
+| `/souldex bounty <name>` or `/dex bounty <name>` | Post a bounty on that player in the Black Book; without a name, open the Black Book |
 | `/souldex find <text>` or `/dex find <text>` | Look a soul up by name |
 | `/souldex scale <60-160>` or `/dex scale <60-160>` | Set the window's size in percent |
 | `/souldex reset` or `/dex reset` | Put the window back in the middle at normal size |

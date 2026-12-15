@@ -3,7 +3,7 @@
 Which images are drawn, how they were checked, and the in-game screenshots that could
 replace them. Upload steps are in `SUBMISSION.md`.
 
-## The six images
+## The seven images
 
 One image per section of `description.md`, in the same order:
 
@@ -22,13 +22,16 @@ One image per section of `description.md`, in the same order:
    and the score each starts at (`src/Ranks.lua`), over the Me tab.
 6. **The grimoire** (`feature-6-themes.png`): the Me tab in all four themes, each with
    its own emblem.
+7. **The Black Book** (`feature-7-black-book.png`): the Friends tab's Black Book on
+   Wanted with a Most Wanted player selected, and a "BOUNTY CLAIMED" popup above the
+   window. My claims, the suggestions and the nearby alert are bullets, not pictures.
 
 The Raids and Players tabs, the mastery and rank-up popups and a claimed mob's own
 tooltip have no image: the text of `description.md` covers them.
 
 `source/shared.css` holds the window's colours as the theme slots of `src/Themes.lua`
 (`.th-fel`, `.th-shadow`, `.th-ember` switch them). In `description.md` every image link
-is a `*_IMAGE_URL` placeholder until the new images are uploaded.
+points at `images/` on this repo's `main` branch on GitHub, so the page follows the repo.
 
 ## Checked against the game
 
@@ -49,12 +52,13 @@ and corrected to match:
   soul's creature type is unknown; a known type shows the game's own icon for it, which
   the mockup cannot draw, so image 1's Hogger has no type on its second line.
 
-Not yet compared with a screenshot: the Soul Shard tooltip (image 1). The new-soul
+Not yet compared with a screenshot: the Soul Shard tooltip (image 1) and the Black
+Book and bounty popup (image 7). The new-soul
 popup matches.
 
 ## Real or mockup
 
-No image is an in-game screenshot. Feature images 1 and 3–6 are **mockups**, drawn in
+No image is an in-game screenshot. Feature images 1 and 3–7 are **mockups**, drawn in
 HTML from the layout and colours in `src/UI*.lua`, `src/Toast.lua`, `src/Options.lua`
 and `src/Init.lua`, and each says "Illustration" in its corner. The banner, logo, icons
 and `rank-emblems.png` are brand art, not the UI, and so is `feature-2-points.png`.
@@ -81,6 +85,8 @@ fair dex (Shardbinder or higher) so the numbers look lived-in.
 | `feature-4-milestones.png` | **Milestones** tab, scrolled to show as many groups as fit | Group headers with "N of M", progress bars, "N earned" rows |
 | `feature-5-me-ranks.png` | **Me** tab, All view | Rank emblem crest, score bar, six tiles, records |
 | `feature-6-themes.png` | The **Me** tab in each theme (gear > Theme `<  >`) | Four looks, each with its own emblem |
+| `feature-7-black-book.png` | **Friends** tab, **Black Book**, **Wanted**, a Most Wanted player selected | "Most Wanted" top right, the name in class colour, WANTED BY with each warlock's line, Edit reason and Withdraw |
+| `feature-7-black-book.png` | `/dex test bounty` | The blood-red "BOUNTY CLAIMED" popup with "+10 PTS" |
 | (optional) | Esc > Options > AddOns > SoulDex | The same switches on the game's own Settings page |
 
 Once you have the screenshots, either upload them to the gallery in place of the

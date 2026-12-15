@@ -1,4 +1,4 @@
-![SoulDex](https://media.forgecdn.net/attachments/2212/105/banner-1200x400-png.png)
+![SoulDex](https://raw.githubusercontent.com/ChrisMiho/SoulDex/main/docs/curseforge/images/banner-1200x400.png)
 
 ## Their souls. Your collection.
 
@@ -15,7 +15,7 @@ Made for warlocks in **World of Warcraft: Forever**. Type `/souldex` (or `/dex`)
 
 Drain Soul or Shadowburn anything that moves. Its soul is yours for good.
 
-![The Mobs tab, a boss popup and a named Soul Shard](HUNT_IMAGE_URL)
+![The Mobs tab, a boss popup and a named Soul Shard](https://raw.githubusercontent.com/ChrisMiho/SoulDex/main/docs/curseforge/images/feature-1-hunt.png)
 
 - **Mobs**: filed by zone and dungeon, with elites and rares in their colours. Fold a
   continent away, or show only the named creatures, rares, elites or bosses.
@@ -33,7 +33,7 @@ Drain Soul or Shadowburn anything that moves. Its soul is yours for good.
 
 Every trophy is a potential point.
 
-![How points are scored](SCORE_IMAGE_URL)
+![How points are scored](https://raw.githubusercontent.com/ChrisMiho/SoulDex/main/docs/curseforge/images/feature-2-points.png)
 
 - **Unique**: every new soul scores once. 1 for a mob, 5 for an elite, 10 for a rare or
   a player, 15 for a dungeon boss, 25 for a raid or world boss.
@@ -48,7 +48,7 @@ Every trophy is a potential point.
 Your points feed a shared leaderboard of guildies, friends, and the warlocks you party
 with along the way.
 
-![Friends tab](FRIENDS_IMAGE_URL)
+![Friends tab](https://raw.githubusercontent.com/ChrisMiho/SoulDex/main/docs/curseforge/images/feature-3-friends.png)
 
 - **Automatic**: scores sync as you play. Warlocks with SoulDex in your party, raid and
   guild join the leaderboard on their own.
@@ -62,7 +62,7 @@ with along the way.
 
 48 milestones for the completionist in you.
 
-![Milestones tab](MILESTONES_IMAGE_URL)
+![Milestones tab](https://raw.githubusercontent.com/ChrisMiho/SoulDex/main/docs/curseforge/images/feature-4-milestones.png)
 
 - **Collect**: every unique soul counts, up to 1,000 mobs and 1,000 players.
 - **Master**: earn stars on what you farm, from 10 stars to 1,000.
@@ -74,7 +74,7 @@ with along the way.
 
 Your score earns a warlock rank, from Initiate to Lord of Souls.
 
-![The eight ranks and the Me tab](ME_IMAGE_URL)
+![The eight ranks and the Me tab](https://raw.githubusercontent.com/ChrisMiho/SoulDex/main/docs/curseforge/images/feature-5-me-ranks.png)
 
 - **Ranks**: eight to climb, each with its own emblem. Initiate, Acolyte, Soul Thief,
   Shardbinder, Reaper, Soul Harvester, Soul Tyrant and Lord of Souls.
@@ -89,7 +89,7 @@ Your score earns a warlock rank, from Initiate to Lord of Souls.
 
 Their souls. Your colours.
 
-![Colour themes](THEMES_IMAGE_URL)
+![Colour themes](https://raw.githubusercontent.com/ChrisMiho/SoulDex/main/docs/curseforge/images/feature-6-themes.png)
 
 - **Every tab**, infused with their essence.
 - **Every popup**, a soul's final spark.
@@ -100,6 +100,25 @@ the popup, the sound and the guild announcements on or off, and **SIZE** scales 
 window and the popups from 60% to 160%. Find them behind the gear on the window or under
 **Settings > AddOns > SoulDex**. Open SoulDex from the minimap button, or bind a key
 under **Keybindings > AddOns**.
+
+### ◆ The Black Book: hunt your killers
+
+A bounty board you share with your fellow warlocks. Whoever takes the soul claims it.
+
+![The Black Book and a bounty popup](https://raw.githubusercontent.com/ChrisMiho/SoulDex/main/docs/curseforge/images/feature-7-black-book.png)
+
+- **Post**: any enemy player, by name or from your target, with a reason if you like.
+- **Automatic**: players who kill you in the open world are added by themselves, never
+  from battlegrounds. One switch turns it off.
+- **Suggestions**: the players who killed you, and your enemy lists in Spy, Naughty or
+  Nice and Kill on Sight. Nothing is posted without your click.
+- **Most Wanted**: a player who has killed two or more of you is marked for everyone.
+- **Nearby**: a chat line and a sound when a listed player is near.
+- **Claim**: take their soul with a Soul Shard and the bounty is yours, with a blood-red
+  popup and a horn. Everyone sees who took it.
+- **Bounty hunters**: the leaderboard ranks who has claimed the most.
+
+Find it on the **Friends** tab under **Black Book**, or type `/souldex bounty`.
 
 ---
 
@@ -121,6 +140,8 @@ under **Keybindings > AddOns**.
 | `/souldex find <text>` | Look a soul up by name |
 | `/souldex add <name>` | Follow a friend's dex by name |
 | `/souldex remove <name>` | Stop following them |
+| `/souldex bounty <name>` | Post a bounty on that player in the Black Book |
+| `/souldex bounty` | Open the window on the Black Book |
 | `/souldex scale <60-160>` | The window's size in percent |
 | `/souldex reset` | The window back in the middle, at normal size |
 | `/souldex test` | Show a sample popup |

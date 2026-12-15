@@ -8,7 +8,7 @@ Everything for the CurseForge project page is in this folder. `docs/` is already
 | `images/logo-400.png` | Project **avatar / logo** (square). `logo-800.png` if a bigger one is asked for |
 | `images/icon-256.png`, `icon-64.png` | Same mark without the word, for places where text would be too small |
 | `images/banner-1200x400.png` | Header image at the top of the description |
-| `images/feature-1-hunt.png` … `feature-6-themes.png` | **Images** tab (gallery), 1280×720 |
+| `images/feature-1-hunt.png` … `feature-7-black-book.png` | **Images** tab (gallery), 1280×720 |
 | `description.md` | Project **description** |
 | `source/` | HTML the images are made from. Edit, then run `docs/curseforge/source/render.sh` (Git Bash on Windows) |
 
@@ -41,18 +41,24 @@ CurseForge reviews every new project by hand; that can take a few days.
 
 ## 3. Description
 
-1. Upload the banner and the six `feature-*.png` images on the Media tab, and copy each
-   one's URL.
-2. In `description.md`, replace the placeholders with those URLs: `HUNT_IMAGE_URL`
-   (feature 1), `SCORE_IMAGE_URL` (2), `FRIENDS_IMAGE_URL` (3), `MILESTONES_IMAGE_URL` (4),
-   `ME_IMAGE_URL` (5) and `THEMES_IMAGE_URL` (6). The banner's link is already the uploaded one.
-3. Paste the whole file into the description, with the editor set to **Markdown**. If the
+The images in `description.md` are links to this repo's `images/` folder on GitHub
+(`https://raw.githubusercontent.com/ChrisMiho/SoulDex/main/docs/curseforge/images/…`),
+so nothing is uploaded for the description: the page shows whatever is on `main`.
+
+1. Push the images to `main` first; a link to an image that isn't there yet shows as
+   broken.
+2. Paste the whole file into the description, with the editor set to **Markdown**. If the
    project only offers the WYSIWYG editor, paste it into a Markdown previewer first
    (e.g. VS Code preview) and copy the rendered text across.
+3. Check every image shows in the preview before saving.
+
+A changed image with the same file name reaches the page by itself a few minutes after
+it is pushed. Renaming or moving a file in `images/` breaks the page until the
+description is pasted again.
 
 ## 4. Images tab
 
-Upload the six `feature-*.png` files, in order, with these titles:
+Upload the seven `feature-*.png` files, in order, with these titles:
 
 1. **The hunt** — Every kill a trophy
 2. **The score** — Bigger prey. Bigger points.
@@ -60,6 +66,7 @@ Upload the six `feature-*.png` files, in order, with these titles:
 4. **The deeds** — Milestones worth chasing
 5. **The climb** — Rise through the ranks
 6. **The grimoire** — Pick your poison
+7. **The Black Book** — Hunt your killers
 
 These are drawn illustrations of the window, built from the addon's own colours and
 labels (each one says "Illustration" in the corner). **Add real in-game screenshots as
@@ -71,6 +78,7 @@ soon as you can**; players trust them more. Good ones to take:
 - [ ] A named Soul Shard's tooltip in your bags (title "Soul of …").
 - [ ] The Friends tab with at least one guildie listed.
 - [ ] The Me tab, showing your rank and its progress bar.
+- [ ] The Friends tab on the Black Book, with a wanted player selected.
 
 Hide other UI clutter (Alt+Z hides the whole UI, so open the window first and crop).
 
@@ -91,12 +99,13 @@ The zip must contain one top-level `SoulDex/` folder; the packager already does 
 
 ## Updating the page
 
-The gallery is six images, one per section of `description.md`:
+The gallery is seven images, one per section of `description.md`:
 
-1. Media tab: upload the six `feature-*.png` files and delete the older ones.
-2. In `description.md`, replace each `*_IMAGE_URL` placeholder with the new upload's
-   URL, then paste the file into the description.
-3. Images tab: replace the gallery images and their titles (step 4 above).
+1. Description: push the changed images to `main`, then paste `description.md` again if
+   its text or any file name changed (step 3 above).
+2. Images tab: upload the new or changed `feature-*.png` files, delete the ones they
+   replace, and set their titles (step 4 above). The gallery is the only place images
+   are uploaded by hand.
 
 ## Brand
 

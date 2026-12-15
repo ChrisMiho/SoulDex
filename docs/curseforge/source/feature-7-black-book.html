@@ -1,0 +1,74 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>SoulDex: The Black Book</title>
+<link rel="stylesheet" href="shared.css">
+<style>
+	.shot { flex-direction: column; align-items: center; gap: 0; padding-right: 60px; }
+	.t { --z: 1.5; align-self: flex-end; margin: 0 -10px 12px 0; z-index: 2; }
+	.bar .sp { flex: 1; }
+	.lf { position: relative; }
+	.lim { position: absolute; left: 0; right: 3px; bottom: 1px; border-top: 1px solid var(--DIVIDER); padding-top: 2px; }
+	.lim div { display: flex; justify-content: space-between; color: var(--MUTED); font-size: 9.5px; line-height: 14px; padding: 0 4px; }
+	.hd2 { display: flex; justify-content: space-between; }
+	.hd2 span:last-child { color: var(--MUTED); text-transform: none; letter-spacing: 0; font-size: 9.5px; }
+	.top { display: flex; justify-content: space-between; align-items: center; height: 20px; padding-right: 4px; }
+	.ln { display: flex; justify-content: space-between; line-height: 15px; padding: 0 4px; }
+	.ln.big { font-size: 13px; line-height: 18px; }
+	.ln.why { color: var(--FLAVOUR); }
+	.rule { height: 1px; background: var(--DIVIDER); margin: 3px 4px; }
+	.acts { position: absolute; left: 4px; bottom: 2px; display: flex; gap: 3px; }
+	.acts span { background: var(--TAB_BG); border: 1px solid var(--BTN_EDGE); color: var(--TITLE); font-size: 9.5px; line-height: 14px; text-align: center; }
+	.rogue { color: #fff569; } .paladin { color: #f58cba; } .hunter { color: #abd473; } .warrior { color: #c79c6e; } .druid { color: #ff7d0a; } .mage { color: #69ccf0; }
+</style></head>
+<body>
+<div class="stage">
+	<div class="frame"></div><div class="embers"></div>
+	<div class="copy">
+		<div class="kicker"><img src="shard.svg" alt=""><b>07</b><i></i>The Black Book</div>
+		<h1>Hunt <em>your killers</em></h1>
+		<p>A bounty board you share with your fellow warlocks. Whoever takes the soul claims it.</p>
+		<ul>
+			<li><b>Post</b>: by name or from your target</li>
+			<li><b>Automatic</b>: whoever kills you is added</li>
+			<li><b>Most Wanted</b>: killed two or more guildies</li>
+			<li><b>Claim</b>: only a shard claims the bounty</li>
+		</ul>
+	</div>
+	<div class="shot">
+		<div class="t" style="--c:#ff2d46"><iframe class="i emb" src="../../../scripts/art/emblem.html?rank=4&s=38"></iframe><div><div class="a">BOUNTY CLAIMED</div><div class="b mage">Frostnip</div><div class="c">Posted by Morgrath · Soul #42</div></div><div class="p">+10<small>PTS</small></div></div>
+		<div class="w" style="--z:1.5">
+			<div class="tb"><iframe class="gem emb" src="../../../scripts/art/emblem.html?rank=4&s=14"></iframe><span class="nm">SoulDex</span><span class="tab">· Black Book</span><span class="sp"></span><span class="chip">Shardbinder</span><span class="pts">1,264 pts</span><span class="ic">⚙</span><span class="x">×</span></div>
+			<div class="rankbar"></div>
+			<div class="bar"><span class="bt on" style="width:64px">Wanted</span><span class="bt" style="width:100px">My claims · 2</span><span class="sp"></span><span class="bt" style="width:74px">Leaderboard</span><span class="bt on" style="width:70px">Black Book</span></div>
+			<div class="bd">
+				<div class="lf" style="width:164px">
+					<div class="hd hd2"><span>Wanted</span><span>5 players</span></div>
+					<div class="zr sel"><span class="rogue">Stabbington</span><span class="n fel">Most Wanted</span></div>
+					<div class="zr"><span class="paladin">Bubblewrath</span><span class="n fel">yours</span></div>
+					<div class="zr"><span class="hunter">Longshot</span><span class="n">Morgrath</span></div>
+					<div class="zr"><span class="warrior">Grimhelm</span><span class="n">2 warlocks</span></div>
+					<div class="zr"><span class="druid">Thornpaw</span><span class="n">Ashwhisper</span></div>
+					<div class="lim"><div><span>Posted by you</span><span>1 of 15</span></div><div><span>Added automatically</span><span>1 of 200</span></div></div>
+				</div>
+				<div class="rt">
+					<div class="top"><span class="back2">« Back</span><span class="fel">Most Wanted</span></div>
+					<div class="ln big"><span class="rogue">Stabbington</span></div>
+					<div class="ln mut"><span>Level 60 Night Elf Rogue · Dawnblades</span></div>
+					<div class="ln mut"><span>Killed 2 warlocks, 5 times in all</span></div>
+					<div class="rule"></div>
+					<div class="hd">Wanted by</div>
+					<div class="ln"><span>You · 9 Nov 26</span><span class="mut">killed you ×3</span></div>
+					<div class="ln why"><span>Camped me at the Crossroads</span></div>
+					<div class="ln"><span>Morgrath · 7 Nov 26</span><span class="mut">killed ×2</span></div>
+					<div class="rule"></div>
+					<div class="ln"><span>In your dex</span><span class="dim">not yet</span></div>
+					<div class="acts"><span style="width:70px">Edit reason</span><span style="width:64px">Withdraw</span></div>
+				</div>
+			</div>
+			<div class="tabs"><span>Me</span><span>Mobs</span><span>Players</span><span>Raids</span><span>Milestones</span><span class="on">Friends</span></div>
+			<span class="grip"></span>
+		</div>
+	</div>
+	<div class="foot">SoulDex <b>&#9670;</b> Their souls. Your collection.</div>
+	<div class="note">Illustration of the in-game window and popup</div>
+</div>
+</body></html>
