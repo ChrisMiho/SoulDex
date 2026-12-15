@@ -22,6 +22,42 @@ local function split(str, sep)
 	end
 end
 
+local WHOLE = 255
+local PIECE = WHOLE - 1
+local FIRST, NEXT, LAST = "\001", "\002", "\003"
+
+local function midLetter(str, i)
+	local b = str:byte(i)
+	return b ~= nil and b >= 128 and b < 192
+end
+
+function Comm.pieces(str)
+	if type(str) ~= "string" or (#str <= WHOLE and not str:match("^[\001-\009]")) then
+		return nil
+	end
+	local out, from = {}, 1
+	while from <= #str do
+		local to = math.min(#str, from + PIECE - 1)
+		local cut = to
+		while cut > from and cut < #str and midLetter(str, cut + 1) do
+			cut = cut - 1
+		end
+		if cut == from and to > from then
+			cut = to
+		end
+		out[#out + 1] = str:sub(from, cut)
+		from = cut + 1
+	end
+	if #out == 1 then
+		out[2] = ""
+	end
+	for i, piece in ipairs(out) do
+		local mark = i == 1 and FIRST or (i == #out and LAST or NEXT)
+		out[i] = mark .. piece
+	end
+	return out
+end
+
 local function clean(value)
 	if value == nil then
 		return ""
@@ -386,6 +422,66 @@ function Comm.decodeBook(str)
 		rows[#rows + 1] = row
 	end
 	return rows
+end
+
+function Comm.brokenLetters(str)
+	if type(str) ~= "string" then
+		return 0
+	end
+	local broken, i, n = 0, 1, #str
+	while i <= n do
+		local b = str:byte(i)
+		if b < 128 then
+			i = i + 1
+		elseif b < 194 or b > 244 then
+			broken = broken + 1
+			i = i + 1
+		else
+			local need = b >= 240 and 3 or (b >= 224 and 2 or 1)
+			local got = 0
+			while got < need and midLetter(str, i + got + 1) do
+				got = got + 1
+			end
+			if got < need then
+				broken = broken + 1
+			end
+			i = i + got + 1
+		end
+	end
+	return broken
+end
+
+function Comm.whyUnreadable(str)
+	if type(str) ~= "string" then
+		return nil
+	end
+	local kind = str:sub(1, 1)
+	if (kind ~= "D" and kind ~= "B") or Comm.decode(str) then
+		return nil
+	end
+	local lines = split(str, "\n")
+	local function at(i, f)
+		return { line = i, lines = #lines, record = f[1]:sub(1, 1), fields = #f, broken = Comm.brokenLetters(lines[i]) }
+	end
+	local head = split(lines[1], TAB)
+	if #head ~= 2 or head[1] ~= kind or not versionOk(head[2]) then
+		return at(1, head)
+	end
+	local db = { mobs = {}, places = {}, players = {}, raids = {}, flat = true }
+	for i = 2, #lines do
+		local f = split(lines[i], TAB)
+		local ok
+		if kind == "D" then
+			local decode = decoders[f[1]]
+			ok = decode and decode(f, db)
+		else
+			ok = (#f == 6 or #f == 13) and readRow(f, 1, #f)
+		end
+		if not ok then
+			return at(i, f)
+		end
+	end
+	return { line = 0, lines = #lines, broken = Comm.brokenLetters(str) }
 end
 
 function Comm.encodeRow(row)

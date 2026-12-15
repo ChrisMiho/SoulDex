@@ -45,6 +45,7 @@ read_globals = {
 	"Ambiguate",
 	"C_AddOns",
 	"C_ChatInfo",
+	"ChatThrottleLib",
 	"C_Container",
 	"KillOnSightDB", -- another addon's saved table, read only (EnemyLists.lua)
 	"NaughtyOrNiceDB", -- another addon's saved table, read only (EnemyLists.lua)

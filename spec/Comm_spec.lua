@@ -202,6 +202,110 @@ describe("Comm", function()
 		assert.equal("Ka\195\166l \195\134ris", found)
 	end)
 
+	describe("pieces", function()
+		local function joined(pieces)
+			local out = {}
+			for i, piece in ipairs(pieces) do
+				out[i] = piece:sub(2)
+			end
+			return table.concat(out)
+		end
+
+		it("leaves a message that fits one whisper whole", function()
+			assert.is_nil(Comm.pieces("S\t1"))
+			assert.is_nil(Comm.pieces(string.rep("a", 255)))
+		end)
+
+		it("cuts a longer one into marked pieces of at most 255 bytes, as AceComm reads them", function()
+			local msg = string.rep("abcdefghij", 60)
+			local pieces = Comm.pieces(msg)
+			assert.equal(3, #pieces)
+			assert.equal("\001", pieces[1]:sub(1, 1))
+			assert.equal("\002", pieces[2]:sub(1, 1))
+			assert.equal("\003", pieces[3]:sub(1, 1))
+			for _, piece in ipairs(pieces) do
+				assert.is_true(#piece <= 255)
+			end
+			assert.equal(255, #pieces[1])
+			assert.equal(msg, joined(pieces))
+		end)
+
+		it("sends two pieces as a first and a last", function()
+			local pieces = Comm.pieces(string.rep("a", 256))
+			assert.equal(2, #pieces)
+			assert.equal("\001", pieces[1]:sub(1, 1))
+			assert.equal("\003", pieces[2]:sub(1, 1))
+		end)
+
+		it("never cuts a letter of two or more bytes in half", function()
+			for shift = 250, 256 do
+				local msg = string.rep("a", shift) .. string.rep("\195\169\226\130\172", 200)
+				local pieces = Comm.pieces(msg)
+				assert.equal(msg, joined(pieces))
+				for _, piece in ipairs(pieces) do
+					assert.is_true(#piece <= 255)
+					local first = piece:byte(2)
+					assert.is_false(first >= 128 and first < 192)
+				end
+			end
+		end)
+
+		it("cuts a run of bytes that isn't text anywhere rather than never", function()
+			local msg = "\195" .. string.rep("\169", 600)
+			local pieces = Comm.pieces(msg)
+			assert.equal(msg, joined(pieces))
+			for _, piece in ipairs(pieces) do
+				assert.is_true(#piece <= 255 and #piece > 1)
+			end
+		end)
+	end)
+
+	describe("why a message is unreadable", function()
+		local function bigDex()
+			local dex = ns.Dex.new({ mobs = {}, places = {}, players = {}, raids = {} })
+			local where = { time = 5, zone = "Dun Morogh", group = "Eastern Kingdoms" }
+			for i = 1, 5 do
+				dex:recordMob({ name = "Wolf " .. i }, where)
+			end
+			return Comm.encodeDex(dex.db)
+		end
+
+		it("counts letters that are cut or broken", function()
+			assert.equal(0, Comm.brokenLetters("R\195\169my \226\130\172 plain"))
+			assert.equal(1, Comm.brokenLetters("R\195my"))
+			assert.equal(1, Comm.brokenLetters("R\169my"))
+			assert.equal(1, Comm.brokenLetters("end\226\130"))
+			assert.equal(2, Comm.brokenLetters("\195\195"))
+			assert.equal(0, Comm.brokenLetters(nil))
+		end)
+
+		it("says nothing about a readable dex or book", function()
+			assert.is_nil(Comm.whyUnreadable(bigDex()))
+			assert.is_nil(Comm.whyUnreadable("S\t1\t5\t1\t1\t0"))
+		end)
+
+		it("names the first line a dex or book can't read, and whether its letters are broken", function()
+			local lines = {}
+			for line in (bigDex() .. "\n"):gmatch("(.-)\n") do
+				lines[#lines + 1] = line
+			end
+			lines[3] = lines[3]:sub(1, 8) .. "\195"
+			local why = Comm.whyUnreadable(table.concat(lines, "\n"))
+			assert.equal(3, why.line)
+			assert.equal(#lines, why.lines)
+			assert.equal("M", why.record)
+			assert.equal(1, why.broken)
+
+			why = Comm.whyUnreadable("D\t9")
+			assert.equal(1, why.line)
+			assert.equal(0, why.broken)
+
+			why = Comm.whyUnreadable("B\t1\nnot a row")
+			assert.equal(2, why.line)
+			assert.equal(1, why.fields)
+		end)
+	end)
+
 	it("rebuilds the shapes the readers use", function()
 		local d = Comm.decodeDex(Comm.encodeDex(fakeDb()))
 		assert.equal(4, d.mobs.Wolf.places["Elwynn Forest"].count)

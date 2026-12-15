@@ -13,7 +13,7 @@ local POLL_EVERY = 60
 local LOGIN_DELAY = 5
 local ANSWER_WAIT = 60
 local REQUEST_TTL = 90
-local TRANSFER_RATE = 300
+local TRANSFER_RATE = 200
 local TRANSFER_MARGIN = 30
 local TRANSFER_MAX = 600
 local NOT_FOUND_WINDOW = 5
@@ -122,6 +122,20 @@ function Net.transferTime(bytes)
 		bytes = 0
 	end
 	return math.min(TRANSFER_MAX, math.ceil(bytes / TRANSFER_RATE) + TRANSFER_MARGIN)
+end
+
+local MARKS = { ["\001"] = "first", ["\002"] = "next", ["\003"] = "last" }
+
+function Net.tallyPiece(tally, text)
+	tally = tally or { first = 0, next = 0, last = 0, single = 0, bytes = 0 }
+	if type(text) == "string" and text ~= "" then
+		local mark = MARKS[text:sub(1, 1)] or "single"
+		tally[mark] = tally[mark] + 1
+		if mark ~= "single" then
+			tally.bytes = tally.bytes + #text - 1
+		end
+	end
+	return tally
 end
 
 function Net.extendDeadline(deadline, now, bytes)
@@ -333,6 +347,9 @@ local state = {
 	classes = {},
 	expected = {},
 	expectedClaims = {},
+	long = {},
+	short = 0,
+	piece = false,
 }
 
 local function log(msg, fields)
@@ -426,6 +443,43 @@ local function requestTo(name)
 	return req and req.name == name and req or nil
 end
 
+local pump
+
+local function longPieceSent(job, didSend)
+	state.piece = false
+	job.bytes = job.bytes + #job.pieces[job.at] - 1
+	local last = job.at == #job.pieces
+	if didSend == false or last then
+		table.remove(state.long, 1)
+	end
+	job.done(job.arg, job.bytes, job.total, didSend)
+	pump()
+end
+
+pump = function()
+	if state.piece or state.short > 0 then
+		return
+	end
+	local job = state.long[1]
+	if not job then
+		return
+	end
+	if locked() then
+		table.remove(state.long, 1)
+		log("send cut", { kind = job.kind, to = job.distribution, target = job.target, sent = job.bytes, bytes = job.total })
+		job.done(job.arg, job.bytes, job.total, false)
+		return pump()
+	end
+	job.at = job.at + 1
+	state.piece = true
+	local ok = pcall(ChatThrottleLib.SendAddonMessage, ChatThrottleLib,
+		job.prio, Comm.PREFIX, job.pieces[job.at], job.distribution, job.target, Comm.PREFIX, longPieceSent, job
+	)
+	if not ok and state.piece then
+		longPieceSent(job, false)
+	end
+end
+
 local function send(msg, distribution, target, prio, callback, arg)
 	if not (state.enabled and msg) then
 		return
@@ -435,17 +489,41 @@ local function send(msg, distribution, target, prio, callback, arg)
 		return
 	end
 	local kind = msg:sub(1, 1)
-	log("send", { kind = kind, to = distribution, target = target, bytes = #msg, locked = locked() })
+	local pieces = Comm.pieces(msg)
+	log("send", {
+		kind = kind, to = distribution, target = target, bytes = #msg, pieces = pieces and #pieces or 1,
+		locked = locked(),
+	})
 	local function pieceDone(a, sent, total, result)
 		local outcome = Net.sendOutcome(sent, total, result)
 		if outcome then
-			log("sent", { kind = kind, to = distribution, target = target, result = outcome, code = result, locked = locked() })
+			log("sent", {
+				kind = kind, to = distribution, target = target, result = outcome, code = result, locked = locked(),
+				sent = sent, bytes = total,
+			})
 		end
 		if callback then
 			callback(a, sent, total, result)
 		end
 	end
-	Net:SendCommMessage(Comm.PREFIX, msg, distribution, target, prio, pieceDone, arg)
+	if pieces then
+		state.long[#state.long + 1] = {
+			pieces = pieces, at = 0, bytes = 0, total = #msg, kind = kind, prio = prio or "NORMAL",
+			distribution = distribution, target = target, done = pieceDone, arg = arg,
+		}
+		pump()
+		return
+	end
+	state.short = state.short + 1
+	local counted = true
+	Net:SendCommMessage(Comm.PREFIX, msg, distribution, target, prio, function(a, sent, total, result)
+		if counted and Net.sendOutcome(sent, total, result) then
+			counted = false
+			state.short = math.max(0, state.short - 1)
+		end
+		pieceDone(a, sent, total, result)
+		pump()
+	end, arg)
 end
 
 local function whisper(msg, target, prio, callback, arg)
@@ -810,6 +888,16 @@ function Net.OnCommReceived(_, prefix, message, distribution, sender)
 	local entry = ns.db.friends[name]
 	local req = requestTo(name)
 	local requested = req ~= nil and GetTime() <= req.deadline
+	if kind == "D" and req then
+		heard.announced = req.bytes
+		if req.tally then
+			heard.pieces = req.tally.first + req.tally.next + req.tally.last
+			heard.restarts = math.max(0, req.tally.first - 1)
+		end
+		if req.comingAt then
+			heard.seconds = GetTime() - req.comingAt
+		end
+	end
 	local added = entry ~= nil and entry.added == true
 	local asked = isOpen(state.expected, name)
 	local answered = entry ~= nil and isOpen(state.expectedClaims, name)
@@ -826,10 +914,34 @@ function Net.OnCommReceived(_, prefix, message, distribution, sender)
 		heardResult("ok")
 		handlers[kind](name, target, payload, distribution, message)
 	else
+		local why = Comm.whyUnreadable(message)
+		if why then
+			heard.line, heard.lines, heard.record, heard.fields, heard.broken =
+				why.line, why.lines, why.record, why.fields, why.broken
+		end
 		heardResult("unreadable")
 		if kind == "D" then
 			handlers.D(name, target, nil)
 		end
+	end
+end
+
+local function heardPiece(prefix, text, distribution, sender)
+	if not state.request then
+		return
+	end
+	local plain = Capture.plainString
+	if not (plain(prefix) and plain(text) and plain(distribution) and plain(sender)) then
+		return
+	end
+	if prefix ~= Comm.PREFIX or distribution ~= "WHISPER" then
+		return
+	end
+	local target = Capture.call(Ambiguate, sender, "none")
+	local name = Capture.plainString(target) and Friends.normalise(target)
+	local req = name and requestTo(name)
+	if req then
+		req.tally = Net.tallyPiece(req.tally, text)
 	end
 end
 
@@ -994,6 +1106,12 @@ function Net.browse(name)
 			C_Timer.After(left, giveUp)
 			return
 		end
+		local tally = req.tally
+		log("dex late", {
+			name = name, announced = req.bytes, coming = req.comingAt ~= nil,
+			pieces = tally and (tally.first + tally.next + tally.last) or 0, bytes = tally and tally.bytes or 0,
+			restarts = tally and math.max(0, tally.first - 1) or 0,
+		})
 		local text = req.comingAt and (name .. "'s dex didn't arrive in time.") or ("No answer from " .. name .. ".")
 		if quiet then
 			text = text .. " Showing the copy saved " .. (ns.UIFormat.dateText(savedAt) or "earlier") .. "."
@@ -1321,8 +1439,11 @@ local function start(db)
 	for event in pairs(UNLOCKED) do
 		pcall(frame.RegisterEvent, frame, event)
 	end
-	frame:SetScript("OnEvent", function(_, event)
-		if event == "GUILD_ROSTER_UPDATE" then
+	pcall(frame.RegisterEvent, frame, "CHAT_MSG_ADDON")
+	frame:SetScript("OnEvent", function(_, event, ...)
+		if event == "CHAT_MSG_ADDON" then
+			heardPiece(...)
+		elseif event == "GUILD_ROSTER_UPDATE" then
 			refreshClasses()
 		elseif UNLOCKED[event] then
 			payOwed()

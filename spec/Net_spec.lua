@@ -49,17 +49,29 @@ describe("Net", function()
 			assert.equal("Receiving Bob's dex...", Net.browseStatus("Bob", "receiving", nil))
 		end)
 
+		it("tallies the raw pieces of a long message as they arrive", function()
+			local t = Net.tallyPiece(nil, "\001abc")
+			Net.tallyPiece(t, "\002defg")
+			Net.tallyPiece(t, "\002hi")
+			Net.tallyPiece(t, "\003j")
+			assert.same({ first = 1, next = 2, last = 1, single = 0, bytes = 10 }, t)
+			Net.tallyPiece(t, "\001again")
+			Net.tallyPiece(t, "S\t1")
+			assert.equal(2, t.first)
+			assert.equal(1, t.single)
+		end)
+
 		it("estimates how long a dex takes from its size", function()
 			assert.equal(30, Net.transferTime(0))
 			assert.equal(31, Net.transferTime(1))
-			assert.equal(130, Net.transferTime(30000))
+			assert.equal(180, Net.transferTime(30000))
 			assert.equal(600, Net.transferTime(171000))
 			assert.equal(600, Net.transferTime(2000000))
 			assert.equal(30, Net.transferTime(nil))
-			assert.equal(1130, Net.extendDeadline(1090, 1000, 30000))
+			assert.equal(1180, Net.extendDeadline(1090, 1000, 30000))
 			assert.equal(1090, Net.extendDeadline(1090, 1000, 300))
-			assert.equal(100, Net.receiveLeft(1000, 30000, 1000))
-			assert.equal(40, Net.receiveLeft(1000, 30000, 1060))
+			assert.equal(150, Net.receiveLeft(1000, 30000, 1000))
+			assert.equal(90, Net.receiveLeft(1000, 30000, 1060))
 			assert.equal(0, Net.receiveLeft(1000, 30000, 1200))
 		end)
 
@@ -74,7 +86,7 @@ describe("Net", function()
 			assert.is_false(Net.maySendDex(100, nil, 95, nil))
 			assert.is_true(Net.maySendDex(105, nil, 95, nil))
 			assert.equal(60, Net.sendCeiling(0))
-			assert.equal(260, Net.sendCeiling(30000))
+			assert.equal(360, Net.sendCeiling(30000))
 			assert.equal(1200, Net.sendCeiling(2000000))
 		end)
 
@@ -366,8 +378,9 @@ describe("Net", function()
 			"LibStub", "CreateFrame", "C_Timer", "GetTime", "time", "UnitName", "Ambiguate",
 			"IsInGuild", "IsInRaid", "IsInGroup", "ChatFrame_AddMessageEventFilter", "ERR_CHAT_PLAYER_NOT_FOUND_S",
 			"GetNumGroupMembers", "GetNumGuildMembers", "GetGuildRosterInfo", "issecretvalue", "date", "UnitClass",
-			"GetGuildInfo", "C_ChatInfo", "IsEncounterInProgress",
+			"GetGuildInfo", "C_ChatInfo", "IsEncounterInProgress", "ChatThrottleLib",
 		}
+		local pieces
 		local saved, ns, sent, registered, printed, clock, wall, timers, filter, shown
 		local onEvent, finishSends, windowShown
 		local tick, refuseSends, chatLock
@@ -403,6 +416,16 @@ describe("Net", function()
 				end,
 			}
 			_G.LibStub = function(name) return name == "AceComm-3.0" and AceComm or nil end
+			pieces = {}
+			_G.ChatThrottleLib = {
+				SendAddonMessage = function(_, prio, prefix, text, dist, target2, queue, callback, arg)
+					local p = { prio = prio, prefix = prefix, text = text, dist = dist, target = target2, queue = queue }
+					p.done = function(ok)
+						callback(arg, ok ~= false, ok == false and 9 or 0)
+					end
+					pieces[#pieces + 1] = p
+				end,
+			}
 			_G.CreateFrame = function()
 				return { RegisterEvent = function() end, SetScript = function(_, _, fn) onEvent = fn end }
 			end
@@ -732,7 +755,7 @@ describe("Net", function()
 			timers[2].fn()
 			assert.equal(0, #printed)
 			assert.equal(3, #timers)
-			assert.equal(145, timers[3].delay)
+			assert.equal(245, timers[3].delay)
 			ns.Net.browse("Bob")
 			assert.equal(asks, #sent)
 			assert.equal(3, #timers)
@@ -750,10 +773,10 @@ describe("Net", function()
 			local asks = #sent
 			clock = clock + 5
 			ns.Net:OnCommReceived("SoulDex", ns.Comm.encodeComing(60000), "WHISPER", "Bob")
-			clock = 304
+			clock = 404
 			ns.Net.browse("Bob")
 			assert.equal(asks, #sent)
-			clock = 306
+			clock = 406
 			ns.Net.browse("Bob")
 			assert.equal(asks + 1, #sent)
 			assert.equal(ns.Comm.encodeRequest("R"), sent[#sent].text)
@@ -766,8 +789,8 @@ describe("Net", function()
 			ns.Net:OnCommReceived("SoulDex", ns.Comm.encodeComing(170000), "WHISPER", "Bob")
 			clock = 190
 			timers[2].fn()
-			assert.equal(140, timers[3].delay)
-			clock = 330
+			assert.equal(240, timers[3].delay)
+			clock = 430
 			timers[3].fn()
 			assert.equal("Bob's dex didn't arrive in time.", printed[#printed])
 			local payload = ns.Comm.encodeDex({ mobs = {}, places = {}, players = {}, raids = {} })
@@ -844,6 +867,136 @@ describe("Net", function()
 			clock = clock + 30
 			ns.Net:OnCommReceived("SoulDex", request, "WHISPER", "Bob")
 			assert.equal("D", sent[#sent].text:sub(1, 1))
+		end)
+
+		describe("long messages", function()
+			local long = "B\t1\n" .. string.rep("R\195\169my\tKill\n", 80)
+
+			local function joined()
+				local out = {}
+				for i, p in ipairs(pieces) do
+					out[i] = p.text:sub(2)
+				end
+				return table.concat(out)
+			end
+
+			local function finishAll()
+				local guard = 0
+				while pieces[#pieces] and not pieces[#pieces].finished and guard < 100 do
+					guard = guard + 1
+					local p = pieces[#pieces]
+					p.finished = true
+					p.done(true)
+				end
+			end
+
+			it("go out in pieces one at a time, and arrive whole", function()
+				start()
+				local results = {}
+				ns.Net.sendTo(long, "WHISPER", "Bob", function(_, sentBytes, total, result)
+					results[#results + 1] = { sent = sentBytes, total = total, result = result }
+				end)
+				assert.equal(1, #pieces)
+				assert.equal("SoulDex", pieces[1].prefix)
+				assert.equal("WHISPER", pieces[1].dist)
+				assert.equal("Bob", pieces[1].target)
+				pieces[1].finished = true
+				pieces[1].done(true)
+				assert.equal(2, #pieces)
+				finishAll()
+				assert.equal(long, joined())
+				assert.equal(#pieces, #results)
+				assert.equal(#long, results[#results].sent)
+				assert.equal("ok", ns.Net.sendOutcome(results[#results].sent, results[#results].total, results[#results].result))
+			end)
+
+			it("never wait behind each other's pieces: the second starts when the first ends", function()
+				start()
+				ns.Net.sendTo(long, "WHISPER", "Bob")
+				ns.Net.sendTo(long, "GUILD")
+				assert.equal(1, #pieces)
+				while pieces[#pieces].text:sub(1, 1) ~= "\003" do
+					assert.equal("WHISPER", pieces[#pieces].dist)
+					pieces[#pieces].done(true)
+				end
+				local firstEnds = #pieces
+				assert.equal("WHISPER", pieces[firstEnds].dist)
+				pieces[firstEnds].done(true)
+				assert.equal(firstEnds + 1, #pieces)
+				assert.equal("GUILD", pieces[#pieces].dist)
+				assert.equal("\001", pieces[#pieces].text:sub(1, 1))
+			end)
+
+			it("let a short message go before their next piece", function()
+				start()
+				finishSends = false
+				ns.Net.sendTo(long, "WHISPER", "Bob")
+				local before = #sent
+				ns.Net.sendTo(ns.Comm.encodeRequest("Q"), "WHISPER", "Ann")
+				assert.equal(before + 1, #sent)
+				pieces[1].done(true)
+				assert.equal(1, #pieces)
+				sent[#sent].progress(#sent[#sent].text)
+				assert.equal(2, #pieces)
+			end)
+
+			it("stop at a refused piece and report it", function()
+				start()
+				local results = {}
+				ns.Net.sendTo(long, "WHISPER", "Bob", function(_, sentBytes, total, result)
+					results[#results + 1] = ns.Net.sendOutcome(sentBytes, total, result)
+				end)
+				pieces[1].done(false)
+				assert.equal(1, #pieces)
+				assert.same({ "failed" }, results)
+				ns.Net.sendTo(long, "WHISPER", "Ann")
+				assert.equal(2, #pieces)
+				assert.equal("Ann", pieces[2].target)
+				assert.equal("\001", pieces[2].text:sub(1, 1))
+			end)
+
+			it("count a piece the library threw on as refused, and carry on with the next message", function()
+				start()
+				local results = {}
+				_G.ChatThrottleLib.SendAddonMessage = function() error("bad piece") end
+				ns.Net.sendTo(long, "WHISPER", "Bob", function(_, sentBytes, total, result)
+					results[#results + 1] = ns.Net.sendOutcome(sentBytes, total, result)
+				end)
+				assert.same({ "failed" }, results)
+				local tried = 0
+				_G.ChatThrottleLib.SendAddonMessage = function() tried = tried + 1 end
+				ns.Net.sendTo(long, "WHISPER", "Ann")
+				assert.equal(1, tried)
+			end)
+
+			it("drop the rest when chat locks part-way", function()
+				start()
+				local results = {}
+				ns.Net.sendTo(long, "WHISPER", "Bob", function(_, sentBytes, total, result)
+					results[#results + 1] = ns.Net.sendOutcome(sentBytes, total, result)
+				end)
+				chatLock = true
+				pieces[1].done(true)
+				assert.equal(1, #pieces)
+				assert.equal("failed", results[#results])
+			end)
+
+			it("carry a big dex at bulk priority after saying it is coming", function()
+				local db = start()
+				local where = { time = 5, zone = "Dun Morogh", group = "Eastern Kingdoms" }
+				for i = 1, 40 do
+					ns.dex:recordMob({ name = "Tr\195\182gg " .. i }, where)
+				end
+				ns.Net:OnCommReceived("SoulDex", ns.Comm.encodeRequest("R"), "WHISPER", "Bob")
+				local msg = ns.Comm.encodeDex(db)
+				assert.equal(ns.Comm.encodeComing(#msg), sent[#sent].text)
+				assert.equal("BULK", pieces[1].prio)
+				finishAll()
+				assert.equal(msg, joined())
+				clock = clock + 11
+				ns.Net:OnCommReceived("SoulDex", ns.Comm.encodeRequest("R"), "WHISPER", "Ann")
+				assert.equal("Ann", pieces[#pieces].target)
+			end)
 		end)
 
 		it("says the dex is coming, with its size, before sending it", function()
@@ -982,6 +1135,61 @@ describe("Net", function()
 				onEvent(nil, "PLAYER_ENTERING_WORLD")
 				timers[#timers].fn()
 			end
+
+			it("counts the raw pieces of the asked dex and says why it was unreadable", function()
+				start()
+				ns.Net.browse("Bob")
+				ns.Net:OnCommReceived("SoulDex", ns.Comm.encodeComing(600), "WHISPER", "Bob")
+				onEvent(nil, "CHAT_MSG_ADDON", "SoulDex", "\001D\t1\nM\t", "WHISPER", "Bob")
+				onEvent(nil, "CHAT_MSG_ADDON", "SoulDex", "\002Wo\195", "WHISPER", "Bob")
+				onEvent(nil, "CHAT_MSG_ADDON", "SoulDex", "\003lf", "WHISPER", "Bob")
+				onEvent(nil, "CHAT_MSG_ADDON", "SoulDex", "\001zzz", "WHISPER", "Zed")
+				onEvent(nil, "CHAT_MSG_ADDON", "Other", "\001zzz", "WHISPER", "Bob")
+				clock = clock + 7
+				ns.Net:OnCommReceived("SoulDex", "D\t1\nM\tWo\195lf", "WHISPER", "Bob")
+				local heard = line("recv", function(f) return f.kind == "D" end)
+				assert.equal("unreadable", heard.result)
+				assert.equal(3, heard.pieces)
+				assert.equal(0, heard.restarts)
+				assert.equal(7, heard.seconds)
+				assert.equal(2, heard.line)
+				assert.equal("M", heard.record)
+				assert.equal(1, heard.broken)
+			end)
+
+			it("logs what arrived of a dex that never came", function()
+				start()
+				ns.Net.browse("Bob")
+				ns.Net:OnCommReceived("SoulDex", ns.Comm.encodeComing(600), "WHISPER", "Bob")
+				onEvent(nil, "CHAT_MSG_ADDON", "SoulDex", "\001D\t1\nM\t", "WHISPER", "Bob")
+				onEvent(nil, "CHAT_MSG_ADDON", "SoulDex", "\002Wolf", "WHISPER", "Bob")
+				clock = clock + 1000
+				timers[#timers].fn()
+				local late = line("dex late")
+				assert.is_table(late)
+				assert.equal("Bob", late.name)
+				assert.equal(2, late.pieces)
+				assert.equal(600, late.announced)
+			end)
+
+			it("logs how far a send got", function()
+				start()
+				ns.Net.sendTo("Q\t1", "WHISPER", "Bob")
+				local done = line("sent", function(f) return f.kind == "Q" end)
+				assert.equal(3, done.sent)
+				assert.equal(3, done.bytes)
+			end)
+
+			it("puts the announced size beside the size of a dex that arrived", function()
+				start()
+				ns.Net.browse("Bob")
+				ns.Net:OnCommReceived("SoulDex", ns.Comm.encodeComing(6000), "WHISPER", "Bob")
+				ns.Net:OnCommReceived("SoulDex", "D\t1\nbroken", "WHISPER", "Bob")
+				local heard = line("recv", function(f) return f.kind == "D" end)
+				assert.equal("unreadable", heard.result)
+				assert.equal(6000, heard.announced)
+				assert.equal(10, heard.bytes)
+			end)
 
 			it("logs the game's guild answers at start", function()
 				start()

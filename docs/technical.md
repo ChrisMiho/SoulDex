@@ -668,8 +668,54 @@ list takes the add box's 20 px; the other views give it back.
 | Answer a newcomer's summary with ours | when unheard for longer than the heartbeat plus one poll |
 | Poll added friends (`Q`) | every 60 s |
 | Reply limits | one `Q` answer per sender per 10 s; one dex at a time, 10 s between people, 30 s to the same one |
-| Browse wait | 60 s then ask again, 90 s then give up; after a `W`, size ÷ 300 B/s + 30 s, at most 600 s |
+| Browse wait | 60 s then ask again, 90 s then give up; after a `W`, size ÷ 200 B/s + 30 s, at most 600 s |
 | Hide "No player named …" | 5 s after each whisper piece SoulDex sent that name |
+
+### Long messages
+
+A message over 255 bytes is cut by `Comm.pieces`, not by AceComm, and sent piece by
+piece through `ChatThrottleLib:SendAddonMessage` with AceComm's own markers (`\001`
+first, `\002` next, `\003` last, at most 254 bytes after the marker), so every copy's
+AceComm, older ones included, puts it back together. Two reasons:
+
+- **No letter cut in half.** AceComm cuts every 254 bytes, so a two-byte letter
+  (accented names, the `×` in "killed you ×2") can be split across two pieces. A friend's
+  multi-piece `D` and `B` then arrived short and unreadable (4,555, 4,108 and 2,584
+  bytes of one dex, while one-piece messages from the same sender were fine), which
+  points at the game dropping or changing a piece that isn't whole text. `Comm.pieces`
+  moves each cut back to the start of a letter (a run with no letter start is cut
+  anyway).
+- **Short messages aren't stuck behind a long one.** The game lets an addon prefix send
+  only about one message a second once its burst is spent (a 42,725-byte dex was still
+  going out after 110 s, where ChatThrottleLib's own 800 B/s would take about 60 s), and
+  ChatThrottleLib retries throttled pipes in a fixed order, so a dex at `BULK` held back
+  every `NORMAL` summary, request and heartbeat until it ended. Long messages wait in
+  `state.long`, first come first served, with at most one piece handed to
+  ChatThrottleLib at a time; the next piece waits until every short message already
+  given to AceComm (`state.short`) has reported back. One long message ends before the
+  next starts, so a receiver never has two in its spool at once.
+
+Before each piece the lock is checked; a long message meeting a lockdown is dropped
+with the rest unsent (`send cut` in the log) and reported as refused, like a refused
+piece, which also stops it. A piece ChatThrottleLib throws on counts as refused, so the
+queue never sticks. Each piece's result reaches the caller as AceComm's would:
+bytes sent so far, the whole size, and whether the game took it.
+
+**Monitoring a transfer.** The log shows where a dex went wrong without the payload:
+
+- `send` carries `pieces`; `sent` carries `sent` (bytes out when it ended) and `bytes`.
+- While a dex is asked for, `CHAT_MSG_ADDON` whispers from the asked person under the
+  prefix are tallied by marker (`Net.tallyPiece`: first, next, last, single, and the bytes
+  after the markers), before AceComm joins them.
+- `recv` of a `D` carries `announced` (the `W` size) beside `bytes` (what arrived),
+  `pieces` (raw pieces counted), `restarts` (extra first pieces, i.e. a second transfer
+  began before the first ended) and `seconds` since the `W`.
+- An unreadable `D` or `B` carries `Comm.whyUnreadable`: the first `line` that fails out
+  of `lines`, its `record` letter and `fields`, and `broken`, the letters on that line
+  that aren't whole UTF-8 (`Comm.brokenLetters`). Pieces missing shows as `bytes` below
+  `announced` with fewer `pieces` than `announced` ÷ 254; a letter mangled in transit
+  shows as `broken` above 0.
+- A dex that never arrives logs `dex late` with what was counted of it.
 
 ### Sends that fail
 
@@ -861,7 +907,7 @@ Every `send` and `sent` log line carries `locked`; a held broadcast logs
   in `kills`), else the suggestion's own reason.
 - **Size.** A full book of 15 hand-posted rows (40-byte reasons) and 200 automatic rows
   encodes to about 21,000 bytes with likely values (12-letter names, 24-letter guilds,
-  8-digit ids and times, two-digit kills): about 70 s at `Net.transferTime`'s rate,
+  8-digit ids and times, two-digit kills): about 105 s at `Net.transferTime`'s rate,
   longer when several people are answered at once. With the largest value in every field
   (9-digit ids, times and kills, level 255, 48-byte names and guilds) it is 37,153 bytes;
   a test holds that worst case under 37,500. The window for a whispered `B` after an `A`

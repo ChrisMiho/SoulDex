@@ -5,6 +5,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Friends: browsing a friend's dex works again when it holds accented names, and a long dex no longer holds up your other Friends messages while it is sent.
+
 ## [1.12.0] - 2026-12-12
 
 - The Black Book is now shared: every warlock on your Friends list sees the same wanted list, with each player's class colour, level, race and guild. New bounties, changed reasons and withdrawals reach your guild and group at once.

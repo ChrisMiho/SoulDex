@@ -420,6 +420,17 @@ Two players on a packaged build, same realm.
   runs `/console addonChatRestrictionsForced 1`) so the transfer stops. After the time
   A's tab showed, A presses Browse dex again: B is asked again and, once B's restriction
   is off, the dex arrives. Meanwhile a third player can still get B's dex.
+- **New in this version:** a dex with accented names (a soul like "Ruthléss" or
+  "Mílk") and one over about 20,000 bytes. With the log on, A browses B: B's log shows
+  `send ... kind="D" pieces=<n>` and later `sent ... kind="D" result="ok"`; A's log shows
+  `recv ... kind="D" result="ok"` with `bytes` equal to `announced`, and the dex opens.
+  While B's dex is going out, B's own summaries and requests still go out (`sent ...
+  kind="S" result="ok"` lines between the start and end of the dex), and a friend on the
+  previous version can still read B's dex.
+- **New in this version:** if a dex still fails, A's log says why: `recv ... kind="D"
+  result="unreadable"` with `announced`, `bytes`, `pieces`, `line`, `record` and
+  `broken`, or `dex late` with the pieces that came. B's log shows how far the send got
+  (`sent ... sent=<bytes> bytes=<total>`).
 - B claims something: A sees the new score within about 30 s (guild or group) or 60 s
   (added only). B logs out: about 10 minutes later dimmed, "Last seen <date>".
 - With two versions in one guild: the older prints "A newer SoulDex is out: ..." once.
