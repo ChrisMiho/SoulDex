@@ -5,7 +5,11 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-- Friends: browsing a friend's dex works again when it holds accented names, and a long dex no longer holds up your other Friends messages while it is sent.
+## [1.12.1] - 2026-12-15
+
+- Friends: a friend's dex with accented names should now arrive whole instead of "Couldn't read".
+- Sending a large dex no longer holds up your other Friends messages.
+- The diagnostic log records more about each dex transfer, to track down any that still fail.
 
 ## [1.12.0] - 2026-12-12
 
