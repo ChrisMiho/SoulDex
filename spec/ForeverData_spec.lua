@@ -9,6 +9,11 @@ describe("ForeverData", function()
 		assert.equal(9, #ns.RaidData)
 	end)
 
+	it("lists the Forever dungeons' zone texts", function()
+		local ns = LoadAddonFile("src/ForeverData.lua")
+		assert.same({ "Alcaz Prison", "City of Dalaran", "Krol'dok Stronghold" }, ns.ForeverDungeonZones)
+	end)
+
 	it("loads without the generated data and has unique keys", function()
 		local ns = LoadAddonFile("src/ForeverData.lua")
 		assert.equal(2, #ns.RaidData)

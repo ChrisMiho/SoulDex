@@ -151,7 +151,7 @@ At `PLAYER_LOGIN` the one-time rescore line prints if `takeRescoreNotice` says t
 | Key | Shape |
 |-----|-------|
 | `mobs[key]` | `{ name, level/levels, classification, creatureType, family, points, bonus, places = { [zone] = { count, first, last, myLevel, x, y } } }`; key: see Mob keys below |
-| `places[zone]` | `{ group }`: "Eastern Kingdoms", "Kalimdor", "Other", "Raids" or "Dungeons", set by the zone's first claim and never changed. A zone's first claim can be in the open world under a dungeon's name (Maraudon's outer caves give `GetRealZoneText()` "Maraudon" with instance type "none"), so `View.places` files any zone `Dungeons.isZone` knows under Dungeons whatever was saved; old and friends' dexes need no repair |
+| `places[zone]` | `{ group }`: "Eastern Kingdoms", "Kalimdor", "Other", "Raids" or "Dungeons", set by the zone's first claim and never changed. A zone's first claim can be in the open world under a dungeon's name (Maraudon's outer caves give `GetRealZoneText()` "Maraudon" with instance type "none"), so `View.places` files any zone `Dungeons.isZone` knows (a `DungeonData` zone or one in `ForeverDungeonZones`) under Dungeons whatever was saved; old and friends' dexes need no repair |
 | `players["Name-Realm"]` | `{ name, class, race, guild, count, first, last, firstLevel, lastLevel, points, bonus, places = { ... }, fights, wins, losses, fought }` (the last four only once fought), and, each only once known: `sex` (2 male, 3 female), `raceToken` (the English race token), `faction` ("Alliance" / "Horde"), `guildRank`, `honorLevel`, `honorTitle`, `title` (the PvP title), `killRank` (the rank title an honorable-kill line gave), `blows` (your killing blows), `deaths` and `died` (deaths the recap pinned on them, and the last one's time) |
 | `pendingFights["Name-Realm"]` | `{ name, first, last, fights, wins, losses, blows }`: fights with, and killing blows on, players not yet claimed, kept 24 h after `last`; a row made by a killing blow alone has `fights = 0` |
 | `killers["Name-Realm"]` | `{ name, class?, count, last }`: players the death recap named who have no soul in the dex; the 50 newest, 30 days after `last`. Used for Black Book suggestions, kill counts and the first-load backfill |
@@ -1493,7 +1493,11 @@ neither the dex nor the Black Book.
 - `src/ForeverData.lua` is hand-kept: The Barrow Deeps (10 players, 8 bosses) and Hyjal
   Summit (20, 13), marked `tbd` with no roster or instance ID (Blizzard's "World of
   Warcraft: Forever Raid Overview", news 24303009). When the data is known an entry gets
-  `instanceID` and `mobs` and loses `tbd`. Forever dungeons, when planned, go here too.
+  `instanceID` and `mobs` and loses `tbd`. `ForeverDungeonZones` holds the zone texts of
+  Forever's own dungeons as `GetRealZoneText()` gives them inside (Alcaz Prison, City of
+  Dalaran, Krol'dok Stronghold, from saved claims). They only place those zones under
+  Dungeons in the Mobs list: no boss list, no dungeon-boss score, no progress row. A new
+  Forever dungeon goes here too.
 - **Souls kept by name.** Instances hide the GUID, so a TBD raid's souls have no NPC ID.
   `Dex:raidSlot` keys them `raids["<raidKey>:<name>"]` (`known = false`); if the same
   name is already saved under a number in that raid (a readable GUID), that slot is

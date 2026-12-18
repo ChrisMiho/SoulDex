@@ -4,6 +4,7 @@ local Dungeons = {}
 ns.Dungeons = Dungeons
 
 local index
+local zones
 local normals = {}
 
 local function normal(name)
@@ -17,9 +18,16 @@ end
 
 local function build()
 	index = {}
+	zones = {}
+	for _, zone in ipairs(ns.ForeverDungeonZones or {}) do
+		if type(zone) == "string" then
+			zones[normal(zone)] = true
+		end
+	end
 	for _, dungeon in ipairs(ns.DungeonData or {}) do
 		if type(dungeon.zone) == "string" then
 			local key = normal(dungeon.zone)
+			zones[key] = true
 			local names = index[key] or {}
 			index[key] = names
 			for _, boss in ipairs(dungeon.bosses or {}) do
@@ -34,6 +42,7 @@ end
 
 function Dungeons.reset()
 	index = nil
+	zones = nil
 	normals = {}
 end
 
@@ -55,7 +64,7 @@ function Dungeons.isZone(zone)
 	if not index then
 		build()
 	end
-	return index[normal(zone)] ~= nil
+	return zones[normal(zone)] == true
 end
 
 function Dungeons.progress(mobs)

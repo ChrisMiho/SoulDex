@@ -5,7 +5,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-- Mobs: dungeons always appear under Dungeons; Maraudon could end up under Kalimdor.
+- Mobs: dungeons, Forever's own included, always appear under Dungeons; Maraudon could end up under Kalimdor.
 
 ## [1.12.1] - 2026-12-15
 

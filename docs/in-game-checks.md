@@ -839,9 +839,9 @@ Then SoulDex itself, diagnostic log on, in the open world:
   `zone` values in `src/DungeonData.lua`. If one differs, that dungeon's bosses score as
   elites: report the printed text so the generator's zone can be fixed. Any other dungeon
   you visit can be checked the same way against its `zone`.
-- Mobs tab: Maraudon (and every other dungeon you have souls in) is under DUNGEONS, not
-  KALIMDOR or EASTERN KINGDOMS, even in a dex whose first Maraudon claim was outside the
-  instance.
+- Mobs tab: Maraudon, Alcaz Prison, City of Dalaran, Krol'dok Stronghold (and every
+  other dungeon you have souls in) are under DUNGEONS, not KALIMDOR or EASTERN KINGDOMS,
+  even in a dex whose first Maraudon claim was outside the instance.
 - Claim a hand-listed boss (one of The Seven in Blackrock Depths, or Hamhock in The
   Stockade): popup "DUNGEON BOSS SOUL CLAIMED", +15.
 - On General Drakkisath in Upper Blackrock Spire, `/dump UnitClassification("target")`

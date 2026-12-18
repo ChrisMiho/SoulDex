@@ -7,6 +7,8 @@ local RAIDS = {
 	{ key = "Hyjal", name = "Hyjal Summit", bossCount = 13, tbd = true, mobs = {} },
 }
 
+ns.ForeverDungeonZones = { "Alcaz Prison", "City of Dalaran", "Krol'dok Stronghold" }
+
 for i, raid in ipairs(RAIDS) do
 	table.insert(ns.RaidData, i, raid)
 end
