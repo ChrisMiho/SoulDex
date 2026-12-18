@@ -48,6 +48,16 @@ function Dungeons.bossIn(zone, name)
 	return names ~= nil and names[normal(name)] == 1
 end
 
+function Dungeons.isZone(zone)
+	if type(zone) ~= "string" then
+		return false
+	end
+	if not index then
+		build()
+	end
+	return index[normal(zone)] ~= nil
+end
+
 function Dungeons.progress(mobs)
 	if not index then
 		build()

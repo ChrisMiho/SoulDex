@@ -50,6 +50,9 @@ function View.places(dex)
 	for zone, count in pairs(counts) do
 		local info = db.places[zone] or (db.unknown and db.unknown[zone])
 		local group = info and info.group or GROUP_FALLBACK
+		if ns.Dungeons and ns.Dungeons.isZone(zone) then
+			group = GROUP_LAST
+		end
 		if not groups[group] then
 			groups[group] = {}
 			names[#names + 1] = group

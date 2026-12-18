@@ -41,7 +41,12 @@ describe("View", function()
 				},
 				{ key = "ZG", name = "Zul'Gurub", instanceID = 309, mobs = { { id = 1, name = "Zed" } } },
 			},
+			DungeonData = {
+				{ key = "Mara", name = "Maraudon", zone = "Maraudon", instanceID = 349, bosses = {} },
+			},
 		}
+		LoadAddonFile("src/Dungeons.lua", ns)
+		ns.Dungeons.reset()
 		LoadAddonFile("src/Raids.lua", ns)
 		LoadAddonFile("src/Points.lua", ns)
 		LoadAddonFile("src/Dex.lua", ns)
@@ -84,6 +89,17 @@ describe("View", function()
 				headers[#headers + 1] = r.header
 			end
 			assert.same({ "Other", "Raids", "Dungeons" }, headers)
+		end)
+
+		it("files a listed dungeon's zone under Dungeons whatever group it was saved with", function()
+			dex:recordMob(mob("Rotgrip"), ctx("Maraudon", "Kalimdor"))
+			dex:recordUnknown(ctx("Maraudon", "Kalimdor"))
+			dex:recordMob(mob("B"), ctx("Durotar", "Kalimdor"))
+			local seq = {}
+			for _, r in ipairs(View.places(dex)) do
+				seq[#seq + 1] = r.header or (r.place .. ":" .. r.count)
+			end
+			assert.same({ "Kalimdor", "Durotar:1", "Dungeons", "Maraudon:1" }, seq)
 		end)
 
 		it("is empty for an empty dex", function()

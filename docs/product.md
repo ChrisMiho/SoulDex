@@ -176,7 +176,9 @@ dex.
 - Left: "All zones" (every mob once), then places under headers in this order:
   **Eastern Kingdoms**, **Kalimdor**, **Other** (no continent, such as battlegrounds),
   **Raids** (raids SoulDex doesn't list), **Dungeons**. Each with its count of unique
-  mobs; places with nothing are not shown.
+  mobs; places with nothing are not shown. A place named exactly like one of the 19
+  vanilla dungeons (see Dungeon boss below) is always under **Dungeons**, even when its
+  first claim was outside the instance (Maraudon's outer caves are in Desolace).
 - **Folding:** clicking a header folds its places away ("+ KALIMDOR") or opens them
   ("- KALIMDOR"). Folds are saved.
 - **All zones** lists every mob on the first click and leaves the folds alone. Clicked
