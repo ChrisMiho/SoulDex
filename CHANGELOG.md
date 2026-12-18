@@ -5,6 +5,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.12.2] - 2026-12-18
+
 - Mobs: dungeons, Forever's own included, always appear under Dungeons; Maraudon could end up under Kalimdor.
 
 ## [1.12.1] - 2026-12-15
