@@ -9,6 +9,7 @@ local C = F.COLORS
 local WIDTH, HEIGHT = 380, 300
 local PAD = 7
 local TITLE_H, TAB_H = 20, 18
+local TAB_GAP, TAB_ROOM = 2, WIDTH - PAD - 24
 local TOOLBAR_H = 20
 local LEFT_W = 124
 local BODY_W = WIDTH - 2 * PAD
@@ -18,7 +19,7 @@ local PANE_X = LEFT_W + 3
 local LEFT_ROW_H, RIGHT_ROW_H = 16, 17
 local FULL_ROW_H = 16
 
-UI.TABS = { "Me", "Mobs", "Players", "Raids", "Milestones", "Friends" }
+UI.TABS = { "Me", "Mobs", "Players", "Raids", "Milestones", "Friends", "Black Book" }
 
 local FRIENDS_LEFT_W = 164
 local FRIENDS_RIGHT_X = FRIENDS_LEFT_W + 5
@@ -33,7 +34,6 @@ local BANNER_H = 14
 local CHIP_H = 18
 local BODY_Y = PAD + TITLE_H + 6 + TOOLBAR_H
 local VIEW_W = 48
-local MODE_W = { board = 74, book = 70 }
 local BOOK_VIEWS = { "wanted", "mine" }
 local BOOK_W = { wanted = 64, mine = 100 }
 local HANDLE_W = 7
@@ -71,7 +71,6 @@ local meBox, crest, tiles, recordList
 local friendsBox, friendsLeft, friendsRight, friendsNote, bookBox
 local tabButtons = {}
 local viewButtons = {}
-local modeButtons = {}
 local bookButtons = {}
 local chips = {}
 
@@ -148,8 +147,7 @@ local function friendsViewNow()
 end
 
 local function bookNow()
-	local w = ns.db and ns.db.window
-	return ns.UIBook ~= nil and state.tab == "Friends" and w ~= nil and w.friendsMode == "book"
+	return ns.UIBook ~= nil and state.tab == "Black Book"
 end
 
 local function splitNow()
@@ -294,9 +292,16 @@ local function selectLeft(value)
 	draw("select")
 end
 
-local function labelTab(button)
-	button.label:SetText(F.tabLabel(button.tab, state.owner))
-	button:SetSize(math.max(34, math.ceil(button.label:GetStringWidth() or 0) + 14), TAB_H - 2)
+local function labelTabs()
+	local widths = {}
+	for i, button in ipairs(tabButtons) do
+		button.label:SetText(F.tabLabel(button.tab, state.owner))
+		widths[i] = button.label:GetStringWidth() or 0
+	end
+	widths = F.tabWidths(widths, TAB_ROOM, TAB_GAP)
+	for i, button in ipairs(tabButtons) do
+		button:SetSize(widths[i], TAB_H - 2)
+	end
 end
 
 local function styleTabs()
@@ -308,11 +313,11 @@ local function styleTabs()
 			edge = on and F.BROWSE or F.BROWSE_DIM
 		end
 		UI.backdrop(button, on and "DIVIDER" or "TAB_BG", edge)
-		labelTab(button)
 		UI.textColor(button.label, on and "WHITE" or "TEXT")
 		UI.fill(button.underline, browsing and F.BROWSE or "ACCENT")
 		setShown(button.underline, on)
 	end
+	labelTabs()
 	frame:SetHeight(browsing and HEIGHT + BANNER_H + CHIP_H or HEIGHT)
 	bodyFrame:ClearAllPoints()
 	bodyFrame:SetPoint("TOPLEFT", PAD, -(BODY_Y + (browsing and CHIP_H or 0)))
@@ -498,15 +503,10 @@ local function drawToolbar()
 	setShown(searchBox, isCollection(tab))
 	local view = tab == "Friends" and friendsViewNow() or meViewNow()
 	local book = bookNow()
-	local hasViews = tab == "Me" or (tab == "Friends" and not book)
+	local hasViews = tab == "Me" or tab == "Friends"
 	for _, button in ipairs(viewButtons) do
 		setShown(button, hasViews and (tab == "Friends" or ns.View.meView(button.view) == button.view))
 		button.on = button.view == view
-		paintViewButton(button)
-	end
-	for _, button in ipairs(modeButtons) do
-		setShown(button, tab == "Friends" and ns.UIBook ~= nil)
-		button.on = (button.mode == "book") == book
 		paintViewButton(button)
 	end
 	local bookView = book and ns.BookView and ns.BookView.view(ns.db.window.bookView)
@@ -567,7 +567,7 @@ draw = function(action)
 	end
 	local tab = state.tab
 	local keepLeft, keepRight = F.keepScroll(action)
-	local left, right = ns.View.header(dex, bookNow() and "Black Book" or tab)
+	local left, right = ns.View.header(dex, tab)
 	titleLeft:ClearAllPoints()
 	if state.owner then
 		left = F.browseTitle(state.owner, state.savedAt, time())
@@ -601,12 +601,12 @@ draw = function(action)
 	if collection then
 		split = splitNow()
 		applySplit(split)
-	elseif tab == "Friends" then
+	elseif tab == "Friends" or tab == "Black Book" then
 		split = FRIENDS_LEFT_W
 	end
 	setShown(splitHandle, collection)
 	placeDivider(split)
-	setShown(friendsBox, tab == "Friends" and not bookNow())
+	setShown(friendsBox, tab == "Friends")
 	setShown(bookBox, bookNow())
 
 	setShown(chipBar, false)
@@ -974,22 +974,6 @@ local function buildToolbar()
 		x = x + BOOK_W[id] + TOOL_GAP
 	end
 
-	local previous
-	for i, mode in ipairs({ "book", "board" }) do
-		local button = UI.button(bar, mode == "book" and "Black Book" or "Leaderboard", MODE_W[mode], 16, function()
-			UI.setFriendsMode(mode)
-		end)
-		button.mode = mode
-		if previous then
-			button:SetPoint("RIGHT", previous, "LEFT", -TOOL_GAP, 0)
-		else
-			button:SetPoint("RIGHT", 0, 0)
-		end
-		button:SetScript("OnLeave", paintViewButton)
-		button:Hide()
-		modeButtons[i] = button
-		previous = button
-	end
 end
 
 local function buildSplitHandle(body)
@@ -1166,9 +1150,8 @@ local function buildTabs()
 		button.underline:SetPoint("BOTTOMLEFT", 3, 0)
 		button.underline:SetPoint("BOTTOMRIGHT", -3, 0)
 		UI.fill(button.underline, "ACCENT")
-		labelTab(button)
 		if previous then
-			button:SetPoint("LEFT", previous, "RIGHT", 2, 0)
+			button:SetPoint("LEFT", previous, "RIGHT", TAB_GAP, 0)
 		else
 			button:SetPoint("BOTTOMLEFT", PAD, PAD)
 		end
@@ -1178,6 +1161,7 @@ local function buildTabs()
 		tabButtons[i] = button
 		previous = button
 	end
+	labelTabs()
 	banner = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	banner:SetPoint("BOTTOMLEFT", PAD + 2, PAD + TAB_H + 1)
 	banner:SetPoint("RIGHT", -PAD, 0)
@@ -1421,18 +1405,6 @@ function UI.friendsView()
 	return friendsViewNow()
 end
 
-function UI.setFriendsMode(mode)
-	if ns.db and ns.db.window then
-		ns.db.window.friendsMode = mode == "book" and "book" or nil
-	end
-	if ns.UIBook then
-		ns.UIBook.reset()
-	end
-	if frame and frame:IsShown() then
-		draw("tab")
-	end
-end
-
 function UI.setBookView(view)
 	if ns.db and ns.db.window then
 		ns.db.window.bookView = view == "mine" and "mine" or nil
@@ -1445,17 +1417,13 @@ function UI.setBookView(view)
 	end
 end
 
-function UI.friendsMode()
-	return bookNow() and "book" or "board"
-end
-
 function UI.showBook()
 	if not ready() then
 		return
 	end
-	state.tab = "Friends"
+	state.tab = "Black Book"
 	ns.db.window = type(ns.db.window) == "table" and ns.db.window or {}
-	ns.db.window.tab, ns.db.window.friendsMode, ns.db.window.bookView = "Friends", "book", nil
+	ns.db.window.tab, ns.db.window.bookView = "Black Book", nil
 	state.dex, state.owner, state.compare, state.savedAt = nil, nil, nil, nil
 	state.filter, state.group = nil, nil
 	if not frame then
@@ -1484,11 +1452,12 @@ ns.onCatch = ns.onCatch or {}
 table.insert(ns.onLoaded, function(db)
 	F.applyTheme(type(db.settings) == "table" and db.settings.theme)
 	db.window = type(db.window) == "table" and db.window or {}
+	if db.window.tab == "Friends" and db.window.friendsMode == "book" then
+		db.window.tab = "Black Book"
+	end
+	db.window.friendsMode = nil
 	if isTab(db.window.tab) then
 		state.tab = db.window.tab
-	end
-	if db.window.friendsMode ~= "book" then
-		db.window.friendsMode = nil
 	end
 	if db.window.bookView ~= "mine" then
 		db.window.bookView = nil

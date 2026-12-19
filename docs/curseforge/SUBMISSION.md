@@ -78,7 +78,7 @@ soon as you can**; players trust them more. Good ones to take:
 - [ ] A named Soul Shard's tooltip in your bags (title "Soul of …").
 - [ ] The Friends tab with at least one guildie listed.
 - [ ] The Me tab, showing your rank and its progress bar.
-- [ ] The Friends tab on the Black Book, with a wanted player selected.
+- [ ] The Black Book tab, with a wanted player selected.
 
 Hide other UI clutter (Alt+Z hides the whole UI, so open the window first and crop).
 

@@ -72,7 +72,7 @@ this page in the same change when the "why" changes.
 | `Tooltip` | Shard tooltips and the unit tooltip line |
 | `UIList` | The pooled scrolling list and the painting helpers (theme-aware) |
 | `UI` | The window: title bar, toolbar, tabs, lists, Me tab, browsing |
-| `UIBook` | The Black Book view inside the Friends tab: lists, boxes, buttons |
+| `UIBook` | The Black Book tab: lists, boxes, buttons |
 | `UIDetail` | The trophy card |
 | `Options` | The options panel and the game Settings page |
 | `Net` | Friends: AceComm, summaries, dex transfer, the Friends tab |
@@ -166,7 +166,7 @@ At `PLAYER_LOGIN` the one-time rescore line prints if `takeRescoreNotice` says t
 | `friends[key]` | `{ summary, seen, added, version, dex, dexAt, dexSummary }` |
 | `blackBook` | `{ list = { ["<poster>:<id>"] = { id, target, poster, posted, reason?, class?, level?, race?, guild?, kills?, last?, auto?, claimedBy?, claimedAt?, told? } }, backfilled? }`: `backfilled` is true once the first-load backfill of kill counts on your open rows has started (see Automatic entries); `list` holds every bounty this client knows, open and claimed. Names are `Friends.normalise`d; times are Unix seconds; the detail fields (`class`, `level` 1..255, `race` 32 bytes, `guild` 48 bytes, `kills` >= 1, `last` time, `auto` true) are cleaned by `BlackBook.cleanDetails`, set when posting, and replaced with the poster's row when their later book arrives (`mergeBook` counts them as `updated`, logged in the `merge` line); a claim learned from someone else keeps none; `told` marks a claim already announced here |
 | `settings` | `Settings.DEFAULTS`: `popup`, `sound`, `announce`, `greeting`, `unitTooltip`, `bookChat`, `bookAuto`, `bookNear`, `popupScale`, `theme`, `noCastMacros`, `arrival` (default `capture`), `motes` (default on), plus `lookMoved`: set once by `Settings.movePlain` at load, before `normalise`, which moves a saved `arrival` of `plain` to `capture` with `motes` on; saved settings cannot tell a chosen Plain from an unchanged one, so every saved Plain moves once; a character with no saved settings gets the defaults with `lookMoved` already set; `normalise` keeps `lookMoved` and no option shows it |
-| `window` | position, `scale`, last tab, `split`, sort choices, `meView`, `friendsMode` (`"book"` while the Friends tab shows the Black Book, otherwise absent), `friendsView` (the Friends leaderboard's view: `all`, `mobs`, `pvp` or `bounties`; anything else reads as `all`; `meView` never holds `bounties`), `folds` (`{ [continent] = true }` for folded Mobs headers) |
+| `window` | position, `scale`, last tab, `split`, sort choices, `meView`, `friendsView` (the Friends leaderboard's view: `all`, `mobs`, `pvp` or `bounties`; anything else reads as `all`; `meView` never holds `bounties`), `folds` (`{ [continent] = true }` for folded Mobs headers) |
 | `scoring` | the scoring version the dex was last scored under (`Points.SCORING`), written by `takeRescoreNotice` |
 | `minimap` | LibDBIcon's own table: `hide`, `minimapPos` |
 
@@ -1120,10 +1120,17 @@ any list (1) when one name comes from several sources.
 
 ### Window
 
-The Black Book is a view of the Friends tab (`db.window.friendsMode`), not a seventh
-tab: the tab row is 366 px wide and the six tabs already fill most of it once the Me
-tab shows a browsed friend's name. `UI` draws the two mode buttons and, in the Black
-Book, the **Wanted** / **My claims** buttons where the view buttons sit
+The Black Book is the seventh tab, `"Black Book"` in `UI.TABS` and in `db.window.tab`.
+Seven tabs only just fit: the row has 349 px (`TAB_ROOM`, the window less its left
+padding and the 24 px kept clear of the resize grip), and the Me tab grows with a
+browsed friend's name. `UIFormat.tabWidths(labelWidths, room, gap)` gives each tab its
+label plus 14 px (at least 34) and, while the row is too wide, takes a pixel of padding
+from every tab at once, down to 6 px; `UI` re-measures the labels on every draw. The load
+hook reads a saved Friends tab with `db.window.friendsMode = "book"` as the Black Book
+tab and drops `friendsMode`, so a window saved with the Black Book showing on Friends
+reopens on it. `BookNet` redraws the window when a book changes while Friends
+(its Bounties view) or the Black Book is showing. `UI` draws the **Wanted** / **My
+claims** buttons where the view buttons sit
 (`db.window.bookView`: `"mine"` or nil, read through `BookView.view`; `UI.setBookView`
 saves it, `UI.showBook` clears it). The My claims label is
 `BookView.claimsLabel(UIBook.claimCount())`. `UI` hands the body to `UIBook.draw`;

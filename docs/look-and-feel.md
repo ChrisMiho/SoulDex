@@ -73,18 +73,19 @@ a fel-green edge.
   2. A 2 px rank progress line in place of a rule: dark track, accent fill.
   3. The toolbar strip (20 px): search box, Sort, Show or Group; on Me the All / Mobs /
      PvP buttons and on Friends All / Mobs / PvP / Bounties (48 px each, 3 px apart from
-     the left: 201 px for four; each tab with its own saved choice). On Friends the right
-     end holds **Leaderboard** (74 px) and **Black Book** (70 px, 147 px for both,
-     starting at 219 px), the chosen one drawn like a chosen view button; with Black Book
-     chosen the view buttons give way to **Wanted** (64 px) and **My claims** (100 px, 3 px
-     to its right: 167 px, inside the 201 px the four view buttons use), the chosen one
-     drawn the same way. Show opens a menu under it (16 px rows, the
+     the left: 201 px for four; each tab with its own saved choice). On the Black Book
+     tab the same place holds **Wanted** (64 px) and **My claims** (100 px, 3 px to its
+     right: 167 px, inside the 201 px the four view buttons use), the chosen one drawn
+     like a chosen view button. Show opens a menu under it (16 px rows, the
      choice on the left, its count muted on the right, the current one marked like a
      selected row) in the button's colours, on top of the lists.
   4. The body: a compact **left list** (124 px wide, draggable to 200 px) and a **right
      list** of names with `×count`. Friends uses 164 px on the left.
-  5. Tabs along the bottom (18 px): **Me · Mobs · Players · Raids · Milestones · Friends**.
-     The active tab has an accent underline.
+  5. Tabs along the bottom (18 px): **Me · Mobs · Players · Raids · Milestones · Friends
+     · Black Book**, 2 px apart. The active tab has an accent underline. Each tab is its
+     label plus 14 px (at least 34 px); when the row would run past 349 px (it stops short
+     of the resize grip in the corner, as when the Me tab carries a browsed friend's
+     name) every tab loses padding together, a pixel at a time, down to 6 px.
 - **Rows:** 16 px on the left, 17 px on the right. The selected left row has a 2 px
   accent marker on its left edge. A soul's row has a 2 px stripe in its rarity colour
   (dull purple for ordinary mobs). Unfinished goals carry a 2 px accent progress line
@@ -106,8 +107,7 @@ a fel-green edge.
 
 ## The Black Book
 
-A view of the Friends tab, not a tab of its own: seven tabs do not fit the 366 px tab
-row once the Me tab carries a browsed friend's name. It uses the Friends tab's split,
+A tab of its own, after Friends. It uses the Friends tab's split,
 164 px on the left and 197 px on the right. The right side does one job at a time:
 posting, one player, or one claim's story.
 

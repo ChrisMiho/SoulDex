@@ -108,7 +108,8 @@ end
 
 local function refresh()
 	local UI = ns.UI
-	if UI and UI.refresh and UI.currentTab and UI.currentTab() == "Friends" then
+	local tab = UI and UI.refresh and UI.currentTab and UI.currentTab()
+	if tab == "Friends" or tab == "Black Book" then
 		UI.refresh()
 	end
 end

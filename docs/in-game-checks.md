@@ -452,12 +452,17 @@ Two players on a packaged build, same realm.
 Two warlocks, A and B, on this build, same guild or group, each with an enemy player
 (E) they can reach. Turn the diagnostic log on for both.
 
+- **Tabs.** Seven tabs along the bottom, **Black Book** last after Friends, all on one
+  row, none overlapping each other or the resize grip in the corner, every label whole.
+  Browse a friend with a long first name (nine letters and "…"): the row still fits,
+  the tabs a little tighter. A copy that was closed on the old Friends-tab Black Book
+  reopens on the Black Book tab.
 - **Layout.** Friends tab: the toolbar shows All / Mobs / PvP / Bounties on the left
-  ("Bounties" fits its button) and **Leaderboard** and **Black Book** on the right, a gap
-  between them, nothing overlapping. The Me tab shows only All / Mobs / PvP. Click Black
-  Book: the title reads "SoulDex · Black Book", the view buttons give way to **Wanted**
-  (lit) and **My claims**, both inside the space the four view buttons used, a gap before
-  Leaderboard. The left side shows "WANTED" with "0 players", "No names in the Black Book
+  ("Bounties" fits its button), with no Leaderboard or Black Book buttons. The Me tab
+  shows only All / Mobs / PvP. Click the Black Book tab: the title reads "SoulDex · Black
+  Book", the view buttons give way to **Wanted** (lit) and **My claims**, both inside the
+  space the four view buttons used. A friend's new bounty shows on the Black Book tab
+  without clicking anything. The left side shows "WANTED" with "0 players", "No names in the Black Book
   yet. Someone out there has it coming.", and at the bottom under a thin rule "Posted by
   you 0 of 15" and "Added automatically 0 of 200". The right side shows "ADD A BOUNTY",
   the name box reading "Name or target" (whole, not cut, not under

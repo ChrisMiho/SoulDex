@@ -251,8 +251,6 @@ syncing work. What only the game can settle is still open; each item has its che
 - The enemy-list table shapes (Spy, Naughty or Nice, Kill on Sight) come from reading
   those addons' code, not from a saved-variables file of a real install. Check one of
   each in game (see [in-game-checks.md](in-game-checks.md#black-book)).
-- A tab of its own instead of a view of the Friends tab, if seven tabs can be made to
-  fit while a friend's name sits on the Me tab (measure the tab row in game first).
 - Claims pass between friends unsigned. If that is ever abused, take a claim only from
   the claimer or the poster.
 - The README and the CurseForge page do not mention the Black Book yet, nor that it is

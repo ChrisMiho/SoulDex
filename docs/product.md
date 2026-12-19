@@ -166,7 +166,7 @@ These were the user's own calls. Change them only when the user asks:
 ## The window
 
 `/souldex` or `/dex` (or the key binding, the addon-list entry, the minimap button)
-opens it. Tabs: **Me · Mobs · Players · Raids · Milestones · Friends**. Mobs is the
+opens it. Tabs: **Me · Mobs · Players · Raids · Milestones · Friends · Black Book**. Mobs is the
 default for a new character; after that the last tab is remembered, as is the window's
 position and size. Closing the window while browsing a friend reopens it on your own
 dex.
@@ -321,9 +321,8 @@ Groups start closed each session.
 
 ### Friends
 
-- **Leaderboard / Black Book** (saved): two buttons at the right of the toolbar choose
-  what the Friends tab shows. Leaderboard is described here; the Black Book has its own
-  section below.
+- The Friends tab is the leaderboard. The Black Book is the next tab, described in its
+  own section below.
 - **Views** (saved, apart from the Me tab's): **All**, **Mobs**, **PvP**, **Bounties**,
   as buttons in the toolbar where the Me tab has its own (the Me tab has no Bounties).
   All ranks by score, Mobs by unique mobs, PvP by unique players claimed. Each row shows
@@ -396,11 +395,11 @@ Groups start closed each session.
 A bounty board shared between the SoulDex warlocks who already see each other on
 Friends: guild, party or raid, and anyone added by name (each side sees the other's
 bounties once it has added them or shares a guild or group). It is the **Black Book**
-view of the Friends tab, chosen with the toolbar's **Black Book** button (**Leaderboard**
-goes back); `/souldex bounty` opens it on **Wanted**. The title reads "SoulDex · Black
-Book". It is for who is wanted, posting, and your own claims; everyone's claims are
-ranked on the leaderboard's **Bounties** view. Where the leaderboard has its view
-buttons, the Black Book has two (saved): **Wanted** and **My claims** ("My claims · N"
+tab, after Friends; `/souldex bounty` opens it on **Wanted**. A window last left on the
+Black Book reopens on it. The title reads "SoulDex · Black Book". It is for who is
+wanted, posting, and your own claims; everyone's claims are ranked on the Friends tab's
+**Bounties** view. Where the leaderboard has its view buttons, the Black Book has two
+(saved): **Wanted** and **My claims** ("My claims · N"
 once you have N claimed bounties to show there). While
 browsing a friend's dex it is still your own board. `/souldex bounty` ends a search,
 closes an open soul card and goes back to your own dex first, so the Black Book is

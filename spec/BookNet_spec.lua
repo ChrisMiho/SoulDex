@@ -224,6 +224,20 @@ describe("BookNet", function()
 			assert.same({ id = b.id, target = "Stabby", posted = T, reason = "camped the boat" }, row)
 		end)
 
+		it("a post redraws the window on the Friends and Black Book tabs only", function()
+			start()
+			local tab, redraws = "Mobs", 0
+			ns.UI = { currentTab = function() return tab end, refresh = function() redraws = redraws + 1 end }
+			ns.BookNet.post("Stabby")
+			assert.equal(0, redraws)
+			tab = "Black Book"
+			ns.BookNet.post("Gank")
+			assert.equal(1, redraws)
+			tab = "Friends"
+			ns.BookNet.post("Camper")
+			assert.equal(2, redraws)
+		end)
+
 		it("every change goes out at once as its own row", function()
 			start()
 			ns.BookNet.post("Stabby")

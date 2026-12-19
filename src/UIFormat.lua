@@ -153,6 +153,24 @@ function F.tabLabel(tab, owner)
 	return table.concat(chars, "", 1, F.TAB_NAME_MAX - 1) .. "\226\128\166"
 end
 
+F.TAB_PAD, F.TAB_MIN_PAD, F.TAB_MIN_W = 14, 6, 34
+
+function F.tabWidths(labels, room, gap)
+	local widths
+	for pad = F.TAB_PAD, F.TAB_MIN_PAD, -1 do
+		widths = {}
+		local total = gap * math.max(0, #labels - 1)
+		for i, label in ipairs(labels) do
+			widths[i] = math.max(F.TAB_MIN_W - (F.TAB_PAD - pad), math.ceil(label) + pad)
+			total = total + widths[i]
+		end
+		if total <= room then
+			return widths
+		end
+	end
+	return widths
+end
+
 local function allRow(text, total, selected)
 	return { text = text, right = tostring(total), value = ns.Browse.ALL, selected = selected == ns.Browse.ALL }
 end

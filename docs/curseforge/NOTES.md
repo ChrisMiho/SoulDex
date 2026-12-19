@@ -22,7 +22,7 @@ One image per section of `description.md`, in the same order:
    and the score each starts at (`src/Ranks.lua`), over the Me tab.
 6. **The grimoire** (`feature-6-themes.png`): the Me tab in all four themes, each with
    its own emblem.
-7. **The Black Book** (`feature-7-black-book.png`): the Friends tab's Black Book on
+7. **The Black Book** (`feature-7-black-book.png`): the Black Book tab on
    Wanted with a Most Wanted player selected, and a "BOUNTY CLAIMED" popup above the
    window. My claims, the suggestions and the nearby alert are bullets, not pictures.
 

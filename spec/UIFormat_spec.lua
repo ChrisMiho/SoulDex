@@ -669,6 +669,17 @@ describe("UIFormat", function()
 			assert.equal(string.rep("\195\137", 9) .. "\226\128\166", F.tabLabel("Me", long))
 		end)
 
+		it("tabs get their label plus 14 px, at least 34 px, when the row fits", function()
+			assert.same({ 34, 38, 62 }, F.tabWidths({ 12, 24, 47.2 }, 200, 2))
+		end)
+
+		it("tabs that would not fit lose padding until they do, down to 6 px", function()
+			local widths = F.tabWidths({ 10, 50, 50 }, 150, 2)
+			assert.same({ 28, 58, 58 }, widths)
+			assert.is_true(widths[1] + widths[2] + widths[3] + 4 <= 150)
+			assert.same({ 26, 106, 106 }, F.tabWidths({ 10, 100, 100 }, 100, 2))
+		end)
+
 		it("a class record shows the game's class name in the class's colour", function()
 			local colors = { ROGUE = { r = 1, g = 0.96, b = 0.41 } }
 			local records = {
