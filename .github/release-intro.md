@@ -1,12 +1,13 @@
-## 💜 SoulDex 1.12.2: Every crypt in its place
+## 💜 SoulDex 1.13.0: A book of its own
 
-*Even the dead deserve the right address.*
+*The names were always written in blood. Now they get their own page.*
 
 **What's new**
 
-- **Dungeons stay together.** Every dungeon, Forever's own included, now lists under Dungeons in Mobs.
-- **Maraudon fixed.** It no longer wanders off under Kalimdor.
+- **Black Book tab.** The bounty board moves out of Friends into its own tab, right beside it.
+- **Leaderboard stays put.** Friends still ranks your bounty hunters under Bounties.
+- **Picks up where you left off.** If you last closed SoulDex on the Black Book, it opens there.
 
-**Install:** download `SoulDex-v1.12.2-forever.zip` below and unzip it into `Interface\AddOns`, replacing your old `SoulDex` folder. `/reload` is enough.
+**Install:** download `SoulDex-v1.13.0-forever.zip` below and unzip it into `Interface\AddOns`, replacing your old `SoulDex` folder. `/reload` is enough.
 
 *Their souls. Your dex.*

@@ -5,6 +5,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-18
+
 - The Black Book is now its own tab, next to Friends. The Friends tab keeps the leaderboard, Bounties view included.
 
 ## [1.12.2] - 2026-12-18
