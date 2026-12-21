@@ -211,11 +211,12 @@ dex.
   click; bosses carry the skull either way.
 - **TBD raids** (Forever's, whose rosters are not published yet): the row reads `TBD`,
   or `N / ?` once N souls were claimed there, with no bar or tick. The right side starts
-  with "Roster still sealed: 8 bosses wait inside. Every soul you claim here is kept."
+  with "Roster still sealed: 9 bosses wait inside. Every soul you claim here is kept."
   (the raid's boss count) and lists the souls claimed there. A TBD raid is listed but
   not counted: it is left out of the Raids total, the Me tile, its own "Drained"
-  milestone and Raid Reaper until its data ships. Its instance is recognised by name the
-  first time a soul is claimed inside it (English clients).
+  milestone and Raid Reaper until its data ships. Forever's two are recognised by instance
+  ID on any client; a future TBD raid without one is recognised by its English name the
+  first time a soul is claimed inside it.
 - Raid data is Classic Era (1.15): Zul'Gurub, Molten Core, Onyxia's Lair, Blackwing Lair,
   AQ20, AQ40 and Naxxramas, covering every creature that can give a shard. A claimed
   raid creature the data lacks is still recorded under its raid.
@@ -879,9 +880,8 @@ All settings are saved per character.
   seen.
 - Creature type and family are missing for souls only ever claimed in instances.
 - A raid creature the list lacks, or any raid creature on a non-English client, named
-  in an instance, goes under Mobs > Raids. A TBD raid's instance is learned from its
-  English name only. A friend's TBD-raid souls show only once your client has learned
-  that raid.
+  in an instance, goes under Mobs > Raids (Forever's TBD raids excepted: they are known by
+  instance ID and keep every soul by name).
 - A saved friend's dex counts as up to date while their score numbers are unchanged;
   a repeat claim between star steps, or a known mob in a new zone, doesn't change them,
   so the copy can be slightly behind until their score moves.

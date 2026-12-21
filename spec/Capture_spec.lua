@@ -3162,34 +3162,34 @@ describe("Capture glue", function()
 			assert.same({}, dex.db.raids)
 			assert.equal("Raids", dex.db.places["Odd Keep"].group)
 		end)
-		it("files a claim in a TBD raid under that raid, learning its id from the name", function()
+		it("files a claim in a TBD raid under that raid by its instance id, learning nothing", function()
 			local ns, dex = setup()
-			local cand = { guid = "Creature-0-1-3001-2-555-3", info = { name = "Barrow Thing", classification = "elite" } }
+			local cand = { guid = "Creature-0-1-3052-2-555-3", info = { name = "Barrow Thing", classification = "elite" } }
 			local raidCtx = { time = 100, myLevel = 60, zone = "The Barrow Deeps", group = "Raids",
 				instanceName = "The Barrow Deeps" }
-			local r, kind = ns.Capture.recordCatch(dex, cand, raidCtx, "raid", 3001)
+			local r, kind = ns.Capture.recordCatch(dex, cand, raidCtx, "raid", 3052)
 			assert.equal("raid", kind)
 			assert.is_true(r.isNew)
 			assert.equal("Barrow Thing", dex.db.raids[555].name)
 			assert.is_nil(dex.db.mobs["Barrow Thing"])
-			assert.equal(3001, dex.db.instances.BD)
+			assert.is_nil(dex.db.instances.BD)
 		end)
 		it("files a TBD raid soul by name when the GUID is hidden, as the game does in instances", function()
 			local ns, dex = setup()
 			local raidCtx = { time = 100, myLevel = 60, zone = "Hyjal Summit", group = "Raids",
 				instanceName = "Hyjal Summit" }
 			local cand = { info = { name = "Abomination", classification = "elite" } }
-			local r, kind = ns.Capture.recordCatch(dex, cand, raidCtx, "raid", 3002)
+			local r, kind = ns.Capture.recordCatch(dex, cand, raidCtx, "raid", 2981)
 			assert.equal("raid", kind)
 			assert.is_true(r.isNew)
 			assert.equal(1, r.total)
 			local entry = dex.db.raids["Hyjal:Abomination"]
 			assert.equal("Abomination", entry.name)
-			assert.equal(3002, entry.instanceID)
+			assert.equal(2981, entry.instanceID)
 			assert.is_false(entry.known)
 			assert.is_nil(dex.db.mobs.Abomination)
-			assert.equal(3002, dex.db.instances.Hyjal)
-			r, kind = ns.Capture.recordCatch(dex, cand, raidCtx, "raid", 3002)
+			assert.is_nil(dex.db.instances.Hyjal)
+			r, kind = ns.Capture.recordCatch(dex, cand, raidCtx, "raid", 2981)
 			assert.equal("raid", kind)
 			assert.is_false(r.isNew)
 			assert.equal(2, dex.db.raids["Hyjal:Abomination"].count)
@@ -3200,7 +3200,7 @@ describe("Capture glue", function()
 				end
 			end
 			assert.equal(1, hyjal.caught)
-			local mobs = ns.View.raidMobs(dex, 3002)
+			local mobs = ns.View.raidMobs(dex, 2981)
 			assert.equal(1, #mobs)
 			assert.equal("Abomination", mobs[1].name)
 			assert.equal(2, mobs[1].count)
@@ -3211,12 +3211,12 @@ describe("Capture glue", function()
 			local raidCtx = { time = 100, myLevel = 60, zone = "The Barrow Deeps", group = "Raids",
 				instanceName = "The Barrow Deeps" }
 			local hidden = { info = { name = "Barrow Thing", classification = "elite" } }
-			local seen = { guid = "Creature-0-1-3001-2-555-3", info = { name = "Barrow Thing", classification = "elite" } }
-			ns.Capture.recordCatch(dex, hidden, raidCtx, "raid", 3001)
-			ns.Capture.recordCatch(dex, seen, raidCtx, "raid", 3001)
+			local seen = { guid = "Creature-0-1-3052-2-555-3", info = { name = "Barrow Thing", classification = "elite" } }
+			ns.Capture.recordCatch(dex, hidden, raidCtx, "raid", 3052)
+			ns.Capture.recordCatch(dex, seen, raidCtx, "raid", 3052)
 			assert.is_nil(dex.db.raids["BD:Barrow Thing"])
 			assert.equal(2, dex.db.raids[555].count)
-			ns.Capture.recordCatch(dex, hidden, raidCtx, "raid", 3001)
+			ns.Capture.recordCatch(dex, hidden, raidCtx, "raid", 3052)
 			assert.is_nil(dex.db.raids["BD:Barrow Thing"])
 			assert.equal(3, dex.db.raids[555].count)
 		end)

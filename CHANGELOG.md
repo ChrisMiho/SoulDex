@@ -5,6 +5,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Raids: The Barrow Deeps and Hyjal Summit are recognised from the first soul on any client language, and their notes count 9 and 12 bosses.
+
 ## [1.13.0] - 2026-12-18
 
 - The Black Book is now its own tab, next to Friends. The Friends tab keeps the leaderboard, Bounties view included.

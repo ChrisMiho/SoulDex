@@ -1497,10 +1497,17 @@ neither the dex nor the Black Book.
   the file header and README): `luajit scripts/gen_raids.lua <path to classicNpcDB.lua>`.
   Never hand-edit it. Summoned bosses without spawn data come from a hand-kept list in
   the generator; the boss flag is also set by creature rank.
-- `src/ForeverData.lua` is hand-kept: The Barrow Deeps (10 players, 8 bosses) and Hyjal
-  Summit (20, 13), marked `tbd` with no roster or instance ID (Blizzard's "World of
-  Warcraft: Forever Raid Overview", news 24303009). When the data is known an entry gets
-  `instanceID` and `mobs` and loses `tbd`. `ForeverDungeonZones` holds the zone texts of
+- `src/ForeverData.lua` is hand-kept: The Barrow Deeps (10 players, instance 3052, 9
+  bosses) and Hyjal Summit (20, instance 2981, 12), marked `tbd` with no roster. The
+  instance IDs and boss counts come from the client's own tables for the Forever build
+  (product `wowf` 1.60.1.71542 on wago.tools): `Map` for the IDs, `DungeonEncounter`
+  rows by `MapID` for the counts (Blizzard's earlier "Raid Overview", news 24303009, said
+  8 and 13). 3052 matches the ID learned in game. Those tables hold encounters, not
+  creatures: this client's `Creature` table has no raid NPCs, so NPC IDs and trash still
+  need another source. With an `instanceID` the raid is found by ID and nothing is
+  learned; `Raids.learn` stays for a TBD raid without one, and a saved learned ID equal
+  to the listed one is accepted. When the roster is known an entry gets `mobs` and loses
+  `tbd`. `ForeverDungeonZones` holds the zone texts of
   Forever's own dungeons as `GetRealZoneText()` gives them inside (Alcaz Prison, City of
   Dalaran, Krol'dok Stronghold, from saved claims). They only place those zones under
   Dungeons in the Mobs list: no boss list, no dungeon-boss score, no progress row. A new

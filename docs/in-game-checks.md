@@ -131,7 +131,7 @@ restart; `/reload` is enough otherwise). With the diagnostic log on, the log aft
   guilds by count, "No guild" last; a guild lists its players in class colours; reopening
   the window returns to Class.
 - Raids: The Barrow Deeps and Hyjal Summit first, reading `TBD`; clicking one shows the
-  "Roster still sealed" note (8 / 13 bosses). Other raids show claimed/total with a bar, or
+  "Roster still sealed" note (9 / 12 bosses). Other raids show claimed/total with a bar, or
   a tick when done; `? ? ?` rows do nothing on click.
 - **New in this version:** the first login after updating prints "New milestones: N were
   already yours. See the Milestones tab." once (not after `/reload`), with no popup and
@@ -831,7 +831,8 @@ Then SoulDex itself, diagnostic log on, in the open world:
 - In a raid, `/dump UnitGUID("target")`: the sixth dash-separated field must match that
   creature's ID in `src/RaidData.lua`, for a boss and a trash mob.
 - In each Forever raid (open from 2026-12-09): `/dump GetInstanceInfo()` (first value the
-  raid's name as listed, second `"raid"`, note the eighth, the instance ID). Claim a soul:
+  raid's name as listed, second `"raid"`, the eighth 3052 for The Barrow Deeps and 2981
+  for Hyjal Summit). Claim a soul:
   popup, listed under that raid (not under Mobs > Raids), row `1 / ?`, still there after
   `/reload`. Claim the same creature again: one row with `×2`, not two. For each boss
   and a few trash mobs note the name and the GUID's sixth field, and the boss achievement

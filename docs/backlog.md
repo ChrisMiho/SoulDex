@@ -7,10 +7,11 @@ is in progress), build it, describe the result in [product.md](product.md) and
 
 ## Fill in Forever's raids
 
-The Barrow Deeps and Hyjal Summit open on 2026-12-09 with no published rosters. From the
-checks in [in-game-checks.md](in-game-checks.md#raid-data): each raid's instance ID, and
-each creature's name and NPC ID. Then give the entries in `src/ForeverData.lua` their
-`instanceID` and `mobs` and drop `tbd`; souls already kept by name move to their slots
+The Barrow Deeps and Hyjal Summit open on 2026-12-09 with no published rosters. Their
+instance IDs and boss counts are in (see technical.md, Raid data). Still needed: each
+creature's name and NPC ID, which the client's tables don't hold (checks in
+[in-game-checks.md](in-game-checks.md#raid-data); Questie once it covers these raids).
+Then give the entries in `src/ForeverData.lua` their `mobs` and drop `tbd`; souls already kept by name move to their slots
 on the next login. Forever's 5-player dungeons could get a
 Dungeons list the same way.
 

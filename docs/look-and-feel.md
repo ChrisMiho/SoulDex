@@ -31,7 +31,7 @@ a fel-green edge.
   `MASTERY: 3 STARS`, `RANK UP`, `BOUNTY CLAIMED`, `YOUR BOUNTY CLAIMED`,
   `MOST WANTED CLAIMED`.
 - Empty states are in character: "No souls claimed yet. Go drain something.", "Roster
-  still sealed: 8 bosses wait inside. Every soul you claim here is kept."
+  still sealed: 9 bosses wait inside. Every soul you claim here is kept."
 - **Flavour lines** on mob cards are short and silly, built from templates ("A Wolf of
   Elwynn. Bites first, howls later."). Fixed per mob. Players get none.
 - **Guild announcements** read "[SoulDex] <name>: <what was done>. <tail>": a plain
