@@ -5,10 +5,11 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-- Claiming a soul no longer stutters with a big dex: the score and milestones are kept up to date instead of recounted on every shard.
+## [1.14.0] - 2026-12-22
+
+- Claiming a soul no longer stutters with a big dex.
+- Raids: The Barrow Deeps and Hyjal Summit are recognised on any client language and show a count with a progress bar: their 9 and 12 bosses plus every other soul you find inside.
 - `/souldex log perf` shows how long a claim's totals take and how much memory SoulDex uses.
-- Raids: The Barrow Deeps and Hyjal Summit are recognised from the first soul on any client language, and their notes count 9 and 12 bosses.
-- Raids: The Barrow Deeps and Hyjal Summit show a count and a progress bar, their bosses plus every other soul found inside, instead of `TBD` and `?`.
 
 ## [1.13.0] - 2026-12-18
 
