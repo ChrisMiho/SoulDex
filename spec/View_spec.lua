@@ -314,6 +314,29 @@ describe("View", function()
 			assert.equal("Barrow Thing", mobs[1].name)
 		end)
 
+		it("counts a sealed raid as its bosses plus the other souls found inside", function()
+			ns.Raids.byKey("BD").bossCount = 9
+			dex:raidFor(3001, "The Barrow Deeps")
+			assert.same({ 0, 9 }, { View.raids(dex)[1].caught, View.raids(dex)[1].total })
+			dex:recordRaid(mob("Barrow Thing", { classification = "elite" }), ctx("The Barrow Deeps", "Raids"), 3001, 555)
+			dex:recordRaid(mob("Barrow Thing", { classification = "elite" }), ctx("The Barrow Deeps", "Raids"), 3001, 555)
+			dex:recordRaid(mob("Barrow Lord", { classification = "worldboss" }), ctx("The Barrow Deeps", "Raids"), 3001, 556)
+			local row = View.raids(dex)[1]
+			assert.equal(2, row.caught)
+			assert.equal(10, row.total)
+			assert.is_false(row.done)
+			assert.is_true(row.tbd)
+		end)
+
+		it("never counts fewer bosses than were claimed in a sealed raid", function()
+			ns.Raids.byKey("BD").bossCount = 1
+			dex:raidFor(3001, "The Barrow Deeps")
+			dex:recordRaid(mob("Lord A", { classification = "worldboss" }), ctx("The Barrow Deeps", "Raids"), 3001, 1)
+			dex:recordRaid(mob("Lord B", { classification = "worldboss" }), ctx("The Barrow Deeps", "Raids"), 3001, 2)
+			local row = View.raids(dex)[1]
+			assert.same({ 2, 2, false }, { row.caught, row.total, row.done })
+		end)
+
 		it("keeps TBD raids out of the header and Me totals", function()
 			dex:raidFor(3001, "The Barrow Deeps")
 			dex:recordRaid(mob("Barrow Thing"), ctx("The Barrow Deeps", "Raids"), 3001, 555)

@@ -133,8 +133,11 @@ restart; `/reload` is enough otherwise). With the diagnostic log on, the log aft
 - Players: "All classes" first; "Group: Class" → "Group: Guild" lists "All guilds", your
   guilds by count, "No guild" last; a guild lists its players in class colours; reopening
   the window returns to Class.
-- Raids: The Barrow Deeps and Hyjal Summit first, reading `TBD`; clicking one shows the
-  "Roster still sealed" note (9 / 12 bosses). Other raids show claimed/total with a bar, or
+- Raids: The Barrow Deeps and Hyjal Summit first, in muted text with a bar: Hyjal
+  untouched reads `0/12`; The Barrow Deeps reads its claimed souls over 9 plus the
+  non-boss souls claimed there (15 elites: `15/24`). A boss claimed inside adds to the
+  first number only. Clicking one shows the "Roster still sealed" note (9 / 12 bosses).
+  The header's raid total and the Raids tile leave both out. Other raids show claimed/total with a bar, or
   a tick when done; `? ? ?` rows do nothing on click.
 - **New in this version:** the first login after updating prints "New milestones: N were
   already yours. See the Milestones tab." once (not after `/reload`), with no popup and

@@ -302,7 +302,7 @@ function F.raidRows(rows, selected)
 	local out = {}
 	for _, row in ipairs(rows) do
 		local right = row.done and CHECK or (row.caught .. "/" .. row.total)
-		if row.tbd then
+		if row.tbd and row.total == 0 then
 			right = row.caught == 0 and "TBD" or (row.caught .. " / ?")
 		end
 		out[#out + 1] = {

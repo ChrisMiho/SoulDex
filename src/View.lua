@@ -155,15 +155,25 @@ function View.guilds(dex)
 end
 
 local function claimedIn(dex, instanceID)
-	local n = 0
+	local n, bosses = 0, 0
 	if instanceID ~= nil then
 		for _, entry in pairs(dex.db.raids) do
 			if entry.instanceID == instanceID then
 				n = n + 1
+				if entry.classification == "worldboss" then
+					bosses = bosses + 1
+				end
 			end
 		end
 	end
-	return n
+	return n, bosses
+end
+
+local function sealedTotal(raid, caught, bosses)
+	if type(raid.bossCount) ~= "number" then
+		return 0
+	end
+	return math.max(raid.bossCount, bosses) + caught - bosses
 end
 
 function View.raids(dex)
@@ -172,7 +182,9 @@ function View.raids(dex)
 		local caught, total = dex:raidProgress(raid.instanceID)
 		local tbd = raid.tbd == true
 		if tbd then
-			caught, total = claimedIn(dex, raid.instanceID), 0
+			local bosses
+			caught, bosses = claimedIn(dex, raid.instanceID)
+			total = sealedTotal(raid, caught, bosses)
 		end
 		rows[#rows + 1] = {
 			key = raid.key,
@@ -180,7 +192,7 @@ function View.raids(dex)
 			name = raid.name,
 			caught = caught,
 			total = total,
-			done = total > 0 and caught == total,
+			done = not tbd and total > 0 and caught == total,
 			tbd = tbd,
 		}
 	end

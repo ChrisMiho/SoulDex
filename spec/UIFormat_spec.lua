@@ -343,6 +343,21 @@ describe("UIFormat", function()
 			assert.is_false(rows[2].selected)
 		end)
 
+		it("shows a sealed raid with a boss count as claimed / known, muted, with a bar", function()
+			local rows = F.raidRows({
+				{ key = "BD", name = "The Barrow Deeps", caught = 15, total = 24, done = false, tbd = true },
+				{ key = "Hyjal", name = "Hyjal Summit", caught = 0, total = 12, done = false, tbd = true },
+				{ key = "X", name = "Full", caught = 9, total = 9, done = false, tbd = true },
+			})
+			assert.equal("15/24", rows[1].right)
+			assert.equal(15 / 24, rows[1].bar)
+			assert.equal("0/12", rows[2].right)
+			assert.equal("9/9", rows[3].right)
+			assert.equal(1, rows[3].bar)
+			assert.is_not_nil(rows[1].rightColor)
+			assert.equal(rows[1].rightColor, rows[3].rightColor)
+		end)
+
 		it("writes the TBD note", function()
 			assert.equal("Roster still sealed: 8 bosses wait inside. Every soul you claim here is kept.",
 				F.tbdNote({ bossCount = 8 }).text)

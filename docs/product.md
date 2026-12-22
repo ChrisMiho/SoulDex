@@ -209,8 +209,12 @@ dex.
   when complete. WoW: Forever's raids come first.
 - Right: **every** creature of the raid. Unclaimed ones read `? ? ?` and do nothing on
   click; bosses carry the skull either way.
-- **TBD raids** (Forever's, whose rosters are not published yet): the row reads `TBD`,
-  or `N / ?` once N souls were claimed there, with no bar or tick. The right side starts
+- **TBD raids** (Forever's, whose rosters are not published yet): the row reads
+  `claimed / known` in muted text with a bar and never a tick. Known is the raid's boss
+  count plus every other soul claimed there: The Barrow Deeps with 15 elites claimed
+  reads `15/24`, an untouched Hyjal Summit `0/12`. A soul the game calls a world boss
+  counts as one of the bosses, and more claimed bosses than the count raise it. A TBD
+  raid with no boss count reads `TBD`, or `N / ?` once N souls were claimed. The right side starts
   with "Roster still sealed: 9 bosses wait inside. Every soul you claim here is kept."
   (the raid's boss count) and lists the souls claimed there. A TBD raid is listed but
   not counted: it is left out of the Raids total, the Me tile, its own "Drained"
