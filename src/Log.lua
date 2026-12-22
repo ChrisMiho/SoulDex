@@ -145,13 +145,21 @@ function Log.parse(arg)
 	end
 	local word, rest = arg:match("^(%S+)%s*(.*)$")
 	word = word:lower()
-	if (word == "on" or word == "off" or word == "clear") and rest == "" then
+	if (word == "on" or word == "off" or word == "clear" or word == "perf") and rest == "" then
 		return word
 	end
 	if word == "mark" then
 		return "mark", rest:sub(1, Log.MAX_NOTE)
 	end
 	return "help"
+end
+
+function Log.timeIt(clock, fn, runs)
+	local start = clock()
+	for _ = 1, runs do
+		fn()
+	end
+	return (clock() - start) / runs
 end
 
 function Log.newThrottle(seconds)

@@ -105,12 +105,56 @@ log in `SoulDexProbeLog`). Never shipped.
   spec helper builds the `issecretvalue` stubs from it, so tests can't drift from the
   real client. Today each spec writes its own stubs.
 
+## Performance
+
+A review on 2026-12-22 measured the claim path (now fixed: technical.md, Totals kept
+between claims) and found these, biggest first. Measure with `/souldex log perf` and the
+diagnostic log before and after.
+
+- **Friend polling:** `Net.dueQueries` asks every added friend every 60 s, offline ones
+  included, because `seen` only moves on a summary. Each answer sends a summary and a
+  Black Book hash, and each hash makes the receiver sort and hash the whole book. Skip
+  friends heard on the guild channel or in the group, back off friends who don't
+  answer, and cache our own summary and hash until they change. The wire stays the same.
+- **Roster events:** every `GUILD_ROSTER_UPDATE` and `GROUP_ROSTER_UPDATE` walks the
+  whole guild in `rosterClasses`, a table and a `normalise` per member. Rebuild once a
+  second or two after the last event; read the class with `select`; a group change
+  rescans the group only. A message that arrives in that gap must wait for the class,
+  not be dropped.
+- **Group announces:** a group change while grouped announces to the whole guild (30 s
+  gap), and a newcomer makes every warlock announce to the guild. Send group announces
+  to the group only, when its members changed.
+- **Every player seen:** `BookNet.near` cleans the name and scans the whole book on each
+  nameplate and mouseover; `Foes.seen` scans its 500 rows to drop the oldest. An
+  open-bounty set by target and a two-generation seen list make both one lookup. First
+  check what reads `Foes.seen` before skipping friendly players.
+- **Unit tooltips:** the log key and fields are built before the log is checked;
+  `mobCaught` walks every raid soul for a mob not caught (and every mob when the kind
+  is unreadable); the bounty line scans the book.
+- **Search box:** each keystroke redraws the window, and the result sort makes two new
+  strings per comparison. Lower the names once before sorting; redraw after a short
+  pause.
+- **List rows:** one frame per item, so "All zones" builds every mob's row. Virtual
+  rows (a fixed pool, rebound on scroll) for the two main lists; only for big dexes.
+- **Smaller:** a closure per event in `FightWatch` and `Capture`'s event frames
+  (`UNIT_HEALTH` too, which could be registered only during a fight); the 15,000-line
+  log (several MB of saved variables in alpha builds); map coordinates saved at full
+  precision; the split handle resizing every row per frame; the popup re-hiding
+  finished textures every frame; friends' saved dexes never capped; the named list held
+  twice.
+- **Bag scan after every spell:** `Capture` scans the bags after each of the player's
+  spell events, about once per global cooldown in combat. It could scan only for Drain
+  Soul, Shadowburn or a live capture, if `BAG_UPDATE_DELAYED` always covers the rest;
+  find out with a log session first.
+- **Other classes:** Capture, FightWatch and the tooltip hooks run on every class. What
+  SoulDex should do for a non-warlock is a product question (product.md says nothing
+  but Friends' "Warlocks only").
+
 ## Smaller follow-ups
 
 - **Dex fingerprint:** a message saying which dex version a friend has, so a saved copy
   can tell it is behind even when their score didn't move. Older versions would ignore
   it.
-- **Back-off for offline added friends:** they are asked every 60 s forever.
 - **Net structure:** about 300 lines of `Net.lua` are pure (channels, accepts, transfer
   maths, leaderboard rows); they could move into `Comm`, `Friends` and `UIFormat`. `Net`
   and `Capture` share one lock check but each listen for the unlock events themselves;

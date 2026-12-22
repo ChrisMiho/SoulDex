@@ -73,7 +73,7 @@ local function definitions(dex)
 
 	if ns.Dungeons then
 		group = "Dungeons"
-		local dungeons = ns.Dungeons.progress(dex.db.mobs)
+		local dungeons = dex.dungeonProgress and dex:dungeonProgress() or ns.Dungeons.progress(dex.db.mobs)
 		local done = 0
 		for _, dungeon in ipairs(dungeons) do
 			add("dungeon_" .. dungeon.key, dungeon.name .. " Conquered", "every boss", false, dungeon.caught, dungeon.total)

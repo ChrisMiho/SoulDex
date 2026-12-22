@@ -116,6 +116,7 @@ describe("Milestones", function()
 		assert.is_false(got.mastery_10.announce)
 		assert.is_nil(got.mastery_50)
 		db.mobs.Wolf = { name = "Wolf", classification = "normal", points = 1, places = { A = { count = 9000 } } }
+		dex:changed()
 		got = byId(ns.Milestones.check(dex, 6))
 		assert.is_false(got.mastery_50.announce)
 		assert.is_true(got.mastery_100.announce)

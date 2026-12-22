@@ -37,6 +37,9 @@ globals = {
 -- so a typo in an API name fails lint instead of failing in game.
 read_globals = {
 	"C_Secrets",
+	"debugprofilestop",
+	"GetAddOnMemoryUsage",
+	"UpdateAddOnMemoryUsage",
 	"GetBuildInfo",
 	"GetLocale",
 	"GetSubZoneText",

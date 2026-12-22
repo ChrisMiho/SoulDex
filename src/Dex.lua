@@ -125,6 +125,7 @@ function methods:raidSlot(raid, npcID, name)
 				raids[npcID] = sealed
 			end
 			raids[key] = nil
+			self:changed()
 		end
 		return npcID
 	end
@@ -159,6 +160,9 @@ function methods:unseal()
 			raids[move.npcID] = entry
 		end
 		raids[move.key] = nil
+	end
+	if #moves > 0 then
+		self:changed()
 	end
 	return #moves
 end
@@ -200,6 +204,40 @@ local function noteLevel(entry, level)
 	end
 end
 
+local function current(self)
+	local cache = self.cache
+	local raids = ns.Raids.rev or 0
+	local dungeons = ns.Dungeons and ns.Dungeons.rev or 0
+	if not cache or cache.raids ~= raids or cache.dungeons ~= dungeons then
+		cache = { raids = raids, dungeons = dungeons, progress = {} }
+		self.cache = cache
+	end
+	return cache
+end
+
+function methods:changed()
+	self.cache = nil
+end
+
+local function adjust(self, entry, isPlayer, worthBefore, starsBefore, keep)
+	local cache = self.cache
+	if not cache or cache ~= current(self) then
+		return
+	end
+	if cache.score ~= nil then
+		cache.score = cache.score + self:worth(entry, isPlayer) - worthBefore
+	end
+	local stars = isPlayer and "playerStars" or "mobStars"
+	if cache[stars] ~= nil then
+		cache[stars] = cache[stars] + (self:stars(entry) or 0) - starsBefore
+	end
+	for _, field in ipairs({ "mobs", "players", "dungeonRows" }) do
+		if not keep[field] then
+			cache[field] = nil
+		end
+	end
+end
+
 function methods:recordMob(info, ctx)
 	local db = self.db
 	notePlace(db, ctx)
@@ -211,6 +249,7 @@ function methods:recordMob(info, ctx)
 	local dungeonBoss = ns.Dungeons ~= nil and ns.Dungeons.bossIn(ctx.zone, info.name) or false
 	local before = entry and ns.Points.count(entry) or 0
 	local worthBefore = entry and self:worth(entry) or 0
+	local starsBefore = entry and self:stars(entry) or 0
 	local prevLast = entry and entry.last
 	if isNew then
 		points = ns.Points.forMob(info.classification, false, dungeonBoss)
@@ -244,7 +283,8 @@ function methods:recordMob(info, ctx)
 	entry.last = ctx.time
 	noteLevel(entry, info.level)
 	local place = entry.places[ctx.zone]
-	if not place then
+	local newPlace = place == nil
+	if newPlace then
 		place = { count = 0, first = ctx.time, myLevel = ctx.myLevel, x = ctx.x, y = ctx.y }
 		entry.places[ctx.zone] = place
 	end
@@ -253,6 +293,9 @@ function methods:recordMob(info, ctx)
 	if not isNew then
 		points, stars = ns.Points.again(entry, before, prevLast, ctx.time)
 	end
+	adjust(self, entry, false, worthBefore, starsBefore, {
+		mobs = not isNew, players = true, dungeonRows = not (isNew or newPlace or dungeonBoss),
+	})
 	return {
 		isNew = isNew, points = points, total = self:uniqueSouls(), kind = "mob",
 		stars = stars, count = before + 1, gained = self:worth(entry) - worthBefore,
@@ -269,6 +312,8 @@ function methods:recordPlayer(info, ctx)
 	local isNew = entry == nil
 	local points, stars = 0, nil
 	local prevLast = entry and entry.last
+	local worthBefore = entry and self:worth(entry, true) or 0
+	local starsBefore = entry and self:stars(entry) or 0
 	if isNew then
 		points = ns.Points.PLAYER
 		entry = {
@@ -309,6 +354,7 @@ function methods:recordPlayer(info, ctx)
 	if not isNew then
 		points, stars = ns.Points.again(entry, entry.count - 1, prevLast, ctx.time, true)
 	end
+	adjust(self, entry, true, worthBefore, starsBefore, { mobs = true, players = not isNew, dungeonRows = true })
 	return {
 		isNew = isNew, points = points, total = self:uniqueSouls(), kind = "player", stars = stars, count = entry.count,
 	}
@@ -359,6 +405,7 @@ function methods:recordRaid(info, ctx, instanceID, npcID)
 	if not isNew then
 		points, stars = ns.Points.again(entry, entry.count - 1, prevLast, ctx.time)
 	end
+	self:changed()
 	local total = self:uniqueSouls()
 	if total == before then
 		total = nil
@@ -422,26 +469,40 @@ function methods:playerCaught(name, realm)
 end
 
 function methods:uniqueMobs()
-	local seen, n = {}, 0
-	for key, entry in pairs(self.db.mobs) do
-		seen[Dex.mobName(key, entry)] = true
-		n = n + 1
-	end
-	for _, entry in pairs(self.db.raids) do
-		if entry.name and not seen[entry.name] then
-			seen[entry.name] = true
+	local cache = current(self)
+	if cache.mobs == nil then
+		local mobs, kinds, n = self.db.mobs, {}, 0
+		for key, entry in pairs(mobs) do
+			local name = Dex.mobName(key, entry)
+			if name ~= key then
+				kinds[name] = true
+			end
 			n = n + 1
 		end
+		local counted = {}
+		for _, entry in pairs(self.db.raids) do
+			local name = entry.name
+			local bare = name and mobs[name]
+			if name and not (bare and Dex.mobName(name, bare) == name) and not kinds[name] and not counted[name] then
+				counted[name] = true
+				n = n + 1
+			end
+		end
+		cache.mobs = n
 	end
-	return n
+	return cache.mobs
 end
 
 function methods:uniquePlayers()
-	local n = 0
-	for _ in pairs(self.db.players) do
-		n = n + 1
+	local cache = current(self)
+	if cache.players == nil then
+		local n = 0
+		for _ in pairs(self.db.players) do
+			n = n + 1
+		end
+		cache.players = n
 	end
-	return n
+	return cache.players
 end
 
 function methods:uniqueSouls()
@@ -458,18 +519,22 @@ function methods:worth(entry, isPlayer)
 end
 
 function methods:score()
-	local db = self.db
-	local total = 0
-	for _, entry in pairs(db.mobs) do
-		total = total + self:worth(entry)
+	local cache = current(self)
+	if cache.score == nil then
+		local db = self.db
+		local total = 0
+		for _, entry in pairs(db.mobs) do
+			total = total + self:worth(entry)
+		end
+		for _, entry in pairs(db.raids) do
+			total = total + self:worth(entry)
+		end
+		for _, entry in pairs(db.players) do
+			total = total + self:worth(entry, true)
+		end
+		cache.score = total
 	end
-	for _, entry in pairs(db.raids) do
-		total = total + self:worth(entry)
-	end
-	for _, entry in pairs(db.players) do
-		total = total + self:worth(entry, true)
-	end
-	return total
+	return cache.score
 end
 
 function methods.stars(_, entry)
@@ -486,18 +551,24 @@ function methods:takeRescoreNotice()
 	return due
 end
 
-function methods:masteryStars(kind)
+local function starsIn(self, collection)
 	local n = 0
-	local collections = { self.db.mobs, self.db.raids }
-	if kind ~= "mobs" then
-		collections[3] = self.db.players
-	end
-	for _, collection in ipairs(collections) do
-		for _, entry in pairs(collection) do
-			n = n + (self:stars(entry) or 0)
-		end
+	for _, entry in pairs(collection) do
+		n = n + (self:stars(entry) or 0)
 	end
 	return n
+end
+
+function methods:masteryStars(kind)
+	local cache = current(self)
+	if cache.mobStars == nil then
+		cache.mobStars = starsIn(self, self.db.mobs) + starsIn(self, self.db.raids)
+		cache.playerStars = starsIn(self, self.db.players)
+	end
+	if kind == "mobs" then
+		return cache.mobStars
+	end
+	return cache.mobStars + cache.playerStars
 end
 
 function methods:raidProgress(instanceID)
@@ -505,23 +576,40 @@ function methods:raidProgress(instanceID)
 	if not raid then
 		return 0, 0
 	end
-	local caught = 0
-	for _, mob in ipairs(raid.mobs) do
-		local entry = self.db.raids[mob.id]
-		if entry and entry.instanceID == instanceID then
-			caught = caught + 1
+	local cache = current(self)
+	local caught = cache.progress[instanceID]
+	if caught == nil then
+		caught = 0
+		for _, mob in ipairs(raid.mobs) do
+			local entry = self.db.raids[mob.id]
+			if entry and entry.instanceID == instanceID then
+				caught = caught + 1
+			end
 		end
+		cache.progress[instanceID] = caught
 	end
 	return caught, #raid.mobs
 end
 
 function methods:raidsCompleted()
-	local n = 0
-	for _, raid in ipairs(ns.Raids.list()) do
-		local caught, total = self:raidProgress(raid.instanceID)
-		if total > 0 and caught == total then
-			n = n + 1
+	local cache = current(self)
+	if cache.raidsDone == nil then
+		local n = 0
+		for _, raid in ipairs(ns.Raids.list()) do
+			local caught, total = self:raidProgress(raid.instanceID)
+			if total > 0 and caught == total then
+				n = n + 1
+			end
 		end
+		cache.raidsDone = n
 	end
-	return n
+	return cache.raidsDone
+end
+
+function methods:dungeonProgress()
+	local cache = current(self)
+	if cache.dungeonRows == nil then
+		cache.dungeonRows = ns.Dungeons and ns.Dungeons.progress(self.db.mobs) or {}
+	end
+	return cache.dungeonRows
 end

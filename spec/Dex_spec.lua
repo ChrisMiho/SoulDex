@@ -330,9 +330,11 @@ describe("Dex", function()
 			assert.equal(15, (dex:stars(db.mobs.Boar)))
 			assert.equal(1 + 500, dex:score())
 			db.raids[12118] = { name = "Lucifron", instanceID = 409, count = 5, points = 25 }
+			dex:changed()
 			assert.equal(501 + 125 + 10, dex:score())
 			assert.equal(1, (dex:stars(db.raids[12118])))
 			db.players["Bob-R"] = { name = "Bob", count = 10, points = 10, bonus = 3 }
+			dex:changed()
 			assert.equal(636 + 13 + 25, dex:score())
 			assert.equal(2, (dex:stars(db.players["Bob-R"])))
 		end)
@@ -626,6 +628,111 @@ describe("Dex", function()
 		assert.is_nil(db.today)
 		assert.is_nil(db.best)
 		assert.equal(1, db.mobs.Wolf.places["Elwynn Forest"].count)
+	end)
+
+	describe("totals kept between changes", function()
+		local function totals(d)
+			local caught, total = d:raidProgress(409)
+			return {
+				score = d:score(), mobs = d:uniqueMobs(), players = d:uniquePlayers(), souls = d:uniqueSouls(),
+				stars = d:masteryStars(), mobStars = d:masteryStars("mobs"), raids = d:raidsCompleted(),
+				caught = caught, total = total, dungeons = d:dungeonProgress(),
+			}
+		end
+
+		local function matchesRecount()
+			assert.same(totals(ns.Dex.new(db)), totals(dex))
+		end
+
+		it("are worked out once until the dex changes", function()
+			dex:recordMob(mob("Wolf"), ctx())
+			dex:recordMob(mob("Ogre", { classification = "elite" }), ctx())
+			local worth, calls = ns.Points.mobWorth, 0
+			ns.Points.mobWorth = function(...)
+				calls = calls + 1
+				return worth(...)
+			end
+			dex:score()
+			local once = calls
+			dex:score()
+			dex:score()
+			assert.equal(once, calls)
+			dex:recordMob(mob("Wolf"), ctx())
+			calls = 0
+			local score = dex:score()
+			assert.equal(0, calls)
+			assert.equal(ns.Dex.new(db):score(), score)
+			dex:changed()
+			calls = 0
+			dex:score()
+			assert.equal(once, calls)
+		end)
+
+		it("match a recount after every kind of claim", function()
+			matchesRecount()
+			dex:recordMob(mob("Wolf"), ctx())
+			matchesRecount()
+			for i = 1, 5 do
+				dex:recordMob(mob("Wolf"), ctx(nil, { time = 1000 + i }))
+			end
+			matchesRecount()
+			dex:recordMob(mob("Rare Cat", { classification = "rare" }), ctx())
+			dex:recordMob(mob("Rare Cat", { classification = "rare" }), ctx(nil, { time = 1000 + 86400 }))
+			matchesRecount()
+			dex:recordMob(mob("Wolf", { classification = "elite" }), ctx())
+			matchesRecount()
+			dex:recordMob({ name = "Bare" }, ctx())
+			dex:recordMob(mob("Bare"), ctx())
+			matchesRecount()
+			dex:recordPlayer({ name = "Bob", realm = "R", class = "MAGE" }, ctx())
+			dex:recordPlayer({ name = "Bob", realm = "R", class = "MAGE" }, ctx(nil, { time = 1000 + 86400 }))
+			matchesRecount()
+			dex:recordRaid(mob("Lucifron"), ctx("Molten Core"), 409, 12118)
+			dex:recordRaid(mob("Core Hound"), ctx("Molten Core"), 409, 11671)
+			dex:recordRaid(mob("Core Rager"), ctx("Molten Core"), 409, 11672)
+			dex:recordRaid(mob("Core Rager"), ctx("Molten Core"), 409, 11672)
+			matchesRecount()
+			dex:recordMob(mob("Wolf"), ctx("Westfall"))
+			matchesRecount()
+			dex:recordMob(mob("Lord Roccor", { classification = "elite" }), ctx())
+			matchesRecount()
+			dex:recordMob(mob("Lord Roccor", { classification = "elite" }), ctx("Blackrock Depths"))
+			matchesRecount()
+			dex:recordUnknown(ctx())
+			matchesRecount()
+		end)
+
+		it("follow a raid learned after they were counted", function()
+			ns.Raids.byKey("BD").mobs = { { id = 900, name = "Barrow Lord", boss = true } }
+			assert.same({ 0, 0 }, { dex:raidProgress(3001) })
+			assert.equal(0, dex:raidsCompleted())
+			ns.Raids.learn("BD", 3001)
+			assert.same({ 0, 1 }, { dex:raidProgress(3001) })
+		end)
+
+		it("follow dungeon data reset after they were counted", function()
+			local data = ns.DungeonData
+			ns.DungeonData = {}
+			ns.Dungeons.reset()
+			dex:recordMob(mob("Lord Roccor", { classification = "elite" }), ctx("Blackrock Depths"))
+			local elite = dex:score()
+			ns.DungeonData = data
+			ns.Dungeons.reset()
+			assert.are_not.equal(elite, dex:score())
+			matchesRecount()
+		end)
+
+		it("follow souls moved out of a sealed raid", function()
+			db.raids["BD:Crypt Rat"] = { name = "Crypt Rat", instanceID = 3001, count = 1, points = 5, known = false }
+			dex:changed()
+			local before = dex:score()
+			local bd = ns.Raids.byKey("BD")
+			bd.tbd, bd.instanceID = nil, 3001
+			bd.mobs = { { id = 901, name = "Crypt Rat", boss = true } }
+			assert.equal(1, dex:unseal())
+			assert.are_not.equal(before, dex:score())
+			matchesRecount()
+		end)
 	end)
 
 	describe("raidFor", function()

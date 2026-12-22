@@ -28,6 +28,9 @@ restart; `/reload` is enough otherwise). With the diagnostic log on, the log aft
   claim after a fresh login has no hitch and no sound plays at login. The mob is under
   the right place.
 - The same mob again: no popup. The same mob in another zone: listed there, no popup.
+- The score after a run of claims (mobs, a rare on a new day, a player, a raid creature,
+  a dungeon boss) is the same before and after `/reload`; the Me tab, the minimap
+  tooltip and the Friends leaderboard agree. A big dex claims with no hitch.
 - A kill that gives two shards: both read "Soul of <name>", one popup, the count goes up
   by one.
 - Chain-cast in a dungeon pack (start the next Drain Soul the moment a mob dies, keep
@@ -825,6 +828,9 @@ Then SoulDex itself, diagnostic log on, in the open world:
 - In a beta or release the switch is off; ticking it keeps it on across `/reload`, and
   `/souldex log off` unticks it while the options are open. `/souldex log clear`
   empties it.
+- `/souldex log perf` prints two lines: a claim's totals in ms with the KB of garbage
+  and the dex's mob, raid and player counts, then SoulDex's memory in KB. Run it before
+  and after an update to compare; the numbers vary a little between runs.
 
 ## Raid data
 

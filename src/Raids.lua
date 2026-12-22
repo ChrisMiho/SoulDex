@@ -2,6 +2,7 @@ local _, ns = ...
 
 local Raids = {}
 ns.Raids = Raids
+Raids.rev = 0
 
 function Raids.list()
 	return ns.RaidData
@@ -61,6 +62,7 @@ function Raids.learn(key, instanceID)
 		return false
 	end
 	raid.instanceID = instanceID
+	Raids.rev = Raids.rev + 1
 	return true
 end
 

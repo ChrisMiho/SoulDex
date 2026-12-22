@@ -162,7 +162,49 @@ local HELP = {
 	"/souldex log on | off - keep it or stop (also in the options; alpha builds keep it unless you turn it off)",
 	"/souldex log mark <note> - put a note in it, like \"that last soul was wrong\"",
 	"/souldex log clear - empty it",
+	"/souldex log perf - how long a claim's totals take, and SoulDex's memory",
 }
+
+local PERF_RUNS = 5
+
+local function entries(t)
+	local n = 0
+	for _ in pairs(type(t) == "table" and t or {}) do
+		n = n + 1
+	end
+	return n
+end
+
+local function perf()
+	local dex = ns.dex
+	if not (dex and dex.changed and type(debugprofilestop) == "function") then
+		ns.Print("SoulDex is still loading.")
+		return
+	end
+	local function claim()
+		dex:changed()
+		dex:uniqueSouls()
+		dex:score()
+		if ns.Milestones then
+			ns.Milestones.list(dex)
+		end
+		if ns.Friends and ns.Friends.summaryOf then
+			ns.Friends.summaryOf(dex)
+		end
+		dex:score()
+	end
+	local garbage = collectgarbage("count")
+	local ms = Log.timeIt(debugprofilestop, claim, PERF_RUNS)
+	garbage = math.max(0, (collectgarbage("count") - garbage) / PERF_RUNS)
+	call(UpdateAddOnMemoryUsage)
+	local memory = call(C_AddOns and C_AddOns.GetAddOnMemoryUsage or GetAddOnMemoryUsage, "SoulDex")
+	local db = dex.db
+	ns.Print(string.format("A claim's totals take %.2f ms and leave %d KB of garbage, over %d mobs, %d raid souls"
+		.. " and %d players.", ms, math.floor(garbage + 0.5), entries(db.mobs), entries(db.raids), entries(db.players)))
+	if type(memory) == "number" and isReadable(memory) then
+		ns.Print(string.format("SoulDex holds %d KB of memory.", math.floor(memory + 0.5)))
+	end
+end
 
 function DebugLog.command(arg)
 	if not saved then
@@ -187,6 +229,8 @@ function DebugLog.command(arg)
 		end
 		log("MARK", note ~= "" and note or "(no note)", instanceReads())
 		ns.Print("Noted in the diagnostic log.")
+	elseif action == "perf" then
+		perf()
 	elseif action == "status" then
 		ns.Print("Diagnostic log " .. (on and "on" or "off") .. ", " .. #saved.lines .. " lines. It is saved"
 			.. " when you log out or /reload, in WTF\\Account\\<account>\\<realm>\\<character>"

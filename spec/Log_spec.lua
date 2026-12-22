@@ -103,6 +103,7 @@ describe("Log", function()
 			assert.equal("on", (Log.parse("ON")))
 			assert.equal("off", (Log.parse("off")))
 			assert.equal("clear", (Log.parse("clear")))
+			assert.equal("perf", (Log.parse("Perf")))
 			assert.equal("help", (Log.parse("clear now")))
 			assert.equal("help", (Log.parse("banana")))
 		end)
@@ -114,6 +115,19 @@ describe("Log", function()
 			assert.equal("", select(2, Log.parse("mark")))
 			assert.equal(Log.MAX_NOTE, #select(2, Log.parse("mark " .. string.rep("x", 300))))
 		end)
+	end)
+
+	it("times a call as the average of several runs", function()
+		local now, runs = 0, 0
+		local function clock()
+			return now
+		end
+		local ms = Log.timeIt(clock, function()
+			runs = runs + 1
+			now = now + 2
+		end, 4)
+		assert.equal(4, runs)
+		assert.equal(2, ms)
 	end)
 
 	it("throttles a key to once per period", function()

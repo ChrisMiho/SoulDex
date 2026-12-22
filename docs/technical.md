@@ -45,7 +45,7 @@ this page in the same change when the "why" changes.
 | `Ranks` | The eight ranks, a score's rank, rank-ups, emblem paths |
 | `Flavour` | Mob flavour lines and guild-announcement tails |
 | `Foes` | What SoulDex knows about enemy players beyond the claim: the players read this session by GUID, PvP-title and rank-title helpers, the death-recap decision, the remembered-killers store |
-| `Dex` | The dex model on `SoulDexDB`: recording, counting, worth, mastery, repairs of damaged data |
+| `Dex` | The dex model on `SoulDexDB`: recording, counting, worth, mastery, repairs of damaged data, totals kept between claims |
 | `Milestones` | Milestone definitions, progress, earning |
 | `View` | Turning a dex into rows for each tab, the Me card, search (`View.find`) |
 | `Browse` | Sorting, filtering, grouping and comparing rows |
@@ -202,6 +202,30 @@ number from 1, a positive time), and a save without them simply has none.
   every kill of a dungeon that resets at will. `Points.base` and `Points.rule` check
   the list before the saved points or the classification, so one saved at 25 before
   this rule scores 15 now. A friend's dex (`flat`) is still face value.
+
+### Totals kept between claims
+
+One claim used to sum the whole dex five or more times (the claim's `total`, every
+milestone, the rank check, the popup, the Friends summary): about 15 ms and 300 KB of
+garbage on an 8,000-entry dex, a hitch on every shard. Now a dex keeps its totals
+(`score`, `uniqueMobs`, `uniquePlayers`, `masteryStars`, `raidProgress`,
+`raidsCompleted`, `dungeonProgress`) in `dex.cache`, which is never saved.
+
+- `recordMob` and `recordPlayer` change one entry, so they move `score` and the stars by
+  that entry's worth and stars before and after, and drop only what the claim can
+  change: the unique count when the soul is new, dungeon progress when the soul is new,
+  in a new zone or a dungeon boss. A claim costs about 1.4 ms and 20 KB on that dex.
+- `recordRaid`, `raidSlot` moving a sealed soul and `unseal` drop the whole cache.
+- What lives outside the dex has a revision instead: `Raids.rev` goes up when a TBD raid
+  learns its instance ID and `Dungeons.rev` on `Dungeons.reset()`. A cache made under an
+  older revision is thrown away, so raid and dungeon progress follow data any dex
+  learned.
+- Anything that writes `db.mobs`, `db.raids` or `db.players` other than these methods
+  must call `dex:changed()`. Nothing else does in game (Whisper's name repair runs before
+  `Dex.new`); specs that write saved data by hand call it.
+- `dex:dungeonProgress()` returns the cached rows: read them, never change them.
+- `spec/Dex_spec.lua` compares every total with a fresh `Dex.new` recount after each
+  kind of claim, so a change path that forgets to drop the cache fails there.
 
 ### Milestones added later
 
@@ -1215,6 +1239,13 @@ that started a second soul for a name. Tooltip lines are
 throttled to one per shard or unit every 5 s. The log is the main tool for working out
 in-game problems: after the player reloads, read `SoulDex.lua` in the character's
 `WTF/.../SavedVariables` folder.
+
+`/souldex log perf` works with the log on or off. It times what a claim costs in
+totals (`dex:changed()`, then the unique count, score, milestone list and Friends
+summary, five times over with `debugprofilestop`), the garbage that leaves
+(`collectgarbage("count")`, so other addons' garbage in the same moments counts too),
+and SoulDex's memory (`UpdateAddOnMemoryUsage`, then `GetAddOnMemoryUsage`). It is a
+worst case: a real claim recounts less (see Totals kept between claims).
 
 ## Themes
 

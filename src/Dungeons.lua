@@ -2,6 +2,7 @@ local _, ns = ...
 
 local Dungeons = {}
 ns.Dungeons = Dungeons
+Dungeons.rev = 0
 
 local index
 local zones
@@ -41,6 +42,7 @@ local function build()
 end
 
 function Dungeons.reset()
+	Dungeons.rev = Dungeons.rev + 1
 	index = nil
 	zones = nil
 	normals = {}
