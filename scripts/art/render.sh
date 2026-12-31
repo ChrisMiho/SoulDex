@@ -72,7 +72,7 @@ trap 'rm -rf "$tmp"' EXIT
 # Soul Shard (the branding theme) at the top of art/, every other theme in its own folder
 # (the ids of src/Themes.lua). Soul Shard's review sheet is the CurseForge image; the
 # others' go to .release/emblem-sheets/ (git-ignored) for a look.
-for theme in soulshard fel shadow ember; do
+for theme in soulshard fel shadow ember neon; do
 	if [ "$theme" = soulshard ]; then
 		dir="$root/art"
 		sheet="$root/docs/curseforge/images/rank-emblems.png"

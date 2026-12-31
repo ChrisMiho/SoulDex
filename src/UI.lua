@@ -308,12 +308,12 @@ local function styleTabs()
 	local browsing = state.owner ~= nil
 	for _, button in ipairs(tabButtons) do
 		local on = button.tab == state.tab
-		local edge = on and "BORDER" or "DIVIDER"
+		local edge = on and "TAB_ON_EDGE" or "DIVIDER"
 		if browsing then
 			edge = on and F.BROWSE or F.BROWSE_DIM
 		end
-		UI.backdrop(button, on and "DIVIDER" or "TAB_BG", edge)
-		UI.textColor(button.label, on and "WHITE" or "TEXT")
+		UI.backdrop(button, on and "TAB_ON_BG" or "TAB_BG", edge)
+		UI.textColor(button.label, on and "TAB_ON_TEXT" or "TAB_TEXT")
 		UI.fill(button.underline, browsing and F.BROWSE or "ACCENT")
 		setShown(button.underline, on)
 	end

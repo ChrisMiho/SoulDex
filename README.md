@@ -77,14 +77,14 @@ nemesis, rarest trophy, best day and more).
 
 ### ◆ The grimoire: bend it to your will
 
-Their souls. Your colours. Turn the popup, the sound and guild announcements on or off, pick one of four colour
-themes (Soul Shard, Fel, Shadow, Ember), and scale the window and the popups (60% to
+Their souls. Your colours. Turn the popup, the sound and guild announcements on or off, pick one of five colour
+themes (Soul Shard, Fel, Shadow, Ember, Neon Mall), and scale the window and the popups (60% to
 160%). The settings are also a page under the game's Settings >
 AddOns, and SoulDex has a key binding, a minimap button and an entry in the addon list
 by the minimap. Search, sort and filter every list, and browse a friend's dex to see
 what you're missing and what only you have.
 
-![Four colour themes](docs/curseforge/images/feature-6-themes.png)
+![Colour themes](docs/curseforge/images/feature-6-themes.png)
 
 ### ◆ The Black Book: hunt your killers
 

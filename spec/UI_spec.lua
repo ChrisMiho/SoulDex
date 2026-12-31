@@ -898,10 +898,49 @@ describe("UI", function()
 		assert.same({ ns.UIFormat.hexRGB("4f8a2a") }, borders[frame])
 		nth("<", 1).scripts.OnClick()
 		nth("<", 1).scripts.OnClick()
+		assert.equal("neon", db.settings.theme)
+		assert.equal("Neon Mall", shownTheme())
+		assert.same({ ns.UIFormat.hexRGB("b967ff") }, borders[frame])
+		assert.equal("Interface\\AddOns\\SoulDex\\art\\neon\\rank1.tga", ns.Ranks.of(0).emblem)
+		nth("<", 1).scripts.OnClick()
 		assert.equal("ember", db.settings.theme)
 		assert.same({ ns.UIFormat.hexRGB("9a3022") }, borders[frame])
-		assert.equal("Interface\\AddOns\\SoulDex\\art\\ember\\rank1.tga", ns.Ranks.of(0).emblem)
 		methods.SetBackdropBorderColor = nil
+	end)
+
+	it("paints the tabs from the theme's tab colours: Neon Mall's chosen tab is boxed like the rank chip", function()
+		loadDb()
+		local texts, fills, edges = {}, {}, {}
+		methods.SetTextColor = function(self, r, g, b) texts[self] = { r, g, b } end
+		methods.SetBackdropColor = function(self, r, g, b) fills[self] = { r, g, b } end
+		methods.SetBackdropBorderColor = function(self, r, g, b) edges[self] = { r, g, b } end
+		ns.UI.toggle()
+		ns.UI.selectTab("Mobs")
+		local function tab(name)
+			return find("Button", function(f) return rawget(f, "tab") == name end)
+		end
+		local mobs, me = tab("Mobs"), tab("Me")
+		local hex = ns.UIFormat.hexRGB
+		assert.same({ hex("ffffff") }, texts[mobs.label])
+		assert.same({ hex("e8e0f0") }, texts[me.label])
+		ns.UI.setTheme("neon")
+		assert.same({ hex("01cdfe") }, texts[mobs.label])
+		assert.same({ hex("06202a") }, fills[mobs])
+		assert.same({ hex("01a0c8") }, edges[mobs])
+		assert.same({ hex("ff71ce") }, texts[me.label])
+		assert.same({ hex("26164a") }, fills[me])
+		ns.Options.toggle()
+		local function optionsTab(text)
+			return find("Button", function(f)
+				local label = rawget(f, "label")
+				return rawget(f, "underline") and type(label) == "table" and label.text == text
+			end)
+		end
+		local game, look = optionsTab("Game"), optionsTab("Look")
+		assert.same({ hex("01cdfe") }, texts[game.label])
+		assert.same({ hex("06202a") }, fills[game])
+		assert.same({ hex("ff71ce") }, texts[look.label])
+		methods.SetTextColor, methods.SetBackdropColor, methods.SetBackdropBorderColor = nil, nil, nil
 	end)
 
 	it("draws in the saved theme from the start, and the default for an unknown one", function()

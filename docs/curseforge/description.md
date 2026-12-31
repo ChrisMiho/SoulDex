@@ -95,7 +95,7 @@ Their souls. Your colours.
 - **Every popup**, a soul's final spark.
 - **Every rank emblem**, bound to your colours.
 
-Choose from **Soul Shard**, **Fel**, **Shadow** and **Ember**. The same settings turn
+Choose from **Soul Shard**, **Fel**, **Shadow**, **Ember** and **Neon Mall**. The same settings turn
 the popup, the sound and the guild announcements on or off, and **SIZE** scales the
 window and the popups from 60% to 160%. Find them behind the gear on the window or under
 **Settings > AddOns > SoulDex**. Open SoulDex from the minimap button, or bind a key

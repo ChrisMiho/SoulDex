@@ -440,8 +440,8 @@ end
 
 local function styleTab(tab, on)
 	local UI = ns.UI
-	UI.backdrop(tab.button, on and "DIVIDER" or "TAB_BG", on and "BORDER" or "DIVIDER")
-	UI.textColor(tab.button.label, on and "WHITE" or "TEXT")
+	UI.backdrop(tab.button, on and "TAB_ON_BG" or "TAB_BG", on and "TAB_ON_EDGE" or "DIVIDER")
+	UI.textColor(tab.button.label, on and "TAB_ON_TEXT" or "TAB_TEXT")
 	UI.fill(tab.button.underline, "ACCENT")
 	ns.UIList.setShown(tab.button.underline, on)
 end

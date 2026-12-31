@@ -5,6 +5,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- New colour theme: **Neon Mall**, hot pink and cyan on midnight violet, with pink tabs and its own pink-and-cyan rank emblems.
+
 ## [1.14.0] - 2026-12-22
 
 - Claiming a soul no longer stutters with a big dex.

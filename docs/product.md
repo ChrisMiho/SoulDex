@@ -844,7 +844,7 @@ The Settings page has no tabs: it shows one column under two headings, GAME and 
   orange, to leave it off with mouseover or focus macros) and Diagnostic log, then
   **Reset window**.
 - **Look** tab, top to bottom:
-  - **Theme** `<  Soul Shard  >`: Soul Shard, Fel, Shadow, Ember, applied at once with a
+  - **Theme** `<  Soul Shard  >`: Soul Shard, Fel, Shadow, Ember, Neon Mall, applied at once with a
     silent sample popup.
   - **POPUP**: **Arrival** `<  Capture  >`, with arrows like Theme's that step Plain,
     Capture, Cast and reel, Trace and pull, Vortex and round again (each step plays a

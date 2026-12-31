@@ -9,6 +9,7 @@ Themes.SLOTS = {
 	"TEXT", "WHITE", "TITLE", "MUTED", "HEADER", "UNKNOWN", "DIM", "FLAVOUR", "GOOD", "ACCENT",
 	"BG", "PANE_BG", "SHADE_TOP", "SHADE_BOTTOM", "BORDER", "DIVIDER", "TAB_BG", "BUTTON_EDGE",
 	"TRACK", "SELECTED", "HOVER", "ROW_LINE", "TILE_BG", "TILE_EDGE", "QUOTE_BAR", "CHIP_BG", "CHIP_EDGE",
+	"TAB_TEXT", "TAB_ON_BG", "TAB_ON_EDGE", "TAB_ON_TEXT",
 }
 
 Themes.LIST = {
@@ -23,6 +24,7 @@ Themes.LIST = {
 			TRACK = "2d2240", SELECTED = "3a2a55", HOVER = "2a2040", ROW_LINE = "1d1629",
 			TILE_BG = "151020", TILE_EDGE = "231a35", QUOTE_BAR = "4a3470", CHIP_BG = "0a1404",
 			CHIP_EDGE = "3d6b1f",
+			TAB_TEXT = "e8e0f0", TAB_ON_BG = "3d2d5c", TAB_ON_EDGE = "6b4fa0", TAB_ON_TEXT = "ffffff",
 		},
 	},
 	{
@@ -36,6 +38,7 @@ Themes.LIST = {
 			TRACK = "22351a", SELECTED = "2c4a1e", HOVER = "1f3216", ROW_LINE = "141f0e",
 			TILE_BG = "111a0c", TILE_EDGE = "1e2e15", QUOTE_BAR = "3a6324", CHIP_BG = "0a1404",
 			CHIP_EDGE = "5f8f1f",
+			TAB_TEXT = "e4f0dc", TAB_ON_BG = "2d4a1c", TAB_ON_EDGE = "4f8a2a", TAB_ON_TEXT = "ffffff",
 		},
 	},
 	{
@@ -49,6 +52,7 @@ Themes.LIST = {
 			TRACK = "1f1f3d", SELECTED = "2a2a55", HOVER = "1c1c38", ROW_LINE = "121224",
 			TILE_BG = "0f0f1f", TILE_EDGE = "1c1c36", QUOTE_BAR = "34336b", CHIP_BG = "120f26",
 			CHIP_EDGE = "4a3d8f",
+			TAB_TEXT = "e0e0f5", TAB_ON_BG = "2a2a52", TAB_ON_EDGE = "4b4a8f", TAB_ON_TEXT = "ffffff",
 		},
 	},
 	{
@@ -62,6 +66,21 @@ Themes.LIST = {
 			TRACK = "351a14", SELECTED = "52221a", HOVER = "3a1913", ROW_LINE = "1f100c",
 			TILE_BG = "1a0f0c", TILE_EDGE = "301a14", QUOTE_BAR = "6b2a1c", CHIP_BG = "1f0e04",
 			CHIP_EDGE = "7a3d12",
+			TAB_TEXT = "f2e4dc", TAB_ON_BG = "4f1d16", TAB_ON_EDGE = "9a3022", TAB_ON_TEXT = "ffffff",
+		},
+	},
+	{
+		id = "neon",
+		name = "Neon Mall",
+		colors = {
+			TEXT = "f4e6ff", WHITE = "ffffff", TITLE = "ff71ce", MUTED = "a990c8", HEADER = "b967ff",
+			UNKNOWN = "5a4580", DIM = "7a62a0", FLAVOUR = "9fd9ff", GOOD = "05ffa1", ACCENT = "01cdfe",
+			BG = "1a0f2e", PANE_BG = "110a20", SHADE_TOP = "3b1460", SHADE_BOTTOM = "0c0618",
+			BORDER = "b967ff", DIVIDER = "3e2466", TAB_BG = "26164a", BUTTON_EDGE = "7a3fb8",
+			TRACK = "2e1c50", SELECTED = "3f2270", HOVER = "2c1950", ROW_LINE = "1e1236",
+			TILE_BG = "170d2a", TILE_EDGE = "2c1b4a", QUOTE_BAR = "ff71ce", CHIP_BG = "06202a",
+			CHIP_EDGE = "01a0c8",
+			TAB_TEXT = "ff71ce", TAB_ON_BG = "06202a", TAB_ON_EDGE = "01a0c8", TAB_ON_TEXT = "01cdfe",
 		},
 	},
 }

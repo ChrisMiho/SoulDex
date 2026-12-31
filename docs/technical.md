@@ -29,7 +29,7 @@ this page in the same change when the "why" changes.
 
 | Module | Holds |
 |--------|-------|
-| `Themes` | The four palettes, under shared slot names; theme ids, stepping, emblem folders |
+| `Themes` | The five palettes, under shared slot names; theme ids, stepping, emblem folders |
 | `Settings` | `db.settings` defaults and normalising, scale and column-split limits, the minimap table, slash-command parsing |
 | `Version` | Parsing and comparing `v1.4.0` / `1.4.0-beta.1`; who is told about a newer version |
 | `Log` | The diagnostic log's text: value formatting (secrets as `<secret>`), the line cap, on/off defaults, `/souldex log` parsing, throttling |

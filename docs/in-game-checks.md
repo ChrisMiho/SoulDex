@@ -284,7 +284,7 @@ Fully restart the game first: `art/fx/seal.tga` is a new file.
   comparison: the bounty sample is the same every time, on a rank-1 character too.
 - Popup size 60%, 100% and 160%: nothing is misplaced or cut off, and the seal sits on
   the emblem at each.
-- Each of the four themes: the bounty popup is the same red in all of them, readable on
+- Each of the five themes: the bounty popup is the same red in all of them, readable on
   each theme's background, and clearly not the Ember theme's own orange-red.
 - Drifting motes on: motes rise in red as well.
 - `/souldex test bounty` twice in quick succession: the second starts the arrival again
@@ -360,12 +360,16 @@ Fully restart the game first: `art/fx/seal.tga` is a new file.
 - `/souldex scale 130` and the SIZE row agree, also with the options open;
   `/souldex scale 50%` gives 60%; `/souldex scale huge` explains itself. Reset window
   (or `/souldex reset`) brings the window back to the middle at 100%.
-- Theme: `>` steps Soul Shard → Fel → Shadow → Ember → Soul Shard. Each repaints the
+- Theme: `>` steps Soul Shard → Fel → Shadow → Ember → Neon Mall → Soul Shard. Each repaints the
   window, tabs, rank chip, progress line, rows, marker, title emblem, cards, Me, Friends
   and options at once (check the scroll thumb, row hover, × and gear hover), with a
   silent sample popup. Rarity and class colours never change; in Ember a boss row is
   still told apart from the accent. Pick Shadow, `/reload`: still Shadow, popups too.
   Each theme's emblems read at 14 px.
+- Neon Mall: the bottom tabs' labels are pink; the chosen tab is a dark teal box with a
+  cyan edge and cyan text, like the rank chip in the title bar, with the cyan underline.
+  The options' Game and Look tabs match. Browse a friend: the chosen tab's edge turns
+  blue as in every theme. The emblems are a pink shard, cyan lightning from rank 7.
 - Keybindings > AddOns > SoulDex: "Open or close SoulDex" works.
 - Addon list by the minimap and the minimap button: the emblem; hover shows version,
   rank and score; click opens and closes; right-click opens the options. Drag the button,
@@ -476,7 +480,7 @@ Two warlocks, A and B, on this build, same guild or group, each with an enemy pl
   their soul with a Soul Shard claims the bounty.", a rule, "SUGGESTIONS" with "click
   twice to post", the suggestions, and at the bottom "Everyone's claims are ranked on
   Leaderboard › Bounties." (the "›" drawn as a character, not a box). Nothing is cut
-  off or overlaps at 60% and at 160% window size, and in each of the four themes. Close
+  off or overlaps at 60% and at 160% window size, and in each of the five themes. Close
   and reopen the window, `/reload`: it is still on the Black Book and on the same view.
   Leaderboard goes back. `/souldex bounty` with My claims chosen: the Wanted view.
 - **Typing.** Type a name in the name box, a reason in "Reason (optional)", press Enter:

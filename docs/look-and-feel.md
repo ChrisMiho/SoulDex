@@ -82,7 +82,8 @@ a fel-green edge.
   4. The body: a compact **left list** (124 px wide, draggable to 200 px) and a **right
      list** of names with `×count`. Friends uses 164 px on the left.
   5. Tabs along the bottom (18 px): **Me · Mobs · Players · Raids · Milestones · Friends
-     · Black Book**, 2 px apart. The active tab has an accent underline. Each tab is its
+     · Black Book**, 2 px apart. Tab labels take the theme's tab text colour; the active tab
+     is drawn in the theme's chosen-tab fill, edge and text with an accent underline. Each tab is its
      label plus 14 px (at least 34 px); when the row would run past 349 px (it stops short
      of the resize grip in the corner, as when the Me tab carries a browsed friend's
      name) every tab loses padding together, a pixel at a time, down to 6 px.
@@ -338,7 +339,7 @@ them. Everything fits without scrolling.
 ## The options panel
 
 - A small panel, 200 px wide. Two tabs sit under the title, drawn like the window's
-  tabs: the chosen one has white text and an accent underline. It opens on **Game**. The
+  tabs, in the same tab colours, the chosen one with an accent underline. It opens on **Game**. The
   panel is as tall as the taller tab, so its edges stay put when the tab changes.
 - **Game:** the ten switches, then Reset window. A switch label too long for the panel
   wraps onto a second line inside its row. **Look:** Theme, a POPUP group
@@ -368,38 +369,42 @@ A theme must never change what a colour means in a list.
 
 ### Themes
 
-Four themes, each a whole look: chrome, text tones, accent and its own rank emblems.
+Five themes, each a whole look: chrome, text tones, accent, tabs and its own rank emblems.
 **Soul Shard** is the default and the branding look. Every theme defines every slot.
 
-| Slot | Used for | Soul Shard | Fel | Shadow | Ember |
-|------|----------|-----------|-----|--------|-------|
-| TEXT | ordinary text | e8e0f0 | e4f0dc | e0e0f5 | f2e4dc |
-| WHITE | emphasis | ffffff | ffffff | ffffff | ffffff |
-| TITLE | title, buttons | c9a8ff | b8f07a | a9b4ff | ffb08a |
-| MUTED | secondary text | 9a8fb0 | 94a886 | 8c8cb0 | b09a8f |
-| HEADER | section heads, card edge | 8a72b8 | 76a050 | 6e74b8 | c06a50 |
-| UNKNOWN | not-yet-claimed names | 4d4360 | 3e4d34 | 3e3e5c | 5c3e36 |
-| DIM | offline, done goals | 6e6385 | 66785a | 5f5f85 | 85665c |
-| FLAVOUR | the card's quote | b9a6d9 | a9c890 | a3a8d9 | d9b4a3 |
-| GOOD | new, done, score, Missing | 7dff6a | 7dff6a | 8ad8ff | ffe9a8 |
-| ACCENT | rank, stars, markers, underline | 9dff3a | ccff33 | c18cff | ff7a1a |
-| BG | window, popup, options | 14101c | 0f140b | 0c0c18 | 160d0b |
-| PANE_BG | trophy card, Friends panes | 0d0a14 | 0a0e07 | 08080f | 0e0807 |
-| SHADE_TOP | window shading, top | 241835 | 1a2612 | 181a33 | 2e1410 |
-| SHADE_BOTTOM | window shading, bottom | 0b0812 | 060904 | 050509 | 090504 |
-| BORDER | borders, scroll thumb | 6b4fa0 | 4f8a2a | 4b4a8f | 9a3022 |
-| DIVIDER | dividers, rules, button hover | 3d2d5c | 2d4a1c | 2a2a52 | 4f1d16 |
-| TAB_BG | tabs, buttons | 251b36 | 1a2a12 | 17172e | 2a1410 |
-| BUTTON_EDGE | button border | 5a4486 | 437a24 | 3f3e7a | 7f2a1d |
-| TRACK | bar tracks | 2d2240 | 22351a | 1f1f3d | 351a14 |
-| SELECTED | selected row | 3a2a55 | 2c4a1e | 2a2a55 | 52221a |
-| HOVER | hovered row | 2a2040 | 1f3216 | 1c1c38 | 3a1913 |
-| ROW_LINE | line under a row | 1d1629 | 141f0e | 121224 | 1f100c |
-| TILE_BG | Me tiles, card cells | 151020 | 111a0c | 0f0f1f | 1a0f0c |
-| TILE_EDGE | their border | 231a35 | 1e2e15 | 1c1c36 | 301a14 |
-| QUOTE_BAR | bar beside the quote | 4a3470 | 3a6324 | 34336b | 6b2a1c |
-| CHIP_BG | rank chip, card badge | 0a1404 | 0a1404 | 120f26 | 1f0e04 |
-| CHIP_EDGE | their border | 3d6b1f | 5f8f1f | 4a3d8f | 7a3d12 |
+| Slot | Used for | Soul Shard | Fel | Shadow | Ember | Neon Mall |
+|------|----------|-----------|-----|--------|-------|-----------|
+| TEXT | ordinary text | e8e0f0 | e4f0dc | e0e0f5 | f2e4dc | f4e6ff |
+| WHITE | emphasis | ffffff | ffffff | ffffff | ffffff | ffffff |
+| TITLE | title, buttons | c9a8ff | b8f07a | a9b4ff | ffb08a | ff71ce |
+| MUTED | secondary text | 9a8fb0 | 94a886 | 8c8cb0 | b09a8f | a990c8 |
+| HEADER | section heads, card edge | 8a72b8 | 76a050 | 6e74b8 | c06a50 | b967ff |
+| UNKNOWN | not-yet-claimed names | 4d4360 | 3e4d34 | 3e3e5c | 5c3e36 | 5a4580 |
+| DIM | offline, done goals | 6e6385 | 66785a | 5f5f85 | 85665c | 7a62a0 |
+| FLAVOUR | the card's quote | b9a6d9 | a9c890 | a3a8d9 | d9b4a3 | 9fd9ff |
+| GOOD | new, done, score, Missing | 7dff6a | 7dff6a | 8ad8ff | ffe9a8 | 05ffa1 |
+| ACCENT | rank, stars, markers, underline | 9dff3a | ccff33 | c18cff | ff7a1a | 01cdfe |
+| BG | window, popup, options | 14101c | 0f140b | 0c0c18 | 160d0b | 1a0f2e |
+| PANE_BG | trophy card, Friends panes | 0d0a14 | 0a0e07 | 08080f | 0e0807 | 110a20 |
+| SHADE_TOP | window shading, top | 241835 | 1a2612 | 181a33 | 2e1410 | 3b1460 |
+| SHADE_BOTTOM | window shading, bottom | 0b0812 | 060904 | 050509 | 090504 | 0c0618 |
+| BORDER | borders, scroll thumb | 6b4fa0 | 4f8a2a | 4b4a8f | 9a3022 | b967ff |
+| DIVIDER | dividers, rules, button hover | 3d2d5c | 2d4a1c | 2a2a52 | 4f1d16 | 3e2466 |
+| TAB_BG | tabs, buttons | 251b36 | 1a2a12 | 17172e | 2a1410 | 26164a |
+| BUTTON_EDGE | button border | 5a4486 | 437a24 | 3f3e7a | 7f2a1d | 7a3fb8 |
+| TRACK | bar tracks | 2d2240 | 22351a | 1f1f3d | 351a14 | 2e1c50 |
+| SELECTED | selected row | 3a2a55 | 2c4a1e | 2a2a55 | 52221a | 3f2270 |
+| HOVER | hovered row | 2a2040 | 1f3216 | 1c1c38 | 3a1913 | 2c1950 |
+| ROW_LINE | line under a row | 1d1629 | 141f0e | 121224 | 1f100c | 1e1236 |
+| TILE_BG | Me tiles, card cells | 151020 | 111a0c | 0f0f1f | 1a0f0c | 170d2a |
+| TILE_EDGE | their border | 231a35 | 1e2e15 | 1c1c36 | 301a14 | 2c1b4a |
+| QUOTE_BAR | bar beside the quote | 4a3470 | 3a6324 | 34336b | 6b2a1c | ff71ce |
+| CHIP_BG | rank chip, card badge | 0a1404 | 0a1404 | 120f26 | 1f0e04 | 06202a |
+| CHIP_EDGE | their border | 3d6b1f | 5f8f1f | 4a3d8f | 7a3d12 | 01a0c8 |
+| TAB_TEXT | tab labels | ff71ce | ff71ce | ff71ce | ff71ce | ff71ce |
+| TAB_ON_BG | chosen tab | 06202a | 06202a | 06202a | 06202a | 06202a |
+| TAB_ON_EDGE | its border | 01a0c8 | 01a0c8 | 01a0c8 | 01a0c8 | 01a0c8 |
+| TAB_ON_TEXT | its label | 01cdfe | 01cdfe | 01cdfe | 01cdfe | 01cdfe |
 
 `src/Themes.lua` is the source of truth for these values. Chat lines and the game's own
 tooltips keep their colours in every theme.
@@ -422,7 +427,7 @@ Original art, one per rank, shipped as 64 × 64 32-bit uncompressed TGA in `art/
 
 Per theme, the violet family takes the theme's main hue and the fel family its accent
 (Fel: green shard, yellow-green bolts; Shadow: indigo shard, violet lightning; Ember:
-blood-red shard, orange fire). Emblems must read at 14 px in the title bar. They are
+blood-red shard, orange fire; Neon Mall: hot-pink shard, cyan lightning). Emblems must read at 14 px in the title bar. They are
 generated (`scripts/art/`), never hand-edited, and never replaced by game art.
 
 The addon-list entry and the minimap button use the top rank's emblem.
