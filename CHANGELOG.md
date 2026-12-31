@@ -5,6 +5,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.15.0] - 2026-12-31
+
 - New colour theme: **Neon Mall**, hot pink and cyan on midnight violet, with pink tabs and its own pink-and-cyan rank emblems.
 
 ## [1.14.0] - 2026-12-22

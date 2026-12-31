@@ -1,14 +1,13 @@
-## 💜 SoulDex 1.14.0: Lighter on the soul
+## 💜 SoulDex 1.15.0: Neon Mall
 
-*A heavy dex no longer weighs on the hand that fills it.*
+*Hot pink, cyan glow: the souls never looked so loud.*
 
 **What's new**
 
-- **Smoother claims.** Claiming a soul no longer stutters, however big your dex has grown.
-- **Forever's raids counted.** The Barrow Deeps and Hyjal Summit show their bosses plus every soul you find inside, with a progress bar.
-- **Any client language.** Both raids are recognised from the first soul, whatever language your game runs in.
-- **`/souldex log perf`.** See how long a claim takes and how much memory SoulDex uses.
+- **Neon Mall theme.** Hot pink and cyan on midnight violet. Pick it from the Theme row in the settings.
+- **Pink tabs.** The tabs along the bottom glow pink, and the chosen one lights up cyan like your rank chip.
+- **Neon emblems.** Every rank emblem gets a hot-pink shard, with cyan lightning at the top ranks.
 
-**Install:** download `SoulDex-v1.14.0-forever.zip` below and unzip it into `Interface\AddOns`, replacing your old `SoulDex` folder. `/reload` is enough.
+**Install:** download `SoulDex-v1.15.0-forever.zip` below and unzip it into `Interface\AddOns`, replacing your old `SoulDex` folder. Restart the game fully so the new emblems load.
 
-*Their souls. Your dex.*
+*Their souls. Your colours.*
