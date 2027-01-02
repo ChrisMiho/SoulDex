@@ -1,13 +1,14 @@
-## 💜 SoulDex 1.15.0: Neon Mall
+## 💜 SoulDex 1.16.0: Circle and dive
 
-*Hot pink, cyan glow: the souls never looked so loud.*
+*The souls circle first. Then they are yours.*
 
 **What's new**
 
-- **Neon Mall theme.** Hot pink and cyan on midnight violet. Pick it from the Theme row in the settings.
-- **Pink tabs.** The tabs along the bottom glow pink, and the chosen one lights up cyan like your rank chip.
-- **Neon emblems.** Every rank emblem gets a hot-pink shard, with cyan lightning at the top ranks.
+- **Circle and dive.** A new popup arrival: skull-headed souls fly in, ring your rank emblem, then dive into it before the bar unrolls.
+- **More souls at higher ranks.** Three skulls at the first rank, six at the top.
+- **Pick it.** Options > Look > Arrival.
+- **Matching buttons.** The chosen All / Mobs / PvP / Bounties button now matches the chosen tab at the bottom in every theme.
 
-**Install:** download `SoulDex-v1.15.0-forever.zip` below and unzip it into `Interface\AddOns`, replacing your old `SoulDex` folder. Restart the game fully so the new emblems load.
+**Install:** download `SoulDex-v1.16.0-forever.zip` below and unzip it into `Interface\AddOns`, replacing your old `SoulDex` folder. Restart the game fully so the new skull art loads.
 
-*Their souls. Your colours.*
+*Round and round, then down they go.*
