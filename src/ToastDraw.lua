@@ -18,6 +18,10 @@ local ARC_SIZE, RING_SPAN = 50, 64 / 56
 local SEAL_SPAN = 64 / 56
 local TRACER_HEIGHT = 2
 local TRACER_ROWS = { 0.5, HEIGHT - 0.5 }
+local SOULS, TRAIL = 6, 8
+local SKULL_SIZE, SOUL_GLOW, SOUL_GLOW_ALPHA = 12, 20, 0.55
+local SOUL_NEAR, SOUL_DEPTH, SOUL_DIM, SOUL_LIT = 0.8, 0.25, 0.72, 0.28
+local TRAIL_STEP, TRAIL_SIZE, TRAIL_MAX, TRAIL_ALPHA, TRAIL_REACH = 0.02, 10, 26, 0.75, 1.6
 
 local function path(file)
 	return "Interface\\AddOns\\" .. addonName .. "\\art\\fx\\" .. file .. ".tga"
@@ -55,7 +59,10 @@ end
 local function textures(holder)
 	local d = holder.draw
 	local all = { d.glow, d.flare, d.edge, d.core, d.ring, d.echo, d.seal, d.wash, holder.ghost }
-	for _, list in ipairs({ d.lights, d.heads, d.embers, d.motes, d.inner, d.sparks, d.tracers, d.tracerHeads, d.arcs }) do
+	for _, list in ipairs({
+		d.lights, d.heads, d.embers, d.motes, d.inner, d.sparks, d.tracers, d.tracerHeads, d.arcs,
+		d.skulls, d.soulGlows, d.trails,
+	}) do
 		for _, tex in ipairs(list) do
 			all[#all + 1] = tex
 		end
@@ -97,7 +104,7 @@ function ToastDraw.supported(frame, plan)
 	if type(frame.ghost.SetBlendMode) ~= "function" then
 		return false, "no blending"
 	end
-	if type(plan) == "table" and plan.arcs and type(frame.ghost.SetRotation) ~= "function" then
+	if type(plan) == "table" and (plan.arcs or plan.souls) and type(frame.ghost.SetRotation) ~= "function" then
 		return false, "no rotation"
 	end
 	return true
@@ -170,6 +177,9 @@ function ToastDraw.attach(holder, body)
 	end
 
 	d.seal = effect(front, "seal", "OVERLAY", 4)
+	d.trails = pool(front, SOULS * TRAIL, "glow", "OVERLAY", 4)
+	d.soulGlows = pool(front, SOULS, "glow", "OVERLAY", 5)
+	d.skulls = pool(front, SOULS, "skull", "OVERLAY", 6)
 	d.embers = pool(body, EMBERS, "glow", "ARTWORK", 3)
 	d.motes = pool(body, MOTES, "glow", "ARTWORK", 2)
 	d.inner = innerEdges(body)
@@ -188,8 +198,9 @@ function ToastDraw.start(holder, plan, hex, rank, motesOn)
 	ToastDraw.stop(holder)
 	local Fx = ns.ToastFx
 	local d = holder.draw
-	local fx = { plan = plan, lights = {}, embers = {}, motes = {} }
+	local fx = { plan = plan, lights = {}, embers = {}, motes = {}, souls = {} }
 	if plan then
+		fx.souls = Fx.souls(plan, math.random)
 		fx.lights = Fx.lights(plan, math.random)
 		fx.first = Fx.firstArrival(fx.lights)
 		fx.embers = Fx.embers(plan, math.random)
@@ -200,6 +211,7 @@ function ToastDraw.start(holder, plan, hex, rank, motesOn)
 	local r, g, b = ns.UIFormat.hexRGB(hex)
 	local tinted = {
 		{ d.glow, d.edge, d.ring, d.echo, d.seal, d.wash }, d.lights, d.embers, d.motes, d.inner, d.tracers, d.arcs,
+		d.soulGlows, d.trails,
 	}
 	for _, list in ipairs(tinted) do
 		for _, tex in ipairs(list) do
@@ -383,6 +395,60 @@ local function drawArcs(holder, plan, t)
 	end
 end
 
+local function drawTrail(holder, fx, soul, t, first, x, y, scale, bright)
+	local Fx = ns.ToastFx
+	local trails = holder.draw.trails
+	local turn = math.pi
+	local fromX, fromY = x, y
+	for k = 1, TRAIL do
+		local tex = trails[first + k]
+		local tx, ty = Fx.soulAt(fx.plan, soul, t - k * TRAIL_STEP)
+		if tx then
+			if k == 1 then
+				turn = Fx.heading(tx, ty, x, y)
+			end
+			local left = 1 - k / (TRAIL + 1)
+			local gap = math.sqrt((tx - fromX) ^ 2 + (ty - fromY) ^ 2)
+			local size = math.min(TRAIL_MAX, math.max(TRAIL_SIZE * scale * left, gap * TRAIL_REACH))
+			place(tex, holder, "CENTER", tx, ty, size, size)
+			shine(tex, bright * left * TRAIL_ALPHA)
+			fromX, fromY = tx, ty
+		else
+			tex:Hide()
+		end
+	end
+	return turn
+end
+
+local function drawSouls(holder, fx, t)
+	local d = holder.draw
+	for i, skull in ipairs(d.skulls) do
+		local soul = fx.souls[i]
+		local glow = d.soulGlows[i]
+		local first = (i - 1) * TRAIL
+		local x, y, depth, alpha
+		if soul then
+			x, y, depth, alpha = ns.ToastFx.soulAt(fx.plan, soul, t)
+		end
+		if x and alpha > 0 then
+			local scale = SOUL_NEAR + SOUL_DEPTH * depth
+			local bright = alpha * (SOUL_DIM + SOUL_LIT * depth)
+			place(glow, holder, "CENTER", x, y, SOUL_GLOW * scale, SOUL_GLOW * scale)
+			shine(glow, bright * SOUL_GLOW_ALPHA)
+			local turn = drawTrail(holder, fx, soul, t, first, x, y, scale, bright)
+			place(skull, holder, "CENTER", x, y, SKULL_SIZE * scale, SKULL_SIZE * scale)
+			skull:SetRotation(turn)
+			shine(skull, bright)
+		else
+			skull:Hide()
+			glow:Hide()
+			for k = 1, TRAIL do
+				d.trails[first + k]:Hide()
+			end
+		end
+	end
+end
+
 function ToastDraw.update(holder, t)
 	local fx = holder.draw.fx
 	if not fx then
@@ -400,6 +466,7 @@ function ToastDraw.update(holder, t)
 		drawSeal(holder, plan, t)
 		drawTracers(holder, plan, t)
 		drawArcs(holder, plan, t)
+		drawSouls(holder, fx, t)
 	end
 	drawSpots(holder.draw.motes, fx.motes, ns.ToastFx.moteAt, body, t)
 end

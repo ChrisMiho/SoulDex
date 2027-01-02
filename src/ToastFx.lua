@@ -3,13 +3,14 @@ local _, ns = ...
 local ToastFx = {}
 ns.ToastFx = ToastFx
 
-ToastFx.ARRIVALS = { "plain", "capture", "reel", "trace", "vortex" }
+ToastFx.ARRIVALS = { "plain", "capture", "reel", "trace", "vortex", "circle" }
 ToastFx.NAMES = {
 	plain = "Plain",
 	capture = "Capture",
 	reel = "Cast and reel",
 	trace = "Trace and pull",
 	vortex = "Vortex",
+	circle = "Circle and dive",
 }
 
 local MOTES = { 1, 2, 3, 5, 7, 9, 12, 16 }
@@ -25,6 +26,8 @@ local SPARK_PEAK, SPARK_ALPHA = 0.15, 0.95
 local HOLD = 4
 local SEAL_SETTLE, SEAL_BEAT = 0.6, 1.6
 local BOUNTY_RANK = 8
+local SOUL_COUNT = { 3, 3, 3, 4, 4, 5, 5, 6 }
+local SOUL_IN, SOUL_OUT = 0.06, 0.05
 local BOUNTY = {
 	claimer = {
 		lights = 24, spread = 0.3, stamp = 0.9, glowSize = 96, edge = 3.8, embers = 12, flare = 110,
@@ -181,6 +184,39 @@ function ToastFx.vortex(rank)
 	end)
 end
 
+function ToastFx.circle(rank)
+	return newPlan("circle", rank, function(r)
+		local dive, diveTime = 1.15 + 0.06 * r, 0.3
+		local hit = dive + diveTime
+		local plan = {
+			lights = 0,
+			souls = SOUL_COUNT[r],
+			launch = 0.2,
+			spread = 0.45,
+			join = 0.5,
+			orbit = 21,
+			spin = 5.2,
+			dive = dive,
+			diveTime = diveTime,
+			diveSpin = 7,
+			emblemIn = 0.3,
+			glowFrom = 0.7,
+			glowPeak = hit,
+			glowSize = 62 + 6 * r,
+			open = hit + 0.05,
+			openTime = 0.5 - 0.02 * r,
+			edge = 1 + 0.35 * r,
+			embers = 2 * r,
+			innerGlow = r >= 7,
+			sparks = { { x = EMBLEM_X, y = EMBLEM_Y, at = hit, time = 0.55, size = 44 + 12 * r } },
+		}
+		if r >= 5 then
+			plan.ring = { at = hit }
+		end
+		return plan
+	end)
+end
+
 function ToastFx.bounty(role)
 	local b = BOUNTY[role] or BOUNTY.claimer
 	return newPlan("bounty", BOUNTY_RANK, function()
@@ -221,6 +257,7 @@ local BUILDERS = {
 	reel = ToastFx.reel,
 	trace = ToastFx.trace,
 	vortex = ToastFx.vortex,
+	circle = ToastFx.circle,
 }
 
 function ToastFx.plan(arrival, rank, showing)
@@ -339,10 +376,49 @@ local LIGHTS = {
 	trace = soulLights,
 	vortex = vortexLights,
 	bounty = captureLights,
+	circle = function()
+		return {}
+	end,
 }
 
 function ToastFx.lights(plan, random)
 	return LIGHTS[plan.kind](plan, random)
+end
+
+function ToastFx.souls(plan, random)
+	local souls = {}
+	for i = 1, plan.souls or 0 do
+		souls[i] = {
+			index = i,
+			start = plan.launch + (i - 1) / plan.souls * plan.spread,
+			x0 = 348 + random() * 24,
+			y0 = 4 + random() * 46,
+			bend = (8 + random() * 8) * side(random),
+		}
+	end
+	return souls
+end
+
+function ToastFx.soulAt(plan, soul, t)
+	local land = plan.dive + plan.diveTime
+	if t < soul.start or t > land then
+		return nil
+	end
+	local u = clamp((t - plan.dive) / plan.diveTime)
+	local radius = plan.orbit * (1 - u) * (1 - u)
+	local angle = -(plan.spin * t + plan.diveSpin * u * u) + (soul.index - 1) * 2 * math.pi / plan.souls
+	local slotX = EMBLEM_X + radius * math.cos(angle)
+	local slotY = EMBLEM_Y + radius * math.sin(angle)
+	local q = clamp((t - soul.start) / plan.join)
+	local e = q * q * (3 - 2 * q)
+	local x = soul.x0 + (slotX - soul.x0) * e
+	local y = soul.y0 + (slotY - soul.y0) * e + soul.bend * math.sin(math.pi * q) * (1 - e)
+	local alpha = math.min(1, (t - soul.start) / SOUL_IN, (land - t) / SOUL_OUT)
+	return x, y, math.sin(angle) * e, alpha
+end
+
+function ToastFx.heading(x0, y0, x1, y1)
+	return math.atan2(y0 - y1, x1 - x0)
 end
 
 function ToastFx.firstArrival(lights)
@@ -380,7 +456,7 @@ function ToastFx.glowAt(plan, first, t)
 	if not plan.glowSize then
 		return nil
 	end
-	first = math.min(first, plan.glowPeak - GLOW_GROW)
+	first = plan.glowFrom or math.min(first, plan.glowPeak - GLOW_GROW)
 	if t < first or t > plan.open + 0.15 then
 		return nil
 	end
@@ -451,6 +527,9 @@ function ToastFx.ghostAt(plan, t)
 end
 
 function ToastFx.flareAt(plan, first, t)
+	if plan.glowFrom then
+		return nil
+	end
 	local size, alpha = ToastFx.glowAt(plan, first, t)
 	if not size or size <= 0 or alpha <= 0 then
 		return nil

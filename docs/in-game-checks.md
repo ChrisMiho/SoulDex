@@ -178,8 +178,8 @@ restart; `/reload` is enough otherwise). With the diagnostic log on, the log aft
   unrolls, a round glow starts only when the first light lands and is never cut flat, the
   emblem flares, and the bar unrolls left to right behind a bright edge. The name is
   readable for as long as on a plain popup.
-- Arrival `>` through all five: Plain, Capture, Cast and reel, Trace and pull, Vortex,
-  then Plain again; each sample shows its own arrival with nothing left over from the
+- Arrival `>` through all six: Plain, Capture, Cast and reel, Trace and pull, Vortex,
+  Circle and dive, then Plain again; each sample shows its own arrival with nothing left over from the
   one before, and every name fits between the arrows.
 - Cast and reel at rank 8 (`/souldex test 8`): the emblem's square tile fades in with no
   bare emblem; the bar unrolls from it behind a bright edge that sheds embers; at the far
@@ -212,6 +212,22 @@ restart; `/reload` is enough otherwise). With the diagnostic log on, the log aft
   behind it. The arcs turn smoothly round the emblem's centre with no corners of a square
   showing, evenly spaced, until the popup fades with them. At rank 5 and 6 there are
   three arcs, at rank 1 to 4 two; the ring turns faster and is brighter at higher ranks.
+- Circle and dive at rank 8 (`/souldex test 8`): the bare emblem appears with no box; six
+  souls fly in from beyond the bar's right end and settle into an evenly spaced ring
+  around the emblem, turning anticlockwise. Each is a small white skull facing the way
+  it flies, with a glow and a short curved trail in the soul's colour; the ones passing
+  under the emblem are a little larger and brighter. The ring tightens and spins faster,
+  the souls dive into the emblem together, the emblem flares, a ring of light expands
+  from it (cut at the bar's borders), and the bar unrolls behind a bright edge; its
+  inside edge glows once when open. No skull, glow or trail is left on screen after the
+  landing.
+- Circle and dive: the skulls read as skulls at 100% popup size, not as plain dots, and
+  each turns smoothly with no corners of a square showing. On the way in the trail is
+  not a row of separate dots. If any of this is off, note it.
+- Circle and dive at rank 1, 4 and 6: three, four and five souls. At rank 1 to 4 there is
+  no expanding ring of light.
+- Circle and dive: the wait before the name can be read (about 1.6 s at rank 1, 2 s at
+  rank 8) does not feel too long.
 - Each arrival on a rank-1 character, or `/souldex test 1`: the arrival plays in its
   weakest form over the small grey Initiate emblem, and the flare or landing spark does
   not look wrong on it.
@@ -228,7 +244,7 @@ restart; `/reload` is enough otherwise). With the diagnostic log on, the log aft
 - `/souldex test 1` through `/souldex test 8` with each arrival: each stronger than the
   last (Capture: more lights, a bigger glow, a brighter edge, more embers; Cast and reel
   and Trace and pull: more following lights and bigger sparks; Vortex: more arcs and
-  lights). `/souldex test 9` prints the command
+  lights; Circle and dive: more souls and a bigger glow). `/souldex test 9` prints the command
   list. Nothing is added to the dex.
 - Drifting motes on: small lights rise under the text in the soul's colour; one at rank 1
   (`/souldex test 1`), few at rank 2, many at rank 8.
@@ -238,8 +254,9 @@ restart; `/reload` is enough otherwise). With the diagnostic log on, the log aft
 - Each theme: an ordinary mob's effects take the theme's title colour.
 - Two real new souls within a second or two, with each arrival chosen in turn: the second
   replaces the first at once, plain, with no second arrival and no effect left on screen.
-- A real soul claimed during Cast and reel, Trace and pull and Vortex: it replaces the
-  arrival at once and none of the ring, sparks, lines, arcs or wash stays on screen.
+- A real soul claimed during Cast and reel, Trace and pull, Vortex and Circle and dive: it
+  replaces the arrival at once and none of the ring, sparks, lines, arcs, wash or souls
+  stays on screen.
 - With an arrival chosen, press the Arrival arrows round to it again, or type
   `/souldex test 8` twice, in quick succession: each sample replays the whole arrival
   from its start.
@@ -247,7 +264,7 @@ restart; `/reload` is enough otherwise). With the diagnostic log on, the log aft
   refused the effects: turn the diagnostic log on (`/souldex log on`), show the sample
   again, then read the `pop popup effects fell back` line and its `err=` reason in the
   log.
-- Vortex chosen and the sample shows plain: turn the diagnostic log on, show the sample
+- Vortex or Circle and dive chosen and the sample shows plain: turn the diagnostic log on, show the sample
   again, and the log's reason reads "no rotation". The other arrivals still play.
 - A claim that ranks you up with an arrival on: "RANK UP" shows at once under the bar's
   space and Capture's glow never draws over it.

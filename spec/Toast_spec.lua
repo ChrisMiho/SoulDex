@@ -305,11 +305,11 @@ describe("Toast", function()
 		assert.equal(0, ns.Toast.state().motes)
 	end)
 
-	local KINDS = { "reel", "trace", "vortex" }
+	local KINDS = { "reel", "trace", "vortex", "circle" }
 
 	local function newParts(d)
 		local all = { d.ring, d.wash }
-		for _, list in ipairs({ d.sparks, d.tracers, d.tracerHeads, d.arcs }) do
+		for _, list in ipairs({ d.sparks, d.tracers, d.tracerHeads, d.arcs, d.skulls, d.soulGlows, d.trails }) do
 			for _, tex in ipairs(list) do
 				all[#all + 1] = tex
 			end
@@ -341,7 +341,7 @@ describe("Toast", function()
 	end
 
 	it("plays every arrival at every rank from 2 to 8 without a fallback", function()
-		for _, kind in ipairs({ "capture", "reel", "trace", "vortex" }) do
+		for _, kind in ipairs({ "capture", "reel", "trace", "vortex", "circle" }) do
 			ns.db.settings.arrival = kind
 			for rank = 2, 8 do
 				ns.Toast.show(result, info, ctx, "ffd25a", "emblem", rank, true)
@@ -512,6 +512,90 @@ describe("Toast", function()
 		assert.is_true(arcs[1].shown and arcs[2].shown and arcs[3].shown)
 		assert.is_false(arcs[4].shown)
 		near(2 * math.pi / 3, math.abs(arcs[2].rotation - arcs[1].rotation))
+	end)
+
+	local function shownCount(list)
+		local count = 0
+		for _, tex in ipairs(list) do
+			if tex.shown then
+				count = count + 1
+			end
+		end
+		return count
+	end
+
+	it("circles skull souls round the bare emblem, then dives them in and unrolls the bar", function()
+		ns.db.settings.arrival = "circle"
+		ns.Toast.show(result, info, ctx, "ffd25a", "emblem", 8)
+		local d = holder().draw
+		local gold = { ns.UIFormat.hexRGB("ffd25a") }
+		assert.equal(6, #d.skulls)
+		assert.equal(6, #d.soulGlows)
+		assert.equal(48, #d.trails)
+		assert.equal("Interface\\AddOns\\SoulDex\\art\\fx\\skull.tga", d.skulls[1].file)
+		assert.equal(0, shownCount(d.skulls))
+		run(holder(), 1.4)
+		assert.is_false(holder().reveal.shown)
+		assert.is_true(holder().ghost.shown)
+		assert.equal(6, shownCount(d.skulls))
+		assert.equal(6, shownCount(d.soulGlows))
+		assert.equal(48, shownCount(d.trails))
+		assert.is_false(d.flare.shown)
+		assert.is_true(d.glow.shown)
+		local turns = {}
+		for i, skull in ipairs(d.skulls) do
+			local x, y = skull.point[4], -skull.point[5]
+			assert.equal("CENTER", skull.point[1])
+			near(21, math.sqrt((x - 31) ^ 2 + (y - 27) ^ 2))
+			assert.is_true(skull.w > 6 and skull.w < 13)
+			assert.equal(skull.w, skull.h)
+			assert.is_nil(rawget(skull, "vertex"))
+			assert.same(gold, d.soulGlows[i].vertex)
+			assert.same(gold, d.trails[i].vertex)
+			near(x, d.soulGlows[i].point[4])
+			turns[i] = skull.rotation
+			for j = 1, i - 1 do
+				assert.is_true(math.abs(turns[i] - turns[j]) > 0.1)
+			end
+		end
+		run(holder(), 0.6)
+		assert.equal(0, shownCount(d.skulls))
+		assert.equal(0, shownCount(d.soulGlows))
+		assert.equal(0, shownCount(d.trails))
+		assert.is_true(holder().reveal.shown)
+		assert.is_true(d.sparks[1].shown)
+	end)
+
+	it("shows only as many souls as the rank has", function()
+		ns.db.settings.arrival = "circle"
+		ns.Toast.show(result, info, ctx, "ffd25a", "emblem", 1)
+		run(holder(), 1.1)
+		local d = holder().draw
+		assert.equal(3, shownCount(d.skulls))
+		assert.equal(24, shownCount(d.trails))
+	end)
+
+	it("takes the souls away when a real soul replaces the popup mid-circle", function()
+		ns.db.settings.arrival = "circle"
+		ns.Toast.show(result, info, ctx, "ffd25a", "emblem", 8)
+		run(holder(), 1.2)
+		local d = holder().draw
+		assert.equal(6, shownCount(d.skulls))
+		ns.Toast.show(result, info, ctx, "ffd25a", "emblem", 8)
+		assert.equal("plain", ns.Toast.state().arrival)
+		assert.equal(0, shownCount(d.skulls) + shownCount(d.soulGlows) + shownCount(d.trails))
+		run(holder(), 0.5)
+		assert.equal(0, shownCount(d.skulls) + shownCount(d.soulGlows) + shownCount(d.trails))
+	end)
+
+	it("is plain with a reason where textures cannot rotate, for Circle and dive too", function()
+		missing.SetRotation = true
+		ns.db.settings.arrival = "circle"
+		assert.has_no.errors(function() ns.Toast.show(result, info, ctx, "ffd25a", "emblem", 8) end)
+		local s = ns.Toast.state()
+		assert.equal("plain", s.arrival)
+		assert.equal("no rotation", s.failed)
+		assert.equal(330, holder().reveal.w)
 	end)
 
 	it("is plain with a reason where textures cannot rotate, for Vortex only", function()

@@ -714,7 +714,7 @@ rank-up popup, and from Reaper (rank 5, 2,500 points) on is announced to the gui
 - A character that saved Plain before Capture became the default is moved once to
   Capture with Drifting motes on, in silence; any other saved arrival and its motes
   choice stay. After that, choosing Plain or turning motes off stays chosen.
-- **Arrival** (options, Look tab) is how the new-soul popup comes on screen. It has five
+- **Arrival** (options, Look tab) is how the new-soul popup comes on screen. It has six
   choices, and each ends with the popup as a plain one looks:
   - **Plain** slides in.
   - **Capture**, the default: the soul's lights fly into the rank emblem, the emblem
@@ -728,24 +728,31 @@ rank-up popup, and from Reaper (rank 5, 2,500 points) on is announced to the gui
   - **Vortex**: the emblem appears with a ring of arcs turning around it, lights curve
     in and hook into the emblem, the emblem flares (from rank 4) and the bar unrolls from
     behind it. The ring keeps turning around the emblem until the popup fades.
-- The 4-second hold starts once the bar is fully open (Capture and Vortex) or once the
+  - **Circle and dive**: the emblem appears, skull-headed souls fly in from the right
+    and circle it in a ring (three at the low ranks, six at the top rank), the ring
+    tightens and spins faster, the souls dive into the emblem together, the emblem
+    flares and the bar unrolls from behind it.
+- The 4-second hold starts once the bar is fully open (Capture, Vortex and Circle and dive) or once the
   soul has landed in the emblem (Cast and reel and Trace and pull), so the name is
   readable for as long as on a plain popup. A top-rank arrival keeps the popup up longer
-  in total, by about 1.2 seconds for Capture.
+  in total, by about 1.2 seconds for Capture and about 2 seconds for Circle and dive,
+  the longest of them.
 - **Drifting motes** (options, Look tab, on by default) are small lights that rise
   slowly under the text while the popup is up, with any arrival, Plain included.
 - Every arrival and the motes grow with the player's rank after the claim: barely there
   at Initiate (rank 1), full strength at Lord of Souls (rank 8). Effects are drawn in the soul's own colour
   (the theme's title colour for an ordinary mob, the accent for a mastery star), with
-  white cores. From rank 5 Cast and reel and Trace and pull add a ring that expands from
-  the emblem as the soul lands; from rank 7 Cast and reel washes the bar briefly in the
-  soul's colour and Trace and pull glows the bar's inside edge once.
+  white cores; Circle and dive's skulls are white, with their glow and trail in the
+  soul's colour. From rank 5 Cast and reel, Trace and pull and Circle and dive add a
+  ring that expands from the emblem as the soul lands; from rank 7 Cast and reel washes
+  the bar briefly in the soul's colour and Trace and pull and Circle and dive glow the
+  bar's inside edge once.
 - An arrival plays only when no popup is on screen. A soul claimed while one is up
   replaces it at once, with no arrival, and its hold starts again. The sample popup (the
   Look tab's controls, Test popup and `/souldex test`) always plays the chosen arrival,
   even over a popup already on screen. If the game client cannot draw an arrival, the
-  popup is plain; a client that cannot rotate textures shows Vortex plain and plays the
-  other arrivals. Sounds are the same for every arrival.
+  popup is plain; a client that cannot rotate textures shows Vortex and Circle and dive plain and
+  plays the other arrivals. Sounds are the same for every arrival.
 - Arrival and Drifting motes apply to the new-soul popup only, mastery stars included;
   they can be changed while the New-soul popup switch is off and take effect when it is
   on.
@@ -847,7 +854,7 @@ The Settings page has no tabs: it shows one column under two headings, GAME and 
   - **Theme** `<  Soul Shard  >`: Soul Shard, Fel, Shadow, Ember, Neon Mall, applied at once with a
     silent sample popup.
   - **POPUP**: **Arrival** `<  Capture  >`, with arrows like Theme's that step Plain,
-    Capture, Cast and reel, Trace and pull, Vortex and round again (each step plays a
+    Capture, Cast and reel, Trace and pull, Vortex, Circle and dive and round again (each step plays a
     silent sample popup), and the **Drifting motes** switch (a click plays a silent
     sample). While the character is rank 1, a muted line under them reads
     "Grows with your rank."; its (i) says "/souldex test 8 shows the top rank."

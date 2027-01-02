@@ -1274,7 +1274,7 @@ repaints and redraws. Rarity, class, browse-blue and amber are hex on purpose.
 ## Popup effects
 
 The new-soul popup can play an arrival (`db.settings.arrival`: **Capture**, **Cast and
-reel**, **Trace and pull** or **Vortex**) and carry **drifting motes**
+reel**, **Trace and pull**, **Vortex** or **Circle and dive**, saved as `circle`) and carry **drifting motes**
 (`db.settings.motes`). `ToastFx` decides everything about them (which rank gets what,
 every timing, and at time `t` where each part is, how large and how bright) in bar
 space: 330 × 54, origin top-left, y downward, the emblem's centre at (31, 27).
@@ -1284,7 +1284,8 @@ space: 330 × 54, origin top-left, y downward, the emblem's centre at (31, 27).
 arrival at one rank: the common fields (`kind`, `rank`, `emblemIn`, `open`, `openTime`,
 `done`) and only the parts that arrival has (`tile`, `linear`, `edge`, `embers`,
 `innerGlow`, `glowSize`, `sparks`, `ring`, `wash`, `tracer`, `arcs` with `turn` and
-`arcAlpha`, and the bounty plan's `seal`, `echo`, `rain` and `hold`). Each `ToastFx.…At` function answers nil for a plan without its part, so
+`arcAlpha`, Circle and dive's `souls` with `launch`, `spread`, `join`, `orbit`, `spin`,
+`dive`, `diveTime`, `diveSpin` and `glowFrom`, and the bounty plan's `seal`, `echo`, `rain` and `hold`). Each `ToastFx.…At` function answers nil for a plan without its part, so
 `ToastDraw.update` draws every part for every plan and hides a part on nil; neither
 `ToastDraw` nor `Toast` looks at `plan.kind`. `Toast.state().arrival` reports it.
 
@@ -1351,6 +1352,33 @@ arrival at one rank: the common fields (`kind`, `rank`, `emblemIn`, `open`, `ope
   count)`; the rest are hidden. They keep turning through the hold and fade with the
   popup's alpha, and are hidden when the popup hides.
 
+- Souls (`souls`, `soulAt`, `heading`): Circle and dive's skulls, on `front` so they can
+  fly in from beyond the bar's right end: six untinted `skull.tga` textures, six tinted
+  `glow.tga` behind them and 48 tinted `glow.tga` trail dots (eight a soul), the most
+  any rank needs. `ToastFx.souls(plan, random)` makes one record a soul (`index`,
+  `start`, `x0` 348 to 372, `y0` 4 to 50, `bend` 8 to 16 px either way), with
+  `start = launch + (index - 1) / souls × spread`. `ToastFx.soulAt(plan, soul, t)`
+  returns x, y, depth and alpha, or nil before the soul's start and after the landing
+  (`dive + diveTime`). The soul's place on the ring is the emblem's centre plus
+  `radius × (cos a, sin a)` with `a = -(spin × t + diveSpin × u²) + (index - 1) × 2π /
+  souls`, `u` the share of the dive gone and `radius = orbit × (1 - u)²`; y grows
+  downward, so a falling angle turns anticlockwise on screen. With `q` the share of
+  `join` gone since the start and `e = q²(3 - 2q)`, the soul is `e` of the way from its
+  launch point to its moving place, plus `bend × sin(πq) × (1 - e)` on y, so it meets
+  the ring already moving with it. Depth is `sin a × e`: 1 under the emblem, -1 over
+  it. Alpha rises over 0.06 s and falls over the last 0.05 s. `ToastDraw` draws the
+  skull `12 × (0.8 + 0.25 × depth)` px across at `alpha × (0.72 + 0.28 × depth)`, the
+  glow 20 px on the same scale at 0.55 of that, and asks `soulAt` again for the eight
+  moments 0.02 s apart before `t` to place the trail dots, each fainter than the last.
+  A dot is at least 1.6 times as wide as the gap to the one before it (at most 26 px),
+  so the trail stays one line while the soul flies in fast. `skull.tga` faces right;
+  `ToastFx.heading(x0, y0, x1, y1)` gives the `SetRotation` angle for flying from the
+  first point to the second (`atan2(y0 - y1, x1 - x0)`, the y flipped because the game
+  turns anticlockwise with y upward), taken from the newest trail point to the skull.
+  A plan with `glowFrom` starts its round glow at that time instead of at the first
+  light's landing, and `flareAt` answers nil for it: the landing spark is its flare, so
+  the emblem stays visible inside the ring. `ToastFx.lights` answers an empty list for
+  it.
 - Second ring (`ringAt(plan, t, 2)`): one more tinted `ring.tga` on `holder.clip`, drawn
   like the first from the plan's `echo` (`{ at, time }`). `ringAt(plan, t)` and
   `ringAt(plan, t, 1)` read `plan.ring`; a ring's own `time` replaces the usual 0.7 s.
@@ -1370,7 +1398,8 @@ arrival at one rank: the common fields (`kind`, `rank`, `emblemIn`, `open`, `ope
 - `ToastFx.holdTime(plan)` is the hold: the plan's `hold`, or 4 s.
 
 **Textures** are made once per popup (32 lights with 32 heads, 40 embers and 16 motes,
-the most any plan needs, plus the sparks, two rings, seal, wash, tracers and arcs) and reused; each
+the most any plan needs, plus the sparks, two rings, seal, wash, tracers, arcs and the
+souls' skulls, glows and trail dots) and reused; each
 start hides them all first, and the per-frame drawing creates no tables. They are white
 files in `art/fx/` drawn with `ADD` blending and tinted with `SetVertexColor` in the
 popup's title colour (`Toast.accent`'s second value: the soul's colour, the theme's
@@ -1404,7 +1433,7 @@ about half the texture.
 **Timeline.** Without an arrival the popup runs as it always has: 0.3 s slide and fade-in,
 the band of light, 4 s hold, 0.5 s fade. With one there is no slide and no band of
 light; until the hold starts the popup's alpha is `ToastFx.alphaAt(plan, t)` (1 from the
-start for Capture and Vortex, rising over `emblemIn` as the tile pops in for Cast and
+start for Capture, Vortex and Circle and dive, rising over `emblemIn` as the tile pops in for Cast and
 reel and Trace and pull), and the 4 s hold starts at `ToastFx.holdStart` (the plan's
 `done`: the bar fully open, or the pulled-back soul landing in the emblem), followed by
 the same fade. Motes run from the moment the
@@ -1431,10 +1460,10 @@ clipped, so a glow then would not be seen.
 
 **Fallback.** `ToastDraw.supported` returns false and a fixed reason when the frame has
 no `SetClipsChildren` ("no clipping"), a texture has no `SetBlendMode` ("no blending"),
-the effect textures were never made ("not attached"), or the plan has `arcs` (Vortex)
+the effect textures were never made ("not attached"), or the plan has `arcs` (Vortex) or `souls` (Circle and dive)
 and a texture has no `SetRotation` ("no rotation"); when an arrival or motes were asked
 for, the popup is then plain with no effects. `Toast` passes the plan to
-`ToastDraw.supported`, so only an arrival with arcs needs rotation: Capture, Cast and
+`ToastDraw.supported`, so only an arrival with arcs or souls needs rotation: Capture, Cast and
 reel, Trace and pull and motes alone still play on a client that cannot rotate. Every `ToastDraw` call runs under
 `pcall` from `Toast`; a failure stops the effects and leaves the bar open on the plain
 timeline, so no error escapes `Toast.show` or `OnUpdate`. The rank-up popup has no
@@ -1630,10 +1659,14 @@ then counts that kind only.
 (Chrome and Python 3 with Pillow). `spec/Art_spec.lua` checks every rank has a 64 × 64
 32-bit TGA in every theme. A new rank needs its emblems.
 
-`art/fx/*.tga` (glow, light, edge, ring, arc, seal) are the popup's effect textures,
+`art/fx/*.tga` (glow, light, edge, ring, arc, seal, skull) are the popup's effect textures,
 rendered by the same script from `scripts/art/fx.html` (`?fx=<name>`): white with only
 the alpha varying, 64 × 64, so the game tints and adds them. `spec/Art_spec.lua` checks
-each one, and that the ring, the arc and the seal leave the centre empty.
+each one, that the ring, the arc and the seal leave the centre empty, and that the skull
+faces right with its eye holes and nose notch open. `skull.tga` is a round head (radius
+20 of 64) with a jaw block reaching toward the right edge, two eye holes either side of
+the middle row and a nose notch at the front; its drawing is centred in the square so it
+turns about its middle.
 
 `art/gear.tga`, the options cog in the title bar, is rendered by the same script from
 `scripts/art/gear.html`: white on transparent, so `UIList.tint` colours it with the

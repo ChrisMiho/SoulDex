@@ -69,7 +69,7 @@ describe("Art", function()
 	end)
 
 	it("has 64x64 32-bit white effect textures", function()
-		for _, name in ipairs({ "glow", "light", "edge", "ring", "arc", "seal" }) do
+		for _, name in ipairs({ "glow", "light", "edge", "ring", "arc", "seal", "skull" }) do
 			local path = "art/fx/" .. name .. ".tga"
 			local data = bytes(path)
 			assert.is_truthy(data, path .. " is missing")
@@ -88,6 +88,21 @@ describe("Art", function()
 			end
 			assert.is_true(drawn > 100, path .. " is empty")
 		end
+	end)
+
+	it("draws the skull facing right: a solid head, two eye holes and a nose notch at the front", function()
+		local data = bytes("art/fx/skull.tga")
+		assert.is_truthy(data, "art/fx/skull.tga is missing")
+		local function alphaAt(column, row)
+			return data:byte(18 + (row * 64 + column) * 4 + 4)
+		end
+		assert.is_true(alphaAt(12, 32) > 200, "back of the head")
+		assert.is_true(alphaAt(50, 24) > 200 and alphaAt(50, 40) > 200, "jaw")
+		assert.equal(0, alphaAt(35, 23), "one eye")
+		assert.equal(0, alphaAt(35, 40), "the other eye")
+		assert.is_true(alphaAt(51, 32) < 40, "nose notch")
+		assert.equal(0, alphaAt(60, 32), "in front of the face")
+		assert.equal(0, alphaAt(32, 2), "above the head")
 	end)
 
 	it("draws the ring, the arc and the seal as outlines round an empty centre", function()

@@ -6,7 +6,7 @@
 <!--
 	The popup's effect textures: pure white with only alpha varying, so the game tints them
 	(and blends them additively). scripts/art/render.sh shoots this at 256 x 256 with
-	?fx=glow, light, edge, ring, arc or seal and turns each into art/fx/<name>.tga.
+	?fx=glow, light, edge, ring, arc, seal or skull and turns each into art/fx/<name>.tga.
 	glow:  round, opaque centre, transparent before the edge of the square.
 	light: a streak along the horizontal middle, brightest at the left, gone at the right.
 	edge:  a bar down the vertical middle, white core, soft to either side, gone before
@@ -19,6 +19,9 @@
 	       (radius 92), eight studs between the two and eight thorns pointing inward from
 	       the inner circle to radius 64. Nothing inside radius 60, so the emblem under it
 	       shows through.
+	skull: a soul's head for Circle and dive, facing right so the game can turn it the way
+	       the soul flies: a round head (radius 80), a jaw block reaching forward from it,
+	       two eye holes either side of the middle row and a nose notch at the front.
 -->
 <style>
 	html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; }
@@ -72,6 +75,16 @@
 			var offStud = (between - Math.round(between / step) * step) * radius;
 			var stud = 1 - smooth((Math.abs(offStud) + Math.abs(radius - 102) - 3) / 4);
 			return Math.max(outer, inner, thorn, stud);
+		}
+		if (name === "skull") {
+			var hx = dx + 6;
+			var head = Math.sqrt(hx * hx + dy * dy) - 80;
+			var jaw = Math.max(Math.abs(hx - 54) - 38, Math.abs(dy) - 44);
+			var solid = 1 - smooth((Math.min(head, jaw) + 2) / 4);
+			var ex = (hx - 20) / 27, ey = (Math.abs(dy) - 34) / 24;
+			var eyes = smooth((Math.sqrt(ex * ex + ey * ey) - 0.92) / 0.16);
+			var nose = smooth((Math.max(Math.abs(hx - 80) - 12, Math.abs(dy) - 7) + 2) / 4);
+			return solid * eyes * nose;
 		}
 		var across = Math.abs(dx);
 		var core = 1 - smooth((across - 6) / 50);

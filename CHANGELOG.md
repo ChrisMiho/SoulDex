@@ -5,6 +5,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- New popup arrival: **Circle and dive**. Skull-headed souls fly in, circle your rank emblem in a ring, then dive into it before the bar unrolls. Pick it under Options > Look > Arrival.
 - The chosen All / Mobs / PvP / Bounties button (and Wanted / My claims on the Black Book) now matches the chosen tab at the bottom in every theme; in Neon Mall it was a different colour.
 
 ## [1.15.0] - 2026-12-31

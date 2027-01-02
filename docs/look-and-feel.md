@@ -257,8 +257,9 @@ them. Everything fits without scrolling.
   times in seconds from the moment the popup is shown and `r` for the rank (2 to 8).
   The ring, sparks, border lines, Vortex's arcs, the wash, embers, motes and the
   returning soul are kept inside the bar's space (330 × 54). Capture's glow passes it
-  before the bar exists, Capture's and Vortex's lights fly in from beyond the bar's right
-  end before the bar has unrolled, and the bright edge's glow can spill a few pixels past
+  before the bar exists, Capture's and Vortex's lights and Circle and dive's souls fly in from beyond
+  the bar's right end before the bar has unrolled, Circle and dive's glow passes the bar as
+  Capture's does, and the bright edge's glow can spill a few pixels past
   the right end as it finishes.
 - **Capture** tells one story: the bare emblem appears where it will sit in the bar, with
   no box and no glow (0 to 0.3). Lights fly in from the right through the space the bar
@@ -303,6 +304,23 @@ them. Everything fits without scrolling.
   before the bar unrolls from behind it, from `0.8 + 0.03r` over `0.5 - 0.015r`, behind
   a bright edge that sheds `2r` embers. The ring keeps turning around the emblem until
   the popup fades, and the 4-second hold starts once the bar is fully open.
+- **Circle and dive**: the bare emblem scales in with no box (0 to 0.3), as in Capture.
+  Souls fly in from beyond the bar's right end: 3 at ranks 1 to 3, 4 at ranks 4 and 5, 5
+  at ranks 6 and 7, 6 at rank 8. They launch from 0.2, spread evenly over 0.45, and each
+  takes 0.5 to reach its place, on a slightly bent path. Their places are evenly spaced
+  on a ring 21 px from the emblem's centre that turns anticlockwise, the way Vortex's
+  arcs turn, at 5.2 radians a second. A soul is a small white skull (about 12 px) facing
+  the way it flies, with a soft glow in the soul's colour behind it (about 20 px) and a
+  short trail of fading soft dots that curves with the ring. Souls passing under the
+  emblem are a little larger and brighter than those passing over it, so the ring reads
+  as tilted. A round glow behind the emblem starts at 0.7 and swells until the landing
+  (`62 + 6r` px across). The dive starts at `1.15 + 0.06r` and takes 0.3: the ring
+  shrinks to nothing while it spins faster, and the souls land together. The emblem
+  flares (`44 + 12r` px, 0.55 s), the glow collapses, and the bar unrolls from 0.05 after
+  the landing over `0.5 - 0.02r`, behind a bright edge (`1 + 0.35r` px wide) that sheds
+  `2r` embers. From rank 5 a ring of light expands from the emblem as in Cast and reel;
+  from rank 7 the bar's inside edge glows once when it is open. The 4-second hold starts
+  once the bar is fully open.
 - **The bounty arrival** belongs to the bounty popup only; it is not in the Arrival list
   and does not change with rank. For the warlock who took the soul: the bare emblem
   appears (0 to 0.25). 24 lights fly in from the right into it, launched from 0.15 over

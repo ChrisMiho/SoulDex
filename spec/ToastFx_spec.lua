@@ -18,13 +18,15 @@ describe("ToastFx", function()
 		assert.equal("plain", Fx.arrival(nil))
 	end)
 	it("steps through the arrivals and wraps", function()
-		assert.same({ "plain", "capture", "reel", "trace", "vortex" }, Fx.ARRIVALS)
+		assert.same({ "plain", "capture", "reel", "trace", "vortex", "circle" }, Fx.ARRIVALS)
 		assert.equal("capture", Fx.next("plain", 1))
 		assert.equal("reel", Fx.next("capture", 1))
 		assert.equal("trace", Fx.next("reel", 1))
 		assert.equal("vortex", Fx.next("trace", 1))
-		assert.equal("plain", Fx.next("vortex", 1))
-		assert.equal("vortex", Fx.next("plain", -1))
+		assert.equal("circle", Fx.next("vortex", 1))
+		assert.equal("plain", Fx.next("circle", 1))
+		assert.equal("circle", Fx.next("plain", -1))
+		assert.equal("Circle and dive", Fx.name("circle"))
 		assert.equal("Capture", Fx.name("capture"))
 		assert.equal("Cast and reel", Fx.name("reel"))
 		assert.equal("Trace and pull", Fx.name("trace"))
@@ -58,7 +60,7 @@ describe("ToastFx", function()
 		assert.is_nil(Fx.plan("capture", 8, true))
 		assert.equal("capture", Fx.plan("capture", 1, false).kind)
 		assert.is_nil(Fx.plan("plain", 8, false))
-		for _, kind in ipairs({ "reel", "trace", "vortex" }) do
+		for _, kind in ipairs({ "reel", "trace", "vortex", "circle" }) do
 			assert.equal(kind, Fx.plan(kind, 8, false).kind)
 			assert.equal(kind, Fx.plan(kind, 1, false).kind)
 			assert.is_nil(Fx.plan(kind, 8, true))
@@ -286,6 +288,122 @@ describe("ToastFx", function()
 			p = Fx.vortex(1)
 			assert.equal(2, p.arcs) near(3, p.lights) near(2.8, p.turn) near(0.385, p.arcAlpha) assert.same({}, p.sparks)
 			assert.same({}, Fx.vortex(3).sparks) assert.is_not_nil(Fx.vortex(4).sparks[1])
+		end)
+	end)
+
+	describe("Circle and dive", function()
+		local function still()
+			return 0.5
+		end
+
+		it("scales with rank", function()
+			local p = Fx.circle(8)
+			assert.equal("circle", p.kind) assert.equal(6, p.souls)
+			near(0.2, p.launch) near(0.45, p.spread) near(0.5, p.join) near(21, p.orbit) near(5.2, p.spin)
+			near(1.63, p.dive) near(0.3, p.diveTime) near(7, p.diveSpin)
+			near(0.3, p.emblemIn) near(0.7, p.glowFrom) near(1.93, p.glowPeak) near(110, p.glowSize)
+			near(1.98, p.open) near(0.34, p.openTime) near(2.32, p.done)
+			near(3.8, p.edge) near(16, p.embers) near(0, p.lights) assert.is_true(p.innerGlow)
+			near(31, p.sparks[1].x) near(27, p.sparks[1].y) near(1.93, p.sparks[1].at)
+			near(0.55, p.sparks[1].time) near(140, p.sparks[1].size)
+			near(1.93, p.ring.at)
+			assert.is_nil(p.tile) assert.is_nil(p.arcs) assert.is_nil(p.wash) assert.is_nil(p.tracer)
+			p = Fx.circle(1)
+			assert.equal(3, p.souls) near(1.21, p.dive) near(1.51, p.glowPeak) near(68, p.glowSize)
+			near(1.56, p.open) near(0.48, p.openTime) near(2, p.embers) near(56, p.sparks[1].size)
+			assert.is_nil(p.ring) assert.is_false(p.innerGlow)
+			local counts = {}
+			for r = 1, 8 do
+				counts[r] = Fx.circle(r).souls
+			end
+			assert.same({ 3, 3, 3, 4, 4, 5, 5, 6 }, counts)
+			assert.is_nil(Fx.circle(4).ring) assert.is_not_nil(Fx.circle(5).ring)
+			assert.is_false(Fx.circle(6).innerGlow) assert.is_true(Fx.circle(7).innerGlow)
+		end)
+
+		it("launches the souls in order from beyond the bar's right end", function()
+			local p = Fx.circle(8)
+			local souls = Fx.souls(p, still)
+			assert.equal(6, #souls)
+			for i, soul in ipairs(souls) do
+				assert.equal(i, soul.index)
+				near(0.2 + (i - 1) / 6 * 0.45, soul.start)
+				near(360, soul.x0) near(27, soul.y0) near(12, math.abs(soul.bend))
+				assert.is_nil(Fx.soulAt(p, soul, soul.start - 0.01))
+				local x, y, depth, alpha = Fx.soulAt(p, soul, soul.start)
+				near(360, x) near(27, y) near(0, depth) near(0, alpha)
+			end
+			assert.same({}, Fx.souls(Fx.capture(8), still))
+			assert.same({}, Fx.lights(p, still))
+		end)
+
+		it("holds the souls evenly spaced on a ring around the emblem", function()
+			for _, rank in ipairs({ 1, 5, 8 }) do
+				local p = Fx.circle(rank)
+				local souls = Fx.souls(p, math.random)
+				local t = p.dive - 0.01
+				local angles = {}
+				for i, soul in ipairs(souls) do
+					local x, y, _, alpha = Fx.soulAt(p, soul, t)
+					near(21, math.sqrt((x - 31) ^ 2 + (y - 27) ^ 2))
+					near(1, alpha)
+					angles[i] = math.atan2(y - 27, x - 31)
+				end
+				for i = 2, #souls do
+					near(2 * math.pi / #souls, (angles[i] - angles[i - 1]) % (2 * math.pi))
+				end
+			end
+		end)
+
+		it("turns the ring anticlockwise on screen, brighter along the bottom", function()
+			local p = Fx.circle(8)
+			local soul = Fx.souls(p, still)[1]
+			local x0, y0 = Fx.soulAt(p, soul, 1.2)
+			local x1, y1 = Fx.soulAt(p, soul, 1.21)
+			local turned = (math.atan2(y1 - 27, x1 - 31) - math.atan2(y0 - 27, x0 - 31) + math.pi) % (2 * math.pi) - math.pi
+			near(-0.052, turned)
+			for t = 1.1, 1.6, 0.05 do
+				local _, y, depth = Fx.soulAt(p, soul, t)
+				near((y - 27) / 21, depth)
+			end
+		end)
+
+		it("dives every soul into the emblem and takes them away on landing", function()
+			local p = Fx.circle(5)
+			local land = p.dive + p.diveTime
+			for _, soul in ipairs(Fx.souls(p, math.random)) do
+				local x, y = Fx.soulAt(p, soul, p.dive + p.diveTime / 2)
+				near(21 / 4, math.sqrt((x - 31) ^ 2 + (y - 27) ^ 2))
+				local alpha
+				x, y, _, alpha = Fx.soulAt(p, soul, land)
+				near(31, x) near(27, y) near(0, alpha)
+				assert.is_nil(Fx.soulAt(p, soul, land + 0.001))
+			end
+			near(land, p.glowPeak)
+		end)
+
+		it("swells the glow from 0.7 to the landing, with no white core and no ghost after opening", function()
+			local p = Fx.circle(8)
+			assert.is_nil(Fx.glowAt(p, 0, 0.69))
+			local size, alpha = Fx.glowAt(p, 0, 0.7)
+			near(44, size) near(0, alpha)
+			size, alpha = Fx.glowAt(p, 0, p.glowPeak)
+			near(110, size) near(1, alpha)
+			assert.is_nil(Fx.glowAt(p, 0, p.open + 0.16))
+			assert.is_nil(Fx.flareAt(p, 0, 1.5))
+			near(1, Fx.alphaAt(p, 0.1))
+			local scale = Fx.ghostAt(p, 0.15)
+			near(0.5, scale)
+			assert.is_nil(Fx.revealAt(p, p.open))
+			near(330, Fx.revealAt(p, p.done))
+			near(p.done, Fx.holdStart(p))
+		end)
+
+		it("turns a picture that faces right toward where it is flying", function()
+			near(0, Fx.heading(0, 0, 5, 0))
+			near(math.pi, Fx.heading(5, 0, 0, 0))
+			near(math.pi / 2, Fx.heading(0, 5, 0, 0))
+			near(-math.pi / 2, Fx.heading(0, 0, 0, 5))
 		end)
 	end)
 

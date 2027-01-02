@@ -1112,7 +1112,7 @@ describe("UI", function()
 		ns.Options.stepArrival(1)
 		assert.equal("capture", db.settings.arrival)
 		assert.equal(1, shows)
-		for _, expected in ipairs({ "reel", "trace", "vortex", "plain" }) do
+		for _, expected in ipairs({ "reel", "trace", "vortex", "circle", "plain" }) do
 			ns.Options.stepArrival(1)
 			assert.equal(expected, db.settings.arrival)
 		end
