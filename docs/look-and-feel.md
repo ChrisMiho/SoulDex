@@ -76,7 +76,9 @@ a fel-green edge.
      the left: 201 px for four; each tab with its own saved choice). On the Black Book
      tab the same place holds **Wanted** (64 px) and **My claims** (100 px, 3 px to its
      right: 167 px, inside the 201 px the four view buttons use), the chosen one drawn
-     like a chosen view button. Show opens a menu under it (16 px rows, the
+     like a chosen view button. A chosen view button, and a chosen compare chip, takes
+     the chosen tab's fill, edge and text colour, so it matches the tabs along the
+     bottom in every theme. Show opens a menu under it (16 px rows, the
      choice on the left, its count muted on the right, the current one marked like a
      selected row) in the button's colours, on top of the lists.
   4. The body: a compact **left list** (124 px wide, draggable to 200 px) and a **right

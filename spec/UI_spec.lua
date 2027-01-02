@@ -943,6 +943,36 @@ describe("UI", function()
 		methods.SetTextColor, methods.SetBackdropColor, methods.SetBackdropBorderColor = nil, nil, nil
 	end)
 
+	it("paints the chosen view button like the chosen tab in every theme", function()
+		loadDb()
+		local texts, fills, edges = {}, {}, {}
+		methods.SetTextColor = function(self, r, g, b) texts[self] = { r, g, b } end
+		methods.SetBackdropColor = function(self, r, g, b) fills[self] = { r, g, b } end
+		methods.SetBackdropBorderColor = function(self, r, g, b) edges[self] = { r, g, b } end
+		ns.UI.toggle()
+		ns.UI.selectTab("Friends")
+		local function viewButton(text)
+			return find("Button", function(f)
+				local label = rawget(f, "label")
+				return rawget(f, "view") and label and label.text == text
+			end)
+		end
+		local all, pvp = viewButton("All"), viewButton("PvP")
+		local friends = find("Button", function(f) return rawget(f, "tab") == "Friends" end)
+		local hex = ns.UIFormat.hexRGB
+		assert.is_true(all.on)
+		assert.same(fills[friends], fills[all])
+		assert.same(edges[friends], edges[all])
+		assert.same(texts[friends.label], texts[all.label])
+		ns.UI.setTheme("neon")
+		assert.same({ hex("06202a") }, fills[all])
+		assert.same({ hex("01a0c8") }, edges[all])
+		assert.same({ hex("01cdfe") }, texts[all.label])
+		assert.same({ hex("26164a") }, fills[pvp])
+		assert.same({ hex("ff71ce") }, texts[pvp.label])
+		methods.SetTextColor, methods.SetBackdropColor, methods.SetBackdropBorderColor = nil, nil, nil
+	end)
+
 	it("draws in the saved theme from the start, and the default for an unknown one", function()
 		local db = { settings = ns.Settings.normalise({ theme = "shadow" }), window = {} }
 		ns.db = db

@@ -5,6 +5,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- The chosen All / Mobs / PvP / Bounties button (and Wanted / My claims on the Black Book) now matches the chosen tab at the bottom in every theme; in Neon Mall it was a different colour.
+
 ## [1.15.0] - 2026-12-31
 
 - New colour theme: **Neon Mall**, hot pink and cyan on midnight violet, with pink tabs and its own pink-and-cyan rank emblems.

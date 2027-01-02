@@ -368,7 +368,9 @@ Fully restart the game first: `art/fx/seal.tga` is a new file.
   Each theme's emblems read at 14 px.
 - Neon Mall: the bottom tabs' labels are pink; the chosen tab is a dark teal box with a
   cyan edge and cyan text, like the rank chip in the title bar, with the cyan underline.
-  The options' Game and Look tabs match. Browse a friend: the chosen tab's edge turns
+  The options' Game and Look tabs match, and so do the chosen view button on Me and
+  Friends (All / Mobs / PvP / Bounties), the chosen Wanted or My claims on the Black
+  Book, and the chosen compare chip when browsing a friend. Browse a friend: the chosen tab's edge turns
   blue as in every theme. The emblems are a pink shard, cyan lightning from rank 7.
 - Keybindings > AddOns > SoulDex: "Open or close SoulDex" works.
 - Addon list by the minimap and the minimap button: the emblem; hover shows version,

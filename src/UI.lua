@@ -75,13 +75,13 @@ local bookButtons = {}
 local chips = {}
 
 local function paintChip(button)
-	UI.backdrop(button, button.on and "DIVIDER" or "TAB_BG", button.on and "BORDER" or "BUTTON_EDGE")
-	UI.textColor(button.label, button.color or (button.on and "WHITE" or "TITLE"))
+	UI.backdrop(button, button.on and "TAB_ON_BG" or "TAB_BG", button.on and "TAB_ON_EDGE" or "BUTTON_EDGE")
+	UI.textColor(button.label, button.color or (button.on and "TAB_ON_TEXT" or "TITLE"))
 end
 
 local function paintViewButton(button)
-	UI.backdrop(button, button.on and "DIVIDER" or "TAB_BG", button.on and "BORDER" or "BUTTON_EDGE")
-	UI.textColor(button.label, button.on and "WHITE" or "TITLE")
+	UI.backdrop(button, button.on and "TAB_ON_BG" or "TAB_BG", button.on and "TAB_ON_EDGE" or "BUTTON_EDGE")
+	UI.textColor(button.label, button.on and "TAB_ON_TEXT" or "TITLE")
 end
 
 local function dexNow()
